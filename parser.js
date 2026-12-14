@@ -1,0 +1,265 @@
+// Shelf-label understanding engine (offline, layout-independent).
+//
+// 1. Every OCR line is cleaned and every number in it gets a role score
+//    (MRP, final price, discount amount, discount %, per-unit price, size/spec)
+//    from the words around it, nearby lines and its text size.
+// 2. All readings of the label (mrp, final, discount) are scored together;
+//    readings where the arithmetic agrees (MRP − off = price, % off, N for ₹X,
+//    price ≤ MRP) win. The gap to the runner-up decides confidence.
+// 3. The name is the most product-like text anywhere on the label (not by position);
+//    lines that wrap are joined.
+// 4. Memory learned from the shopper's corrections: OCR name → real name,
+//    and new price words ("smart buy", "member price"…).
+//
+// parseLabel(lines, memory?) → {name, price, mrp, offer, sure, why, alts:[{price, why}]}
+// learnLabel(memory, result, finalItem) → memory (mutated)
+(function (root) {
+  const PRICE_WORDS = ['dmart price', 'd mart price', 'selling price', 'our price', 'offer price', 'special price',
+    'deal price', 'sale price', 'net price', 'best price', 'member price', 'club price', 'smart price', 'price now',
+    'now', 'only at', 'you pay', 'pay only', 'just', 'at just', 'flat', 'promo price', 'final price',
+    // Hindi / Marathi
+    'डीमार्ट मूल्य', 'डीमार्ट किंमत', 'डी मार्ट मूल्य', 'हमारा मूल्य', 'हमारी कीमत', 'आमची किंमत', 'विक्री किंमत', 'विक्रय मूल्य', 'बिक्री मूल्य',
+    'ऑफर मूल्य', 'ऑफर किंमत', 'विशेष मूल्य', 'विशेष किंमत', 'खास किंमत', 'सौदा मूल्य', 'आज का भाव', 'आजचा भाव', 'मूल्य', 'कीमत', 'किंमत', 'दाम', 'भाव', 'दर'];
+  const MRP_RE = /m\s*\.?\s*r\s*\.?\s*p\s*\.?|एम\s*\.?\s*आर\s*\.?\s*पी|अधिकतम\s*खुदरा\s*मूल्य|कमाल\s*किरकोळ\s*किंमत|छापील\s*किंमत|ए\s*म\s*आर\s*पी/i;
+  const OFF_RE = /\b(off|save|saving|discount|less|kam)\b|छू\s*[टत]|सू\s*[टत]|बचत|बचाएं|वाचवा|सवलत|छट\b/i;
+  const ONLY_RE = /\b(only|onl|0nly)\b|केवल|सिर्फ|फक्त|मात्र/i;
+  const UNIT_AFTER = /^\s*(?:\/|per\s*)?\s*(किलो|ग्राम|ग्रॅम|मिली|मि\.ली|लीटर|लिटर|नग|पीस|सें\.?मी|वॅट|वाट|ml|l\b|ltr|litre|liter|g\b|gm|gms|gram|kg|kgs|w\b|watt|cm|mm|m\b|pcs|pc|pieces|n\b|nos|sheets|tabs|caps|year|years|yr|yrs|month|months|days|inch|in\b|"|x\b|s\b)/i;
+  const PER_RE = /(per|\/|er)\s*(kg|g|gm|100\s*g|100\s*ml|ml|l|ltr|litre|unit|pc|piece|sheet)\b|प्रति\s*(किलो|नग|ग्राम|लीटर)|दर\s*किलो/i;
+  const BOILER = /(final price on the product|inclusive of all taxes|incl\.? of all taxes|conditions apply|discount on mrp|price on the product|best before|mfg|pkd|use by|lot no|batch|net qty|unit sale price|t\s*&\s*c|offer valid|while stocks last|new arrival|dmart|d-mart|reliance|smart bazaar|more\b|star bazaar|spar\b)/ig;
+  const RUPEE_JUNK = /[₹天¥{}%«»<>¢€£?]|\bRs\.?|\bINR\b/gi;
+
+  const hgt = b => Math.hypot(b[3][0] - b[0][0], b[3][1] - b[0][1]) || Math.abs(b[2][1] - b[0][1]) || 1;
+  const cx = b => (b[0][0] + b[1][0] + b[2][0] + b[3][0]) / 4;
+  const cy = b => (b[0][1] + b[1][1] + b[2][1] + b[3][1]) / 4;
+  const x0 = b => Math.min(b[0][0], b[3][0]), x1 = b => Math.max(b[1][0], b[2][0]);
+  const norm = s => String(s || '').normalize('NFKC').replace(/(^|\s)र्?\u200c?(?=\s?\d)/g, '$1₹').replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x966)).replace(/[।॥]/g, ' ').replace(/[（]/g, '(').replace(/[）]/g, ')').replace(/[／]/g, '/').replace(/\s+/g, ' ').trim();
+  const letters = s => (s.match(/[A-Za-z\u0900-\u097F]/g) || []).length;
+  const latin = s => (s.match(/[A-Za-z]/g) || []).length;
+  const key = s => String(s || '').toLowerCase().replace(/[^a-z\u0900-\u097F]/g, '');
+  const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
+  const r2 = n => Math.round(n * 100) / 100;
+  const skel = s => String(s).replace(/[\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963\u200c\u200d]/g, '').replace(/\s+/g, ' ');
+  const DEV = /[\u0900-\u097F]/;
+
+  function sim(a, b) { // normalised Levenshtein similarity on letters
+    a = key(a); b = key(b); if (!a || !b) return 0;
+    const m = a.length, n = b.length; let p = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+    return 1 - p[n] / Math.max(m, n);
+  }
+
+  function spaceOut(s) {
+    return s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z]{2,})/g, '$1 $2')
+      .replace(/(\d)\s*M\s*[1lI](?=\b|\)|$)/g, '$1 ml').replace(/\s+\)/g, ')').replace(/\(\s+/g, '(').replace(/\s+/g, ' ').trim();
+  }
+
+  function parse(rawLines, memory) {
+    memory = memory || {};
+    const priceWords = PRICE_WORDS.concat(memory.priceWords || []);
+    const L = (rawLines || []).filter(l => l && l.text && String(l.text).trim()).map((l, i) => {
+      const box = l.box || [[0, i * 40], [300, i * 40], [300, i * 40 + 30], [0, i * 40 + 30]];
+      const tw = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1]), th = hgt(box), nch = String(l.text).replace(/\s/g, '').length;
+      return { wide: tw > (nch * th * 0.62 + th) * 1.5 && !l.deva, i, raw: norm(l.text), t: norm(l.text).replace(/(\d)\s*[1l]\s*-(?=\s|$)/g, '$1/-'), box, h: hgt(box), x: cx(box), y: cy(box), x0: x0(box), x1: x1(box), c: l.mean ?? 1 };
+    });
+    const maxH = Math.max(1, ...L.map(l => l.h));
+    const all = L.map(l => l.t).join('\n');
+    const flat = all.replace(/\s+/g, ' ').replace(/\bone\b/ig, '1').replace(/\btwo\b/ig, '2').replace(/\bthree\b/ig, '3')
+      .replace(/(^|\s)एक(?=\s)/g, '$11').replace(/(^|\s)(दो|दोन)(?=\s)/g, '$12').replace(/(^|\s)तीन(?=\s)/g, '$13');
+
+    // ---------- offer ----------
+    let offer = '0', offerTxt = '';
+    const boD = flat.match(/(\d)\s*(?:पर|वर|के\s*साथ|सोबत|सह)\s*(\d)\s*(?:मुफ्त|मोफत|फ्री|फ़्री|free)?/i) || flat.match(/खरीदें\s*(\d)\s*(?:पाएं|पाये|पाइए)\s*(\d)/) || flat.match(/(\d)\s*घ्या\s*(\d)\s*(?:मोफत|फ्री)/);
+    const bo = boD || flat.match(/BUY\s*(\d)?\s*(?:&|AND)?\s*GET\s*(\d)?(?:\s*FREE)?/i) || flat.match(/\bB\s*(\d)\s*G\s*(\d)\b/i) || flat.match(/\b(\d)\s*\+\s*(\d)\s*(?:FREE|OFFER)\b/i);
+    if (bo) { offer = (bo[1] || '1') + ':' + (bo[2] || '1'); offerTxt = `Buy ${bo[1] || 1} Get ${bo[2] || 1}`; }
+    const multiD = flat.match(/(?:कोई\s*भी|कोणतेही|कुठलेही)?\s*(\d)\s*(?:के|ला|for)?\s*(?:rs\.?|[₹天?¥%])\s*(\d{2,5})\s*(?:में|मध्ये|ला)/i);
+    const multi = multiD || flat.match(/(?<![\d.])(\d)\s*(?:for|@)\s*(?:rs\.?|[₹天?¥%])?\s*(\d{2,5})(?![\d%])/i);
+
+    // ---------- number candidates with role scores ----------
+    const C = [];
+    for (const l of L) {
+      const re = /(\d{1,3}(?:,\d{3})+|\d{1,5})(?:\.(\d{1,2}))?/g; let m;
+      while ((m = re.exec(l.t))) {
+        const s = m.index, e = s + m[0].length;
+        const before = l.t.slice(Math.max(0, s - 26), s), after = l.t.slice(e, e + 14);
+        const bClean = before.replace(RUPEE_JUNK, ' ').toLowerCase();
+        const val = parseFloat(m[1].replace(/,/g, '') + (m[2] ? '.' + m[2] : ''));
+        if (!(val > 0)) continue;
+        if (/^0\d/.test(m[1])) continue;
+        // neighbours: small text right next to / under a big number ("Only", "Off")
+        // "Only"/"Off" in small type to the right of / under the big number (not an "18% OFF" badge beside it)
+        const nb = L.filter(o => o !== l && Math.abs(o.y - l.y) < l.h * 1.1 && o.h < l.h * 0.9 && o.x1 >= l.x0 && o.x0 <= l.x1 + l.h && !/\d\s*%/.test(o.t)).map(o => o.t).join(' ');
+        const rel = l.h / maxH;
+        const r = { val, l, s, e, rel, before, after, mrp: 0, fin: 0, off: 0, pct: 0, unit: 0, spec: 0, tags: [] };
+        const tail = before.split(/\d/).pop(); // text since previous number
+        const tailL = tail.replace(RUPEE_JUNK, ' ').toLowerCase();
+        if (UNIT_AFTER.test(after) && !/^\s*\/-/.test(after)) { r.spec += 6; }
+        if (/^\s*%/.test(after)) { if (val > 0 && val < 95) r.pct += 5; else r.spec += 6; }
+        if (/\b(buy|get)\s*$|(खरीदें|पाएं|घ्या|पर|वर|साथ)\s*$/i.test(tail) || /^\s*(free|\+|पर|वर|के\s*साथ|मुफ्त|मोफत|फ्री|घ्या|पाएं)/i.test(after)) r.spec += 6;
+        if (MRP_RE.test(tail)) r.mrp += 7; else if (MRP_RE.test(before) && !priceWords.some(w => tailL.includes(w))) r.mrp += 2;
+        if (/\bmrp\b/i.test(after.slice(0, 5))) r.mrp += 2;
+        if (!MRP_RE.test(tail)) { const tS = skel(tailL); for (const w of priceWords) if (tailL.includes(w) || (DEV.test(w) && tS.includes(skel(w)))) { r.fin += 7; r.tags.push(w); break; } }
+        if (ONLY_RE.test(after) || (rel > 0.6 && ONLY_RE.test(nb))) { r.fin += 5; r.tags.push('only'); }
+        if (OFF_RE.test(after.slice(0, 8)) || (rel > 0.6 && /\boff\b/i.test(nb)) || (/(save|saving|discount|off)\W*$/i.test(tailL) && !/\d\s*%\s*off\W*$/i.test(before))) { if (r.pct) r.pct += 3; else { r.off += 6; r.fin -= 4; } }
+        if (/(save|saving|बचत|बचाएं|वाचवा)\W*$/i.test(tailL) && !r.off) { r.off += 6; r.fin -= 4; }
+        r.lc = l.c; r.wide = l.wide;
+        if (r.pct && /up\s*to\W*$|upto\W*$/i.test(tailL)) { r.pct = 0; r.spec += 6; r.upto = true; }
+        if (multi && r.val === parseFloat(multi[2]) && new RegExp('(for|@)\\W*$', 'i').test(tail)) { r.spec += 6; }
+        if (PER_RE.test(after) || PER_RE.test(tail) || /per\s*$/i.test(tailL)) r.unit += 6;
+        if (/^\s*\/-/.test(after) || /[₹天¥]\s*$/.test(tail) || /rs\.?\s*$/i.test(tail)) { r.fin += 0.5; r.mrp += 0.5; r.off += 0.3; }
+        if (rel > 0.75) { r.fin += 2.5; if (r.off) r.off += 1.5; }      // headline-sized number
+        if (rel < 0.35 && !r.mrp && !r.fin) { r.fin -= 1; }
+        if (l.c < 0.6) { r.fin -= 1; r.mrp -= 1; }
+        C.push(r);
+        // ₹ misread as a leading digit on big headline numbers ("₹279" → "2279")
+        if (r.mrp >= 7 && m[1].length >= 3 && /^[23741]/.test(m[1]) && /[.:\sP]$/i.test(before) && !/[₹天¥]/.test(before.slice(-3)))
+          r.mrpMisread = parseFloat(m[1].slice(1) + (m[2] ? '.' + m[2] : ''));
+        if (rel > 0.6 && m[1].length >= 3 && /^[2741]/.test(m[1]) && !/[₹天¥%<{]|rs\.?\s*$/i.test(before.slice(-3)) && !/\d/.test(before)) {
+          r.misread = parseFloat(m[1].slice(1) + (m[2] ? '.' + m[2] : ''));
+        }
+      }
+    }
+    // add the "₹ read as a digit" variant only when the full number can't be right (bigger than the MRP)
+    const mrpVals = C.filter(c => c.mrp >= 7).map(c => c.val);
+    for (const c of C.slice()) if (c.misread && mrpVals.some(v => c.val > v && c.misread <= v)) C.push({ ...c, val: c.misread, alt: true, misread: 0, tags: c.tags.concat('₹ misread') });
+    // "M.R.P.3681" next to a ₹607 price: the leading 3 is a misread ₹
+    for (const c of C.slice()) if (c.mrpMisread && C.some(o => o !== c && o.mrp < 3 && o.spec < 5 && o.unit < 5 && !o.pct && o.off < 5 && (o.fin > 0 || o.rel > 0.6) && o.val <= c.mrpMisread && c.val > o.val * 2.5))
+      C.push({ ...c, val: c.mrpMisread, alt: true, mrpMisread: 0, tags: c.tags.concat('₹ misread') });
+    const P = C.filter(c => c.spec < 5 && c.unit < 5);
+
+    // ---------- hypothesis search ----------
+    const opts = arr => [null, ...arr];
+    const H = [];
+    const mrpC = opts(P.filter(c => c.mrp > 0 || c.pct === 0));
+    for (const m of mrpC) for (const f of opts(P)) for (const d of opts(P.filter(c => c.off >= 5 || c.pct > 0))) {
+      if (f && (f === m || f === d)) continue; if (m && m === d) continue;
+      const mv = m && m.val, dv = d && d.val;
+      let fv = f && f.val, s = 0, why = [];
+      if (m) s += m.mrp - (m.fin > 3 ? 2 : 0) - (m.off > 3 ? 3 : 0) - (m.alt ? 1.5 : 0) - (m.rel > 0.75 && P.some(c => c.rel < 0.6) ? 4 : 0); else s -= 2.5;
+      if (f) s += f.fin - (f.mrp > 3 ? 6 : 0) - (f.off > 3 ? 4 : 0) - (f.alt ? 1.5 : 0) - f.pct;
+      if (d) s += d.pct ? d.pct : d.off;
+      // derive the price when only MRP and a discount are printed
+      if (!f && m && d && !multi) { fv = d.pct ? mv * (1 - dv / 100) : mv - dv; s += 3; why.push(d.pct ? `MRP − ${dv}%` : `MRP − ₹${dv} off`);
+        if (P.some(c => c !== m && c !== d && near(c.val, fv, Math.max(1, mv * 0.015)) && !near(c.val, fv, 0.01))) s -= 5; }
+      if (!f && !d && m && (offer !== '0' || multi)) { fv = mv; s += 1; why.push('MRP'); }
+      else if (!f && !d && m && !multi) { fv = mv; s -= 3; why.push('MRP (price not found)'); }
+      if (multi && !f && !d) { fv = parseFloat(multi[2]) / parseInt(multi[1]); s += 5; why.length = 0; why.push(`${multi[1]} for ₹${multi[2]}, per item`); }
+      if (fv == null || !(fv > 0)) continue;
+      // arithmetic consistency
+      if (m && fv > mv + 0.5) s -= 8;
+      if (m && fv <= mv) s += 1;
+      if (m && fv < mv * 0.15) s -= 5;
+      if (m && d && f) { const exp = d.pct ? mv * (1 - dv / 100) : mv - dv; if (near(exp, fv, Math.max(1, mv * (d.pct ? 0.015 : 0.01)))) { s += 6; why.push('maths checks out'); } else s -= 2; }
+      if (m && f && !d && near(fv, mv, 0.01) && offer === '0') s -= 3;
+      const headC = P.filter(c => c.rel > 0.75 && !c.alt);
+      if (headC.length && !headC.some(c => c === m || c === f || c === d || (c.misread && f && f.val === c.misread)) && !multi && offer === '0') { s -= 4; why.push('headline unexplained'); }
+      if (f && f.tags.length) why.unshift(f.tags[0] === 'only' ? '"Only" price' : `"${f.tags[0]}"`);
+      else if (f && f.rel > 0.75) why.unshift('headline price');
+      H.push({ s, m, f, d, mrp: mv ?? null, price: r2(fv), why: why.join(', ') || (f ? 'price on label' : '') });
+    }
+    H.sort((a, b) => b.s - a.s);
+    const best = H[0];
+    const out = { name: '', price: null, mrp: null, offer, offerTxt, sure: false, why: '', alts: [] };
+    if (best) {
+      out.price = best.price; out.mrp = best.mrp; out.why = best.why;
+      const second = H.find(h => !near(h.price, best.price, 0.01));
+      const gap = second ? best.s - second.s : 9;
+      out.sure = gap >= 2.5 && best.s >= 5 && out.mrp != null && out.price <= out.mrp && out.price >= out.mrp * 0.15;
+      if (/not found|unexplained/.test(best.why)) out.sure = false;
+      if (DEV.test(all) && ((best.m && best.m.wide) || (best.f && best.f.wide))) out.sure = false;
+      if (DEV.test(all)) {
+        if (best.f && !best.f.tags.length && !(best.d && /maths/.test(best.why))) out.sure = false;   // bare number: its "छूट"/"केवल" may be lost
+        if (((best.f && best.f.lc < 0.7) || (best.m && best.m.lc < 0.7)) && !/maths checks out/.test(best.why)) out.sure = false;
+      }
+      if (/up\s*to\s*\d+\s*%/i.test(flat) && /%/.test(best.why)) out.sure = false;
+      const seen = new Set([best.price]);
+      for (const h of H) { if (out.alts.length >= 3) break; if (!seen.has(h.price) && h.s > best.s - 12) { seen.add(h.price); out.alts.push({ price: h.price, why: h.why || 'on label' }); } }
+      if (out.mrp != null && !seen.has(out.mrp)) out.alts.push({ price: out.mrp, why: 'MRP' });
+    } else {
+      const m = C.find(c => c.mrp >= 7); if (m) { out.mrp = m.val; out.price = m.val; out.why = 'MRP (price not found)'; }
+    }
+
+    // ---------- name ----------
+    const used = new Set(C.filter(c => c.spec < 5).map(c => c.l));
+    const cand = [];
+    for (const l of L) {
+      if (l.c < 0.6 || /pric|produc|warr?a?n?t|inclusive|taxes|करांसहित|करोंसहित/i.test(l.t.replace(/\s/g, ''))) continue;
+      let t = l.t.replace(/(\d)\s*M\s*[1lI](?=\b|\)|$)/g, '$1 ml').replace(BOILER, ' ');
+      // drop "MRP ₹94/-" and "Our Price 167" tokens but keep any name on the same line
+      for (const w of PRICE_WORDS.filter(x => /[\u0900-\u097F]/.test(x))) t = t.split(w).join(' ');
+      const NUMTOK = String.raw`\W{0,3}(?:rs\.?|[₹天?¥])?\s*[:\-]?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:\/-?|each)?`;
+      t = t.replace(new RegExp(String.raw`M\s*\.?\s*R\s*\.?\s*P\.?\s*[A-Z]?` + NUMTOK, 'gi'), ' ').replace(/M\s*\.?\s*R\s*\.?\s*P\b\.?/gi, ' ');
+      t = t.replace(new RegExp('(' + MRP_RE.source + ')\\.?' + NUMTOK, 'gi'), ' ').replace(new RegExp('(' + MRP_RE.source + ')\\.?', 'gi'), ' ');
+      for (const w of priceWords.concat(['combo price', 'rate', 'you save', 'save'])) t = t.replace(new RegExp('\\b' + w.replace(/\s+/g, '\\s*') + '\\b' + NUMTOK, 'gi'), ' ');
+      t = t.replace(/(combo\s*offer|flat|up\s*to|\d+\s*%\s*off|buy\s*\d*|get\s*\d*|free|you\s*save)/gi, ' ');
+      t = t.replace(/\b(only|off|save|rs\.?|per\s*kg|each|combo|offer)\b/gi, ' ');
+      t = t.replace(/(की\s*छूट|छूट|सूट|बचत|केवल|सिर्फ|फक्त|मात्र|मुफ्त|मोफत|फ्री|प्रति\s*नग|प्रति|कोई\s*भी|में|सर्व\s*करांसहित|सभी\s*करों\s*सहित|(\d\s*)?(पर|वर|के\s*साथ)\s*\d?|खरीदें|पाएं|घ्या)/g, ' ');
+      t = t.replace(RUPEE_JUNK, ' ').replace(/(^|\s)\d+(\.\d+)?\s*\/-?/g, ' ');
+      t = t.replace(/(^|\s)(\d{2,}(\.\d+)?)(?=\s|$)(?!\s*(ml|l|ltr|g|gm|kg|w|cm|pcs|year|in|किलो|ग्राम|ग्रॅम|मिली|लीटर|लिटर|नग))/gi, ' ');
+      t = t.replace(/[|[\]{}*_=~]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–,.:;]+|[\s\-–,.:;(]+$/g, '').trim();
+      const n = letters(t);
+      if (n < 3 || n / Math.max(1, t.replace(/\s/g, '').length) < 0.5) continue;
+      const vowels = (t.match(/[aeiou]/gi) || []).length / n;
+      // OCR garbage from Hindi lines looks like "3Ta3TCT(1L)": many digit↔letter switches inside one word
+      if (t.split(/\s+/).some(w => (w.match(/\d[A-Za-z]|[A-Za-z]\d/g) || []).length >= 3)) continue;
+      let sc = n * l.c;
+      if (/\b\d+(\.\d+)?\s*(ml|l|ltr|g|gm|kg|w|cm|pcs|pc|n)\b|\(\s*\d/i.test(t)) sc += 4;          // has a size: very product-like
+      if ((t.match(/\b[A-Z][a-z]+/g) || []).length >= 2) sc += 2;
+      if (latin(t) > n * 0.6 && (vowels < 0.15 || vowels > 0.7)) sc -= 6;
+      if (latin(t) >= 4) sc += 2;   // bilingual labels: prefer the English name
+      if (/^(total|active|offer|deal|super|saver|pack|combo|new)$/i.test(t)) sc -= 5;
+      if (used.has(l) && n < 8) sc -= 3;
+      cand.push({ l, t, sc });
+    }
+    // join wrapped lines: similar text size, stacked, overlapping horizontally
+    let bestName = null;
+    for (const c of cand) {
+      let group = [c], text = c.t, sc = c.sc;
+      for (const dir of [1, -1]) {
+        let cur = c;
+        for (;;) {
+          const nx = cand.find(o => !group.includes(o) && (dir > 0 ? o.l.y > cur.l.y : o.l.y < cur.l.y) && Math.abs(o.l.y - cur.l.y) < Math.max(o.l.h, cur.l.h) * 1.7
+            && o.l.h > cur.l.h * 0.55 && o.l.h < cur.l.h * 1.8 && o.l.x0 < cur.l.x1 && o.l.x1 > cur.l.x0 && (o.sc > 3 || /^\(/.test(o.t))
+            && (latin(o.t) > letters(o.t) / 2) === (latin(cur.t) > letters(cur.t) / 2));
+          if (!nx || group.length >= 3) break;
+          group.push(nx); sc += nx.sc * 0.8; cur = nx;
+          text = dir > 0 ? text + ' ' + nx.t : nx.t + ' ' + text;
+        }
+      }
+      if (!bestName || sc > bestName.sc) bestName = { t: text, sc };
+    }
+    if (bestName) out.name = spaceOut(bestName.t);
+    if (best && best.f && !best.f.tags.length && !best.d && !bestName) out.sure = false;   // bare number, no product name: too much is missing
+    // learned names: snap a garbled read to the name the shopper typed last time
+    if (out.name && memory.names) {
+      let hit = null;
+      for (const n of memory.names) { const s = sim(n.ocr, out.name); if (s >= 0.72 && (!hit || s > hit.s)) hit = { s, name: n.name }; }
+      if (hit) { out.name = hit.name; out.learnedName = true; }
+    }
+    out._cands = P.map(c => ({ val: c.val, before: c.l.t.slice(Math.max(0, c.s - 26), c.s) }));
+    out._ocrName = bestName ? spaceOut(bestName.t) : '';
+    return out;
+  }
+
+  // Learn from what the shopper actually saved.
+  function learn(memory, result, item) {
+    memory = memory || {}; memory.names = memory.names || []; memory.priceWords = memory.priceWords || [];
+    if (!result) return memory;
+    if (result._ocrName && item.name && key(item.name) !== key(result._ocrName) && !result.learnedName) {
+      memory.names = memory.names.filter(n => sim(n.ocr, result._ocrName) < 0.9);
+      memory.names.unshift({ ocr: result._ocrName, name: item.name });
+      memory.names = memory.names.slice(0, 400);
+    }
+    if (item.price !== result.price && result._cands) {
+      const hit = result._cands.find(c => near(c.val, item.price, 0.01));
+      if (hit) {
+        const w = hit.before.split(/\d/).pop().replace(RUPEE_JUNK, ' ').toLowerCase().replace(/[^a-z ]/g, ' ').trim().split(/\s+/).slice(-2).join(' ');
+        if (w.length >= 3 && !/mrp/.test(w) && !memory.priceWords.includes(w) && !PRICE_WORDS.includes(w)) memory.priceWords.push(w);
+      }
+    }
+    return memory;
+  }
+
+  root.parseLabel = parse;
+  root.learnLabel = learn;
+  if (typeof module !== 'undefined') module.exports = { parse, learn };
+})(typeof self !== 'undefined' ? self : globalThis);

@@ -1,0 +1,982 @@
+{
+"000_dmart_off.jpg": {
+"name": "Red Label Tea 500 g",
+"mrp": 328,
+"offer": "0",
+"price": 263,
+"fmt": "dmart_off"
+},
+"001_dmart_only.jpg": {
+"name": "Horlicks Classic Malt 500 g",
+"mrp": 294,
+"offer": "0",
+"price": 236,
+"fmt": "dmart_only"
+},
+"002_off_no_store_price.jpg": {
+"name": "Pigeon Pressure Cooker 3 L",
+"mrp": 1357,
+"offer": "0",
+"price": 1061,
+"fmt": "off_no_store_price"
+},
+"003_bogo.jpg": {
+"name": "Horlicks Classic Malt 500 g",
+"mrp": 261,
+"offer": "3:1",
+"price": 261,
+"fmt": "bogo"
+},
+"004_strip_save.jpg": {
+"name": "Mother Dairy Paneer 200 g",
+"mrp": 98,
+"offer": "0",
+"price": 67,
+"fmt": "strip_save"
+},
+"005_pct_badge.jpg": {
+"name": "Pampers Pants Medium 76 Pcs",
+"mrp": 1420,
+"offer": "0",
+"price": 1278,
+"fmt": "pct_badge"
+},
+"006_our_price.jpg": {
+"name": "Dettol Liquid 500 ml",
+"mrp": 237,
+"offer": "0",
+"price": 216,
+"fmt": "our_price"
+},
+"007_multibuy.jpg": {
+"name": "Godrej No.1 Soap 4 x 100 g",
+"mrp": 128,
+"offer": "0",
+"price": 109.5,
+"fmt": "multibuy"
+},
+"008_name_bottom.jpg": {
+"name": "Nescafe Classic 100 g",
+"mrp": 341,
+"offer": "0",
+"price": 234,
+"fmt": "name_bottom"
+},
+"009_side_by_side.jpg": {
+"name": "Lizol Floor Cleaner 975 ml",
+"mrp": 216,
+"offer": "0",
+"price": 157,
+"fmt": "side_by_side"
+},
+"010_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 188,
+"fmt": "sticker"
+},
+"011_combo.jpg": {
+"name": "Good Knight Gold Flash Refill + Pampers Pants Medium",
+"mrp": 1489,
+"offer": "0",
+"price": 1155,
+"fmt": "combo"
+},
+"012_kirana.jpg": {
+"name": "Bournvita Health Drink",
+"mrp": 450,
+"offer": "0",
+"price": 444,
+"fmt": "kirana"
+},
+"013_price_top_save_pct.jpg": {
+"name": "Head & Shoulders Shampoo",
+"mrp": 402,
+"offer": "0",
+"price": 331,
+"fmt": "price_top_save_pct"
+},
+"014_dmart_off.jpg": {
+"name": "Nivea Body Lotion 400 ml",
+"mrp": 429,
+"offer": "0",
+"price": 361,
+"fmt": "dmart_off"
+},
+"015_dmart_only.jpg": {
+"name": "Britannia Good Day 200 g",
+"mrp": 43,
+"offer": "0",
+"price": 31,
+"fmt": "dmart_only"
+},
+"016_off_no_store_price.jpg": {
+"name": "Dove Cream Beauty Bar 3 x 100 g",
+"mrp": 222,
+"offer": "0",
+"price": 173,
+"fmt": "off_no_store_price"
+},
+"017_bogo.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1280,
+"offer": "1:1",
+"price": 1280,
+"fmt": "bogo"
+},
+"018_strip_save.jpg": {
+"name": "Tata Salt",
+"mrp": 28,
+"offer": "0",
+"price": 21,
+"fmt": "strip_save"
+},
+"019_pct_badge.jpg": {
+"name": "Horlicks Classic Malt 500 g",
+"mrp": 274,
+"offer": "0",
+"price": null,
+"fmt": "pct_badge"
+},
+"020_our_price.jpg": {
+"name": "Mother Dairy Paneer 200 g",
+"mrp": 92,
+"offer": "0",
+"price": 84,
+"fmt": "our_price"
+},
+"021_multibuy.jpg": {
+"name": "Sealing Clip Bag 12 Pcs",
+"mrp": 61,
+"offer": "0",
+"price": 48.0,
+"fmt": "multibuy"
+},
+"022_name_bottom.jpg": {
+"name": "Britannia Good Day 200 g",
+"mrp": 46,
+"offer": "0",
+"price": 32.5,
+"fmt": "name_bottom"
+},
+"023_side_by_side.jpg": {
+"name": "Bajaj Immersion Heater 1500 W",
+"mrp": 818,
+"offer": "0",
+"price": 660,
+"fmt": "side_by_side"
+},
+"024_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 164,
+"fmt": "sticker"
+},
+"025_combo.jpg": {
+"name": "Tata Sampann Toor Dal + Patanjali Cow Ghee",
+"mrp": 868,
+"offer": "0",
+"price": 681,
+"fmt": "combo"
+},
+"026_kirana.jpg": {
+"name": "Patanjali Cow Ghee 1 L",
+"mrp": 724,
+"offer": "0",
+"price": 629,
+"fmt": "kirana"
+},
+"027_price_top_save_pct.jpg": {
+"name": "Lifebuoy Hand Wash 750 ml",
+"mrp": 90,
+"offer": "0",
+"price": 68,
+"fmt": "price_top_save_pct"
+},
+"028_dmart_off.jpg": {
+"name": "Everest Kitchen King",
+"mrp": 94,
+"offer": "0",
+"price": 75,
+"fmt": "dmart_off"
+},
+"029_dmart_only.jpg": {
+"name": "Real Fruit Juice Mixed 1 L",
+"mrp": 119,
+"offer": "0",
+"price": 98,
+"fmt": "dmart_only"
+},
+"030_off_no_store_price.jpg": {
+"name": "Cadbury Dairy Milk Silk 150 g",
+"mrp": 183,
+"offer": "0",
+"price": 161,
+"fmt": "off_no_store_price"
+},
+"031_bogo.jpg": {
+"name": "Everest Kitchen King 100 g",
+"mrp": 93,
+"offer": "1:1",
+"price": 93,
+"fmt": "bogo"
+},
+"032_strip_save.jpg": {
+"name": "MDH Garam Masala 100 g",
+"mrp": 94,
+"offer": "0",
+"price": 57,
+"fmt": "strip_save"
+},
+"033_pct_badge.jpg": {
+"name": "Sealing Clip Bag",
+"mrp": 73,
+"offer": "0",
+"price": null,
+"fmt": "pct_badge"
+},
+"034_our_price.jpg": {
+"name": "Milton Thermosteel Flask 1 L",
+"mrp": 990,
+"offer": "0",
+"price": 716,
+"fmt": "our_price"
+},
+"035_multibuy.jpg": {
+"name": "Vim Dishwash Gel 750 ml",
+"mrp": 161,
+"offer": "0",
+"price": 135.67,
+"fmt": "multibuy"
+},
+"036_name_bottom.jpg": {
+"name": "Soft Toy Cute Husky Dog",
+"mrp": 340,
+"offer": "0",
+"price": 288,
+"fmt": "name_bottom"
+},
+"037_side_by_side.jpg": {
+"name": "Fortune Sunflower Oil 1 L",
+"mrp": 175,
+"offer": "0",
+"price": 160,
+"fmt": "side_by_side"
+},
+"038_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 51,
+"fmt": "sticker"
+},
+"039_combo.jpg": {
+"name": "Whisper Ultra Clean XL + Horlicks Classic Malt",
+"mrp": 655,
+"offer": "0",
+"price": 510,
+"fmt": "combo"
+},
+"040_kirana.jpg": {
+"name": "Colgate MaxFresh 150 g",
+"mrp": 122,
+"offer": "0",
+"price": 114,
+"fmt": "kirana"
+},
+"041_price_top_save_pct.jpg": {
+"name": "Patanjali Cow Ghee 1 L",
+"mrp": 681,
+"offer": "0",
+"price": 607,
+"fmt": "price_top_save_pct"
+},
+"042_dmart_off.jpg": {
+"name": "Godrej No.1 Soap",
+"mrp": 117,
+"offer": "0",
+"price": 98,
+"fmt": "dmart_off"
+},
+"043_dmart_only.jpg": {
+"name": "Saffola Gold Oil 1 L",
+"mrp": 223,
+"offer": "0",
+"price": 189,
+"fmt": "dmart_only"
+},
+"044_off_no_store_price.jpg": {
+"name": "Kurkure Masala Munch 90 g",
+"mrp": 19,
+"offer": "0",
+"price": 13,
+"fmt": "off_no_store_price"
+},
+"045_bogo.jpg": {
+"name": "Philips LED Bulb 9 W",
+"mrp": 123,
+"offer": "1:1",
+"price": 123,
+"fmt": "bogo"
+},
+"046_strip_save.jpg": {
+"name": "Maggi 2-Minute Noodles 70 g",
+"mrp": 16,
+"offer": "0",
+"price": 10,
+"fmt": "strip_save"
+},
+"047_pct_badge.jpg": {
+"name": "Tata Sampann Toor Dal 1 kg",
+"mrp": 224,
+"offer": "0",
+"price": 112,
+"fmt": "pct_badge"
+},
+"048_our_price.jpg": {
+"name": "Cadbury Dairy Milk Silk 150 g",
+"mrp": 171,
+"offer": "0",
+"price": 162,
+"fmt": "our_price"
+},
+"049_multibuy.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1358,
+"offer": "0",
+"price": 1169.0,
+"fmt": "multibuy"
+},
+"050_name_bottom.jpg": {
+"name": "Bajaj Immersion Heater 1500 W",
+"mrp": 925,
+"offer": "0",
+"price": 770.5,
+"fmt": "name_bottom"
+},
+"051_side_by_side.jpg": {
+"name": "Real Fruit Juice Mixed 1 L",
+"mrp": 119,
+"offer": "0",
+"price": 113,
+"fmt": "side_by_side"
+},
+"052_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 105,
+"fmt": "sticker"
+},
+"053_combo.jpg": {
+"name": "Philips LED Bulb + Bru Instant Coffee",
+"mrp": 557,
+"offer": "0",
+"price": 466,
+"fmt": "combo"
+},
+"054_kirana.jpg": {
+"name": "Harpic Toilet Cleaner",
+"mrp": 208,
+"offer": "0",
+"price": 202,
+"fmt": "kirana"
+},
+"055_price_top_save_pct.jpg": {
+"name": "Haldiram Bhujia",
+"mrp": 114,
+"offer": "0",
+"price": 85,
+"fmt": "price_top_save_pct"
+},
+"056_dmart_off.jpg": {
+"name": "Soft Toy Cute Husky Dog",
+"mrp": 332,
+"offer": "0",
+"price": 238,
+"fmt": "dmart_off"
+},
+"057_dmart_only.jpg": {
+"name": "Britannia Good Day 200 g",
+"mrp": 40,
+"offer": "0",
+"price": 24,
+"fmt": "dmart_only"
+},
+"058_off_no_store_price.jpg": {
+"name": "Lays Magic Masala 52 g",
+"mrp": 20,
+"offer": "0",
+"price": 15,
+"fmt": "off_no_store_price"
+},
+"059_bogo.jpg": {
+"name": "Everest Kitchen King 100 g",
+"mrp": 88,
+"offer": "2:1",
+"price": 88,
+"fmt": "bogo"
+},
+"060_strip_save.jpg": {
+"name": "Bournvita Health Drink 1 kg",
+"mrp": 512,
+"offer": "0",
+"price": 359,
+"fmt": "strip_save"
+},
+"061_pct_badge.jpg": {
+"name": "Classmate Notebook 6 Pcs",
+"mrp": 322,
+"offer": "0",
+"price": null,
+"fmt": "pct_badge"
+},
+"062_our_price.jpg": {
+"name": "Haldiram Bhujia 400 g",
+"mrp": 106,
+"offer": "0",
+"price": 77,
+"fmt": "our_price"
+},
+"063_multibuy.jpg": {
+"name": "Vim Dishwash Gel 750 ml",
+"mrp": 165,
+"offer": "0",
+"price": 140.33,
+"fmt": "multibuy"
+},
+"064_name_bottom.jpg": {
+"name": "Ariel Matic Liquid",
+"mrp": 478,
+"offer": "0",
+"price": 341,
+"fmt": "name_bottom"
+},
+"065_side_by_side.jpg": {
+"name": "Lays Magic Masala 52 g",
+"mrp": 21,
+"offer": "0",
+"price": 16,
+"fmt": "side_by_side"
+},
+"066_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 331,
+"fmt": "sticker"
+},
+"067_combo.jpg": {
+"name": "Pigeon Pressure Cooker + Colgate MaxFresh",
+"mrp": 1682,
+"offer": "0",
+"price": 1288,
+"fmt": "combo"
+},
+"068_kirana.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1239,
+"offer": "0",
+"price": 1187,
+"fmt": "kirana"
+},
+"069_price_top_save_pct.jpg": {
+"name": "Fortune Sunflower Oil 1 L",
+"mrp": 157,
+"offer": "0",
+"price": 106,
+"fmt": "price_top_save_pct"
+},
+"070_dmart_off.jpg": {
+"name": "Real Fruit Juice Mixed 1 L",
+"mrp": 124,
+"offer": "0",
+"price": 90,
+"fmt": "dmart_off"
+},
+"071_dmart_only.jpg": {
+"name": "Parle-G Biscuits 800 g",
+"mrp": 86,
+"offer": "0",
+"price": 48,
+"fmt": "dmart_only"
+},
+"072_off_no_store_price.jpg": {
+"name": "Lizol Floor Cleaner 975 ml",
+"mrp": 245,
+"offer": "0",
+"price": 190,
+"fmt": "off_no_store_price"
+},
+"073_bogo.jpg": {
+"name": "Pigeon Pressure Cooker 3 L",
+"mrp": 1589,
+"offer": "1:1",
+"price": 1589,
+"fmt": "bogo"
+},
+"074_strip_save.jpg": {
+"name": "Harpic Toilet Cleaner 1 L",
+"mrp": 239,
+"offer": "0",
+"price": 166,
+"fmt": "strip_save"
+},
+"075_pct_badge.jpg": {
+"name": "Patanjali Cow Ghee 1 L",
+"mrp": 727,
+"offer": "0",
+"price": 654.3,
+"fmt": "pct_badge"
+},
+"076_our_price.jpg": {
+"name": "Kurkure Masala Munch 90 g",
+"mrp": 18,
+"offer": "0",
+"price": 13,
+"fmt": "our_price"
+},
+"077_multibuy.jpg": {
+"name": "Classmate Notebook",
+"mrp": 358,
+"offer": "0",
+"price": 263.5,
+"fmt": "multibuy"
+},
+"078_name_bottom.jpg": {
+"name": "Mother Dairy Paneer 200 g",
+"mrp": 104,
+"offer": "0",
+"price": 92,
+"fmt": "name_bottom"
+},
+"079_side_by_side.jpg": {
+"name": "Soft Toy Cute Husky Dog",
+"mrp": 396,
+"offer": "0",
+"price": 294,
+"fmt": "side_by_side"
+},
+"080_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 310,
+"fmt": "sticker"
+},
+"081_combo.jpg": {
+"name": "Nivea Body Lotion + Amul Butter",
+"mrp": 703,
+"offer": "0",
+"price": 606,
+"fmt": "combo"
+},
+"082_kirana.jpg": {
+"name": "Saffola Gold Oil 1 L",
+"mrp": 217,
+"offer": "0",
+"price": 192,
+"fmt": "kirana"
+},
+"083_price_top_save_pct.jpg": {
+"name": "Harpic Toilet Cleaner 1 L",
+"mrp": 222,
+"offer": "0",
+"price": 176,
+"fmt": "price_top_save_pct"
+},
+"084_dmart_off.jpg": {
+"name": "Aashirvaad Atta 5 kg",
+"mrp": 269,
+"offer": "0",
+"price": 195,
+"fmt": "dmart_off"
+},
+"085_dmart_only.jpg": {
+"name": "Dove Cream Beauty Bar 3 x 100 g",
+"mrp": 194,
+"offer": "0",
+"price": 120,
+"fmt": "dmart_only"
+},
+"086_off_no_store_price.jpg": {
+"name": "Kurkure Masala Munch 90 g",
+"mrp": 22,
+"offer": "0",
+"price": 17,
+"fmt": "off_no_store_price"
+},
+"087_bogo.jpg": {
+"name": "Fortune Sunflower Oil 1 L",
+"mrp": 176,
+"offer": "1:1",
+"price": 176,
+"fmt": "bogo"
+},
+"088_strip_save.jpg": {
+"name": "Bru Instant Coffee 200 g",
+"mrp": 453,
+"offer": "0",
+"price": 373,
+"fmt": "strip_save"
+},
+"089_pct_badge.jpg": {
+"name": "Fortune Sunflower Oil 1 L",
+"mrp": 160,
+"offer": "0",
+"price": 80,
+"fmt": "pct_badge"
+},
+"090_our_price.jpg": {
+"name": "Pampers Pants Medium 76 Pcs",
+"mrp": 1595,
+"offer": "0",
+"price": 1164,
+"fmt": "our_price"
+},
+"091_multibuy.jpg": {
+"name": "Kissan Mixed Fruit Jam 700 g",
+"mrp": 232,
+"offer": "0",
+"price": 205.5,
+"fmt": "multibuy"
+},
+"092_name_bottom.jpg": {
+"name": "Parle-G Biscuits 800 g",
+"mrp": 96,
+"offer": "0",
+"price": 86,
+"fmt": "name_bottom"
+},
+"093_side_by_side.jpg": {
+"name": "Classmate Notebook",
+"mrp": 349,
+"offer": "0",
+"price": 317,
+"fmt": "side_by_side"
+},
+"094_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 265,
+"fmt": "sticker"
+},
+"095_combo.jpg": {
+"name": "Fortune Sunflower Oil + Daawat Rozana Basmati Rice",
+"mrp": 711,
+"offer": "0",
+"price": 635,
+"fmt": "combo"
+},
+"096_kirana.jpg": {
+"name": "Kissan Mixed Fruit Jam 700 g",
+"mrp": 207,
+"offer": "0",
+"price": 203,
+"fmt": "kirana"
+},
+"097_price_top_save_pct.jpg": {
+"name": "Bajaj Immersion Heater 1500 W",
+"mrp": 814,
+"offer": "0",
+"price": 727,
+"fmt": "price_top_save_pct"
+},
+"098_dmart_off.jpg": {
+"name": "Godrej No.1 Soap",
+"mrp": 111,
+"offer": "0",
+"price": 103,
+"fmt": "dmart_off"
+},
+"099_dmart_only.jpg": {
+"name": "Bajaj Immersion Heater 1500 W",
+"mrp": 980,
+"offer": "0",
+"price": 761,
+"fmt": "dmart_only"
+},
+"100_off_no_store_price.jpg": {
+"name": "Classmate Notebook 6 Pcs",
+"mrp": 302,
+"offer": "0",
+"price": 188,
+"fmt": "off_no_store_price"
+},
+"101_bogo.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1236,
+"offer": "3:1",
+"price": 1236,
+"fmt": "bogo"
+},
+"102_strip_save.jpg": {
+"name": "Aashirvaad Atta 5 kg",
+"mrp": 312,
+"offer": "0",
+"price": 235,
+"fmt": "strip_save"
+},
+"103_pct_badge.jpg": {
+"name": "Head & Shoulders Shampoo 340 ml",
+"mrp": 384,
+"offer": "0",
+"price": 230.4,
+"fmt": "pct_badge"
+},
+"104_our_price.jpg": {
+"name": "Fortune Sunflower Oil 1 L",
+"mrp": 154,
+"offer": "0",
+"price": 114,
+"fmt": "our_price"
+},
+"105_multibuy.jpg": {
+"name": "Saffola Gold Oil 1 L",
+"mrp": 236,
+"offer": "0",
+"price": 182.33,
+"fmt": "multibuy"
+},
+"106_name_bottom.jpg": {
+"name": "Bru Instant Coffee 200 g",
+"mrp": 400,
+"offer": "0",
+"price": 351,
+"fmt": "name_bottom"
+},
+"107_side_by_side.jpg": {
+"name": "Tata Sampann Toor Dal 1 kg",
+"mrp": 187,
+"offer": "0",
+"price": 169,
+"fmt": "side_by_side"
+},
+"108_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 192,
+"fmt": "sticker"
+},
+"109_combo.jpg": {
+"name": "Parle-G Biscuits + Nivea Body Lotion",
+"mrp": 487,
+"offer": "0",
+"price": 354,
+"fmt": "combo"
+},
+"110_kirana.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1313,
+"offer": "0",
+"price": 1237,
+"fmt": "kirana"
+},
+"111_price_top_save_pct.jpg": {
+"name": "Colgate MaxFresh 150 g",
+"mrp": 115,
+"offer": "0",
+"price": 81,
+"fmt": "price_top_save_pct"
+},
+"112_dmart_off.jpg": {
+"name": "Tata Salt 1 kg",
+"mrp": 32,
+"offer": "0",
+"price": 24,
+"fmt": "dmart_off"
+},
+"113_dmart_only.jpg": {
+"name": "Horlicks Classic Malt 500 g",
+"mrp": 269,
+"offer": "0",
+"price": 241,
+"fmt": "dmart_only"
+},
+"114_off_no_store_price.jpg": {
+"name": "Maggi 2-Minute Noodles 70 g",
+"mrp": 14,
+"offer": "0",
+"price": 9,
+"fmt": "off_no_store_price"
+},
+"115_bogo.jpg": {
+"name": "Haldiram Bhujia 400 g",
+"mrp": 104,
+"offer": "1:1",
+"price": 104,
+"fmt": "bogo"
+},
+"116_strip_save.jpg": {
+"name": "Bournvita Health Drink 1 kg",
+"mrp": 444,
+"offer": "0",
+"price": 371,
+"fmt": "strip_save"
+},
+"117_pct_badge.jpg": {
+"name": "Nescafe Classic 100 g",
+"mrp": 369,
+"offer": "0",
+"price": 332.1,
+"fmt": "pct_badge"
+},
+"118_our_price.jpg": {
+"name": "Mother Dairy Paneer",
+"mrp": 99,
+"offer": "0",
+"price": 85,
+"fmt": "our_price"
+},
+"119_multibuy.jpg": {
+"name": "Tata Sampann Toor Dal 1 kg",
+"mrp": 181,
+"offer": "0",
+"price": 131.0,
+"fmt": "multibuy"
+},
+"120_name_bottom.jpg": {
+"name": "Kurkure Masala Munch 90 g",
+"mrp": 22,
+"offer": "0",
+"price": 14.5,
+"fmt": "name_bottom"
+},
+"121_side_by_side.jpg": {
+"name": "Ariel Matic Liquid",
+"mrp": 467,
+"offer": "0",
+"price": 359,
+"fmt": "side_by_side"
+},
+"122_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 173,
+"fmt": "sticker"
+},
+"123_combo.jpg": {
+"name": "Prestige Omega Fry Pan + Soft Toy Cute Husky Dog",
+"mrp": 1719,
+"offer": "0",
+"price": 1528,
+"fmt": "combo"
+},
+"124_kirana.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1282,
+"offer": "0",
+"price": 1108,
+"fmt": "kirana"
+},
+"125_price_top_save_pct.jpg": {
+"name": "Amul Butter 500 g",
+"mrp": 264,
+"offer": "0",
+"price": 230,
+"fmt": "price_top_save_pct"
+},
+"126_dmart_off.jpg": {
+"name": "Ariel Matic Liquid 2 L",
+"mrp": 492,
+"offer": "0",
+"price": 405,
+"fmt": "dmart_off"
+},
+"127_dmart_only.jpg": {
+"name": "Horlicks Classic Malt 500 g",
+"mrp": 246,
+"offer": "0",
+"price": 233,
+"fmt": "dmart_only"
+},
+"128_off_no_store_price.jpg": {
+"name": "Maggi 2-Minute Noodles 70 g",
+"mrp": 13,
+"offer": "0",
+"price": 8,
+"fmt": "off_no_store_price"
+},
+"129_bogo.jpg": {
+"name": "Kissan Mixed Fruit Jam 700 g",
+"mrp": 223,
+"offer": "2:1",
+"price": 223,
+"fmt": "bogo"
+},
+"130_strip_save.jpg": {
+"name": "Kissan Mixed Fruit Jam 700 g",
+"mrp": 250,
+"offer": "0",
+"price": 157,
+"fmt": "strip_save"
+},
+"131_pct_badge.jpg": {
+"name": "Nivea Body Lotion",
+"mrp": 392,
+"offer": "0",
+"price": 196,
+"fmt": "pct_badge"
+},
+"132_our_price.jpg": {
+"name": "Patanjali Cow Ghee",
+"mrp": 732,
+"offer": "0",
+"price": 528,
+"fmt": "our_price"
+},
+"133_multibuy.jpg": {
+"name": "Lizol Floor Cleaner 975 ml",
+"mrp": 207,
+"offer": "0",
+"price": 178.0,
+"fmt": "multibuy"
+},
+"134_name_bottom.jpg": {
+"name": "Lifebuoy Hand Wash 750 ml",
+"mrp": 98,
+"offer": "0",
+"price": 93.5,
+"fmt": "name_bottom"
+},
+"135_side_by_side.jpg": {
+"name": "Patanjali Cow Ghee 1 L",
+"mrp": 685,
+"offer": "0",
+"price": 646,
+"fmt": "side_by_side"
+},
+"136_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 121,
+"fmt": "sticker"
+},
+"137_combo.jpg": {
+"name": "Mother Dairy Paneer + Soft Toy Cute Husky Dog",
+"mrp": 454,
+"offer": "0",
+"price": 325,
+"fmt": "combo"
+},
+"138_kirana.jpg": {
+"name": "Godrej No.1 Soap 4 x 100 g",
+"mrp": 114,
+"offer": "0",
+"price": 103,
+"fmt": "kirana"
+},
+"139_price_top_save_pct.jpg": {
+"name": "Prestige Omega Fry Pan 24 cm",
+"mrp": 1485,
+"offer": "0",
+"price": 1080,
+"fmt": "price_top_save_pct"
+}
+}

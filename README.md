@@ -1,0 +1,101 @@
+# Cart Total: offline shelf-label scanner + running cart total
+
+Reads labels in **English, Hindi and Marathi**.
+
+Point the camera at a shelf price label. The app reads the item name, final price, MRP and any
+"Buy X Get Y" offer on the phone itself (no internet), and keeps a running total against your budget.
+
+## Install as an app (PWA)
+- **Android (Chrome, Edge, Samsung Internet):** open the site → tap **Install** in the app's banner (or browser menu →
+  Install app). It gets its own icon, opens full screen, and long-pressing the icon offers **Scan / Add item / History**.
+- **iPhone / iPad (Safari):** Share → **Add to Home Screen** (the app shows this hint once).
+- **Desktop Chrome/Edge:** install icon in the address bar.
+- First open downloads the offline reader (~48 MB) once with a progress note; then "ready offline" shows and everything,
+  including Hindi/Marathi reading, works in airplane mode. App updates don't download the reader again (separate cache).
+- New versions install in the background; a "New version ready · Reload" bar appears (never in the middle of a scan).
+- The app asks the browser to keep its storage (cart, history, learned data) from being cleared automatically.
+- Re-release: bump `VERSION` in `sw.js`. If you change files in `ocr/`, also bump the `OCR` cache name and sizes list.
+
+## Run it
+The camera and offline mode need HTTPS:
+1. Push this folder to a GitHub repo → Settings → Pages → deploy from branch.
+2. Open the Pages URL once in Chrome on your phone (downloads about 40 MB of OCR models, once).
+3. Menu → "Add to Home screen". From then on it works with no network.
+
+Local dev: `python3 -m http.server` and open http://localhost:8000 (localhost counts as secure).
+
+## Optional: AI double-check with your own key
+Settings (gear icon) → AI double-check. Choose a service, paste your key, tap **Test key**. **Load models** fetches the
+service's current model list (OpenRouter's list is filtered to models that read images).
+
+| Service | Notes |
+|---|---|
+| Google Gemini | default `gemini-3.5-flash-lite`; key from aistudio.google.com |
+| Anthropic Claude | default `claude-haiku-5-5`; browser calls use the `anthropic-dangerous-direct-browser-access` header |
+| OpenAI | default `gpt-5.4-mini`; if the browser call is blocked, use OpenRouter with an OpenAI model |
+| OpenRouter | one key for many vendors (OpenAI, Google, Anthropic, Meta…) |
+| Mistral · Groq · xAI · Together | OpenAI-compatible; pick a vision model with Load models |
+| Other | any OpenAI-compatible URL that allows browser (CORS) calls and accepts images |
+
+Modes: **Off** (offline only) · **Only when the offline reader is unsure** (default) · **Double-check every scan**
+(item is added at once; if the AI reads a different price the cart row shows "Gemini reads ₹129: use it").
+If both readers agree, the price counts as confirmed. The key is stored only on that phone (never synced) and is sent
+only to the chosen service. Use a key with a monthly spending limit. Every AI-assisted scan is saved as a labelled
+tuning sample, so the offline reader can be improved from real labels.
+
+## Optional: Google Drive backup & sync
+Saves cart, budget, trip history, learned names/price words and tuning samples to a hidden app folder
+(`drive.appdata` scope: the app cannot see any other file). Works offline; syncs when back online; two phones merge
+(newest edit per item wins, deletions are remembered).
+
+One-time setup (free) for your copy of the app:
+1. console.cloud.google.com → create a project → APIs & Services → enable **Google Drive API**.
+2. OAuth consent screen → External → app name, your email → scope `.../auth/drive.appdata` → add test users
+   (up to 100 while in "Testing"; publishing for everyone needs Google's review).
+3. Credentials → Create credentials → OAuth client ID → **Web application** → Authorized JavaScript origins:
+   your site, e.g. `https://<you>.github.io` (no path). Copy the client ID.
+4. Put it in `config.js` (`googleClientId`) or paste it in Settings → Google OAuth client ID. Then **Connect Drive**.
+
+Shopping history: "Done shopping" saves the trip; the clock icon shows monthly totals and each trip's items.
+
+## How it works
+- `ocr/`: PaddleOCR PP-OCRv4 (text detection + recognition, ONNX) run by onnxruntime-web (WASM).
+- `parser.js`: the label "understanding" engine, offline and layout-independent:
+  1. Every number on the label gets role scores (MRP / final price / discount ₹ / discount % / per-kg / size)
+     from nearby words ("MRP", "Our/Deal/Special/DMart Price", "Only", "Off", "Save", "per kg", "ml"…) and text size.
+  2. Every reading (MRP, price, discount) is scored; ones where the maths agrees win
+     (MRP − off = price, MRP × (1 − %) = price, "2 for ₹99", price ≤ MRP). The gap to the runner-up = confidence.
+  3. Name = most product-like text anywhere (sizes like "200 ml", proper words); wrapped lines are joined.
+  4. Learns from your corrections: garbled OCR name → your name; new price words ("Smart Buy ₹89").
+  5. Offers: Buy X Get Y, BxGy, 1+1, N for ₹X.
+- `tools/test-suite.cjs`: 44 tests (real OCR from shelf photos + synthetic layouts). Run: `node tools/test-suite.cjs`
+- `tools/gen-labels.py`: renders photo-like shelf labels in 14 Indian retail formats (DMart Off/Only cards, Buy X Get Y,
+  shelf strips with You Save / % OFF, Our/Special/Deal Price, multi-buy, combo, kirana rate cards, selling-price stickers)
+  with glare, tilt, blur and JPEG noise, plus ground truth. `tools/fixtures/syn_train` (tuning) and `syn_hold` (never tuned on)
+  hold their real PaddleOCR output. Score: `node tools/evalset.cjs tools/fixtures/syn_hold`
+- Field data: the app keeps labels it was unsure about or that you corrected (photo + OCR + your values).
+  Tap "N labels saved to improve scanning" → Export. Then `node tools/import-tuning.cjs export.json field/`
+  and `node tools/evalset.cjs field/` to measure and tune on your own stores' labels.
+- Auto-capture: frames are read continuously and accepted only when the read is complete (price + MRP, price ≤ MRP).
+  Otherwise the shutter button uses the best guess, with the price field flagged for checking.
+- `sw.js`: cache-first service worker, so everything (incl. models) is served offline after first load.
+- Cart + budget live in localStorage on the phone.
+
+## Hindi / Marathi (hybrid OCR)
+- PaddleOCR finds every text line and reads English + numbers. Lines it can't read (Devanagari) are straightened,
+  cropped and re-read by Tesseract with Hindi + Marathi data (`ocr/tess/`, ~11 MB incl. engine), see `hybrid.js`:
+  phase 1 re-reads suspect lines; only if Devanagari is found does phase 2 re-read the rest, the words next to the
+  headline number, and cross-check English price rows. English labels rarely touch Tesseract.
+- `parser.js` knows एमआरपी / एम.आर.पी., डीमार्ट मूल्य/किंमत, हमारा मूल्य, आमची किंमत, विक्री किंमत, केवल/सिर्फ/फक्त,
+  छूट/सूट/बचत, 1 पर 1 मुफ्त / 1 वर 1 मोफत / खरीदें 1 पाएं 1, कोई भी 2 ₹199 में, Devanagari digits ०-९.
+- Test sets: `tools/fixtures/deva_train`, `deva_hold` (Hindi, Marathi, bilingual). Score: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`
+- Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas)
+
+## Browser tests (mocked services, no keys needed)
+`tools/e2e/*.py` (Playwright, serve this folder on :8765): offline English and Hindi/Marathi scans, every AI vendor's
+request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint), and two-phone
+Drive sync against a fake Drive.
+
+## Rebuild the OCR bundle
+cd tools && npm i @gutenye/ocr-browser onnxruntime-web esbuild && node build.mjs
+(copy ort-wasm-simd-threaded.{wasm,mjs} from onnxruntime-web/dist and the models from @gutenye/ocr-models/assets into ../ocr)

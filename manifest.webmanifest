@@ -1,0 +1,31 @@
+{
+  "id": "./",
+  "name": "Cart Total: grocery cart tracker",
+  "short_name": "Cart Total",
+  "description": "Scan shelf price labels (English, Hindi, Marathi) and see your cart total and budget while you shop. Works offline.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f4f5f2",
+  "theme_color": "#0b6b3a",
+  "categories": ["shopping", "finance", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Scan a price label", "short_name": "Scan", "url": "./?action=scan", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Add item by typing", "short_name": "Add item", "url": "./?action=add", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Shopping history", "short_name": "History", "url": "./?action=history", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "screens/cart.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Running cart total with budget and savings vs MRP" }
+  ],
+  "prefer_related_applications": false
+}

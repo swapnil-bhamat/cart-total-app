@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+Cart Total: an offline PWA that reads Indian shelf price labels (English, Hindi, Marathi) with the phone camera and
+keeps a running cart total against a budget. Plain static site: no framework, no bundler for the app, no package.json.
+README.md is the user-facing doc; this file covers what you need when changing the code.
+
+## Layout
+
+| File | Role |
+| --- | --- |
+| `index.html` | The whole UI + app logic in one inline `<script>` (~50 KB): camera/auto-capture, item sheet, cart, budget, history, settings, tuning-sample capture, SW registration/update bar. Loads `parser.js`, `hybrid.js`, `ai.js`, `config.js`, `sync.js` as classic scripts. |
+| `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
+| `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, Tesseract (hin+mar) re-reads suspect/Devanagari lines in two phases. Runs in browser and Node. |
+| `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
+| `sync.js` | Optional Google Drive sync in `drive.appdata` (`DriveSync.init/connect/syncNow/merge`). `merge` is pure: newest edit per item wins, deletions are tombstoned. |
+| `config.js` | `window.CART_CONFIG.googleClientId` (deploy-time setting, empty by default). |
+| `sw.js` | Service worker. Two caches: `SHELL` (`cart-shell-v${VERSION}`) for app files, `OCR` (`cart-ocr-v1`) for the ~48 MB models. Updates wait for the user to tap Reload. |
+| `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `tess/` (Tesseract.js + hin/mar traineddata). Don't hand-edit. |
+| `tools/` | Node/Python dev tooling: tests, eval, label generator, OCR bundle build. Not served to users (not in SW caches). |
+
+## Commands
+
+- Unit tests (must stay green, currently 44/44): `node tools/test-suite.cjs`
+- Parser accuracy on a fixture set: `node tools/evalset.cjs tools/fixtures/syn_hold` (add `all` or a format name as 2nd arg for verbose misses).
+  Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`.
+  Watch the `!! SURE-WRONG` lines: a confident wrong price is the worst failure.
+- Local serve: `python3 -m http.server` (localhost counts as secure for camera/SW). E2E scripts expect port **8765**.
+- Browser E2E (Playwright, mocked services): `python3 tools/e2e/<script>.py`. Scan tests read fake camera video from `/tmp/<name>.y4m`.
+- Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
+- Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas installed ad hoc).
+
+## Conventions and gotchas
+
+- **Releasing:** bump `VERSION` in `sw.js` on any change to shell files. If you add a shell file, add it to `SHELL_FILES`.
+  If you change anything in `ocr/`, bump the `OCR` cache name **and** update byte sizes in `OCR_FILES` (used for download progress).
+- Keep `parser.js`, `hybrid.js`, `sync.js` runnable in Node (no DOM access) since the tests/eval require them directly.
+- Tuning workflow: tune on `*_train` fixtures, measure on `*_hold`; never tune against the hold-out sets.
+  Fixture files hold real PaddleOCR output (`ocr.json` / `ocr_hybrid.json`) plus `truth.json`; OCR line shape is `{text, box:[[x,y]×4], mean}`.
+- `parser.js` matches English plus Hindi/Marathi price words and Devanagari digits (०-९); keep both when adding keywords.
+- localStorage keys (all prefixed `cartTotal.`): `v1` (cart/budget/history), `memory.v1` (learned names/price words),
+  `tuning.v1` (saved samples), `ai.v1` (AI settings + key: never synced), `gcid`, `drive.v1`, `offline`, `dismiss.*`.
+  Changing a stored shape needs a migration or a new versioned key.
+- AI keys stay on-device and go only to the chosen vendor. Anthropic browser calls need the
+  `anthropic-dangerous-direct-browser-access` header.
+- Rebuilding the OCR bundle (`cd tools && node build.mjs`, see README): `build.mjs` patches @gutenye's Recognition.js so
+  the 0.5 confidence cut-off reads `globalThis.OCR_MIN_MEAN` (low-confidence lines hide Devanagari).
+- Code style: compact, dense JS (short helpers, long lines, few comments except a header block per module explaining
+  the design). Match it.

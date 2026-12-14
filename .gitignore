@@ -1,0 +1,10 @@
+node_modules/
+tools/node_modules/
+tools/package*.json
+__pycache__/
+*.pyc
+.DS_Store
+# local scratch: generated labels, imported field data, exports
+out/
+field/
+export*.json

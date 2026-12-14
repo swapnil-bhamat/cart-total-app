@@ -1,0 +1,772 @@
+{
+"000_hi_off.jpg": {
+"name": "आशीर्वाद आटा 5 किलो",
+"mrp": 262,
+"offer": "0",
+"price": 186,
+"fmt": "hi_off"
+},
+"001_mr_off.jpg": {
+"name": "अमूल लोणी 500 ग्रॅम",
+"mrp": 278,
+"offer": "0",
+"price": 257,
+"fmt": "mr_off"
+},
+"002_hi_only.jpg": {
+"name": "आशीर्वाद आटा 5 किलो",
+"mrp": 282,
+"offer": "0",
+"price": 188,
+"fmt": "hi_only"
+},
+"003_mr_only.jpg": {
+"name": "बासमती तांदूळ 5 किलो",
+"mrp": 533,
+"offer": "0",
+"price": 323,
+"fmt": "mr_only"
+},
+"004_hi_bogo.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 86,
+"offer": "1:1",
+"price": 86,
+"fmt": "hi_bogo"
+},
+"005_mr_bogo.jpg": {
+"name": "साखर 1 किलो",
+"mrp": 52,
+"offer": "1:1",
+"price": 52,
+"fmt": "mr_bogo"
+},
+"006_hi_our.jpg": {
+"name": "हल्दीराम भुजिया 400 ग्राम",
+"mrp": 107,
+"offer": "0",
+"price": 91,
+"fmt": "hi_our"
+},
+"007_mr_our.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 96,
+"offer": "0",
+"price": 73,
+"fmt": "mr_our"
+},
+"008_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 270,
+"fmt": "mr_sticker"
+},
+"009_hi_multi.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 187,
+"offer": "0",
+"price": 145.0,
+"fmt": "hi_multi"
+},
+"010_bi_off.jpg": {
+"name": "Cadbury Dairy Milk Silk 150 g",
+"mrp": 264,
+"offer": "0",
+"price": 227,
+"fmt": "bi_off"
+},
+"011_hi_off.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 81,
+"offer": "0",
+"price": 59,
+"fmt": "hi_off"
+},
+"012_mr_off.jpg": {
+"name": "पोहे 500 ग्रॅम",
+"mrp": 49,
+"offer": "0",
+"price": 40,
+"fmt": "mr_off"
+},
+"013_hi_only.jpg": {
+"name": "पारले-जी बिस्किट 800 ग्राम",
+"mrp": 90,
+"offer": "0",
+"price": 69,
+"fmt": "hi_only"
+},
+"014_mr_only.jpg": {
+"name": "टाटा मीठ 1 किलो",
+"mrp": 28,
+"offer": "0",
+"price": 24,
+"fmt": "mr_only"
+},
+"015_hi_bogo.jpg": {
+"name": "आशीर्वाद आटा 5 किलो",
+"mrp": 266,
+"offer": "1:1",
+"price": 266,
+"fmt": "hi_bogo"
+},
+"016_mr_bogo.jpg": {
+"name": "अमूल लोणी 500 ग्रॅम",
+"mrp": 317,
+"offer": "1:1",
+"price": 317,
+"fmt": "mr_bogo"
+},
+"017_hi_our.jpg": {
+"name": "बासमती चावल 5 किलो",
+"mrp": 568,
+"offer": "0",
+"price": 422,
+"fmt": "hi_our"
+},
+"018_mr_our.jpg": {
+"name": "अमूल लोणी 500 ग्रॅम",
+"mrp": 302,
+"offer": "0",
+"price": 233,
+"fmt": "mr_our"
+},
+"019_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 587,
+"fmt": "mr_sticker"
+},
+"020_hi_multi.jpg": {
+"name": "चीनी 1 किलो",
+"mrp": 57,
+"offer": "0",
+"price": 48.33,
+"fmt": "hi_multi"
+},
+"021_bi_off.jpg": {
+"name": "Lizol Floor Cleaner",
+"mrp": 29,
+"offer": "0",
+"price": 23,
+"fmt": "bi_off"
+},
+"022_hi_off.jpg": {
+"name": "हल्दीराम भुजिया 400 ग्राम",
+"mrp": 111,
+"offer": "0",
+"price": 96,
+"fmt": "hi_off"
+},
+"023_mr_off.jpg": {
+"name": "तूरडाळ 1 किलो",
+"mrp": 226,
+"offer": "0",
+"price": 149,
+"fmt": "mr_off"
+},
+"024_hi_only.jpg": {
+"name": "फॉर्च्यून सूरजमुखी तेल 1 लीटर",
+"mrp": 158,
+"offer": "0",
+"price": 98,
+"fmt": "hi_only"
+},
+"025_mr_only.jpg": {
+"name": "बासमती तांदूळ 5 किलो",
+"mrp": 597,
+"offer": "0",
+"price": 489,
+"fmt": "mr_only"
+},
+"026_hi_bogo.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 222,
+"offer": "2:1",
+"price": 222,
+"fmt": "hi_bogo"
+},
+"027_mr_bogo.jpg": {
+"name": "साखर 1 किलो",
+"mrp": 58,
+"offer": "2:1",
+"price": 58,
+"fmt": "mr_bogo"
+},
+"028_hi_our.jpg": {
+"name": "डेटॉल लिक्विड 500 मिली",
+"mrp": 213,
+"offer": "0",
+"price": 184,
+"fmt": "hi_our"
+},
+"029_mr_our.jpg": {
+"name": "तूरडाळ 1 किलो",
+"mrp": 195,
+"offer": "0",
+"price": 144,
+"fmt": "mr_our"
+},
+"030_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 191,
+"fmt": "mr_sticker"
+},
+"031_hi_multi.jpg": {
+"name": "अमूल बटर 500 ग्राम",
+"mrp": 262,
+"offer": "0",
+"price": 220.33,
+"fmt": "hi_multi"
+},
+"032_bi_off.jpg": {
+"name": "Patanjali Cow Ghee 1 L",
+"mrp": 189,
+"offer": "0",
+"price": 153,
+"fmt": "bi_off"
+},
+"033_hi_off.jpg": {
+"name": "सर्फ एक्सेल लिक्विड 2 लीटर",
+"mrp": 485,
+"offer": "0",
+"price": 412,
+"fmt": "hi_off"
+},
+"034_mr_off.jpg": {
+"name": "पोहे 500 ग्रॅम",
+"mrp": 47,
+"offer": "0",
+"price": 38,
+"fmt": "mr_off"
+},
+"035_hi_only.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 190,
+"offer": "0",
+"price": 178,
+"fmt": "hi_only"
+},
+"036_mr_only.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 89,
+"offer": "0",
+"price": 82,
+"fmt": "mr_only"
+},
+"037_hi_bogo.jpg": {
+"name": "डेटॉल लिक्विड 500 मिली",
+"mrp": 204,
+"offer": "2:1",
+"price": 204,
+"fmt": "hi_bogo"
+},
+"038_mr_bogo.jpg": {
+"name": "पोहे 500 ग्रॅम",
+"mrp": 41,
+"offer": "2:1",
+"price": 41,
+"fmt": "mr_bogo"
+},
+"039_hi_our.jpg": {
+"name": "बासमती चावल 5 किलो",
+"mrp": 538,
+"offer": "0",
+"price": 467,
+"fmt": "hi_our"
+},
+"040_mr_our.jpg": {
+"name": "अमूल लोणी 500 ग्रॅम",
+"mrp": 311,
+"offer": "0",
+"price": 234,
+"fmt": "mr_our"
+},
+"041_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 27,
+"fmt": "mr_sticker"
+},
+"042_hi_multi.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 204,
+"offer": "0",
+"price": 173.5,
+"fmt": "hi_multi"
+},
+"043_bi_off.jpg": {
+"name": "Cadbury Dairy Milk Silk 150 g",
+"mrp": 150,
+"offer": "0",
+"price": 106,
+"fmt": "bi_off"
+},
+"044_hi_off.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 202,
+"offer": "0",
+"price": 160,
+"fmt": "hi_off"
+},
+"045_mr_off.jpg": {
+"name": "आशीर्वाद पीठ 5 किलो",
+"mrp": 315,
+"offer": "0",
+"price": 216,
+"fmt": "mr_off"
+},
+"046_hi_only.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 201,
+"offer": "0",
+"price": 188,
+"fmt": "hi_only"
+},
+"047_mr_only.jpg": {
+"name": "गूळ 1 किलो",
+"mrp": 74,
+"offer": "0",
+"price": 41,
+"fmt": "mr_only"
+},
+"048_hi_bogo.jpg": {
+"name": "डेटॉल लिक्विड 500 मिली",
+"mrp": 201,
+"offer": "1:1",
+"price": 201,
+"fmt": "hi_bogo"
+},
+"049_mr_bogo.jpg": {
+"name": "टाटा मीठ 1 किलो",
+"mrp": 27,
+"offer": "2:1",
+"price": 27,
+"fmt": "mr_bogo"
+},
+"050_hi_our.jpg": {
+"name": "फॉर्च्यून सूरजमुखी तेल 1 लीटर",
+"mrp": 149,
+"offer": "0",
+"price": 120,
+"fmt": "hi_our"
+},
+"051_mr_our.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 102,
+"offer": "0",
+"price": 72,
+"fmt": "mr_our"
+},
+"052_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 141,
+"fmt": "mr_sticker"
+},
+"053_hi_multi.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 92,
+"offer": "0",
+"price": 80.0,
+"fmt": "hi_multi"
+},
+"054_bi_off.jpg": {
+"name": "Pampers Pants Medium 76 Pcs",
+"mrp": 299,
+"offer": "0",
+"price": 284,
+"fmt": "bi_off"
+},
+"055_hi_off.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 78,
+"offer": "0",
+"price": 62,
+"fmt": "hi_off"
+},
+"056_mr_off.jpg": {
+"name": "साबुदाणा 500 ग्रॅम",
+"mrp": 79,
+"offer": "0",
+"price": 73,
+"fmt": "mr_off"
+},
+"057_hi_only.jpg": {
+"name": "सर्फ एक्सेल लिक्विड 2 लीटर",
+"mrp": 456,
+"offer": "0",
+"price": 421,
+"fmt": "hi_only"
+},
+"058_mr_only.jpg": {
+"name": "बासमती तांदूळ 5 किलो",
+"mrp": 532,
+"offer": "0",
+"price": 320,
+"fmt": "mr_only"
+},
+"059_hi_bogo.jpg": {
+"name": "अमूल बटर 500 ग्राम",
+"mrp": 262,
+"offer": "2:1",
+"price": 262,
+"fmt": "hi_bogo"
+},
+"060_mr_bogo.jpg": {
+"name": "पोहे 500 ग्रॅम",
+"mrp": 51,
+"offer": "1:1",
+"price": 51,
+"fmt": "mr_bogo"
+},
+"061_hi_our.jpg": {
+"name": "पारले-जी बिस्किट 800 ग्राम",
+"mrp": 100,
+"offer": "0",
+"price": 82,
+"fmt": "hi_our"
+},
+"062_mr_our.jpg": {
+"name": "गूळ 1 किलो",
+"mrp": 76,
+"offer": "0",
+"price": 64,
+"fmt": "mr_our"
+},
+"063_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 449,
+"fmt": "mr_sticker"
+},
+"064_hi_multi.jpg": {
+"name": "चीनी 1 किलो",
+"mrp": 51,
+"offer": "0",
+"price": 40.0,
+"fmt": "hi_multi"
+},
+"065_bi_off.jpg": {
+"name": "Lifebuoy Hand Wash 750 ml",
+"mrp": 625,
+"offer": "0",
+"price": 413,
+"fmt": "bi_off"
+},
+"066_hi_off.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 93,
+"offer": "0",
+"price": 81,
+"fmt": "hi_off"
+},
+"067_mr_off.jpg": {
+"name": "साखर 1 किलो",
+"mrp": 59,
+"offer": "0",
+"price": 46,
+"fmt": "mr_off"
+},
+"068_hi_only.jpg": {
+"name": "डेटॉल लिक्विड 500 मिली",
+"mrp": 190,
+"offer": "0",
+"price": 145,
+"fmt": "hi_only"
+},
+"069_mr_only.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 83,
+"offer": "0",
+"price": 78,
+"fmt": "mr_only"
+},
+"070_hi_bogo.jpg": {
+"name": "बासमती चावल 5 किलो",
+"mrp": 570,
+"offer": "1:1",
+"price": 570,
+"fmt": "hi_bogo"
+},
+"071_mr_bogo.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 99,
+"offer": "2:1",
+"price": 99,
+"fmt": "mr_bogo"
+},
+"072_hi_our.jpg": {
+"name": "सर्फ एक्सेल लिक्विड 2 लीटर",
+"mrp": 508,
+"offer": "0",
+"price": 380,
+"fmt": "hi_our"
+},
+"073_mr_our.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 100,
+"offer": "0",
+"price": 82,
+"fmt": "mr_our"
+},
+"074_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 76,
+"fmt": "mr_sticker"
+},
+"075_hi_multi.jpg": {
+"name": "अमूल बटर 500 ग्राम",
+"mrp": 265,
+"offer": "0",
+"price": 207.5,
+"fmt": "hi_multi"
+},
+"076_bi_off.jpg": {
+"name": "Daawat Rozana Basmati Rice 5 kg",
+"mrp": 31,
+"offer": "0",
+"price": 23,
+"fmt": "bi_off"
+},
+"077_hi_off.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 85,
+"offer": "0",
+"price": 75,
+"fmt": "hi_off"
+},
+"078_mr_off.jpg": {
+"name": "साबुदाणा 500 ग्रॅम",
+"mrp": 79,
+"offer": "0",
+"price": 72,
+"fmt": "mr_off"
+},
+"079_hi_only.jpg": {
+"name": "अमूल बटर 500 ग्राम",
+"mrp": 304,
+"offer": "0",
+"price": 278,
+"fmt": "hi_only"
+},
+"080_mr_only.jpg": {
+"name": "लाल तिखट 200 ग्रॅम",
+"mrp": 85,
+"offer": "0",
+"price": 48,
+"fmt": "mr_only"
+},
+"081_hi_bogo.jpg": {
+"name": "टाटा नमक 1 किलो",
+"mrp": 27,
+"offer": "1:1",
+"price": 27,
+"fmt": "hi_bogo"
+},
+"082_mr_bogo.jpg": {
+"name": "अमूल लोणी 500 ग्रॅम",
+"mrp": 294,
+"offer": "1:1",
+"price": 294,
+"fmt": "mr_bogo"
+},
+"083_hi_our.jpg": {
+"name": "चीनी 1 किलो",
+"mrp": 53,
+"offer": "0",
+"price": 38,
+"fmt": "hi_our"
+},
+"084_mr_our.jpg": {
+"name": "तूरडाळ 1 किलो",
+"mrp": 195,
+"offer": "0",
+"price": 154,
+"fmt": "mr_our"
+},
+"085_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 27,
+"fmt": "mr_sticker"
+},
+"086_hi_multi.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 96,
+"offer": "0",
+"price": 84.33,
+"fmt": "hi_multi"
+},
+"087_bi_off.jpg": {
+"name": "Maggi 2-Minute Noodles 70 g",
+"mrp": 298,
+"offer": "0",
+"price": 205,
+"fmt": "bi_off"
+},
+"088_hi_off.jpg": {
+"name": "लाल मिर्च पाउडर 200 ग्राम",
+"mrp": 92,
+"offer": "0",
+"price": 64,
+"fmt": "hi_off"
+},
+"089_mr_off.jpg": {
+"name": "तूरडाळ 1 किलो",
+"mrp": 193,
+"offer": "0",
+"price": 181,
+"fmt": "mr_off"
+},
+"090_hi_only.jpg": {
+"name": "तूर दाल 1 किलो",
+"mrp": 186,
+"offer": "0",
+"price": 120,
+"fmt": "hi_only"
+},
+"091_mr_only.jpg": {
+"name": "शेंगदाणा तेल 1 लिटर",
+"mrp": 188,
+"offer": "0",
+"price": 168,
+"fmt": "mr_only"
+},
+"092_hi_bogo.jpg": {
+"name": "डेटॉल लिक्विड 500 मिली",
+"mrp": 195,
+"offer": "2:1",
+"price": 195,
+"fmt": "hi_bogo"
+},
+"093_mr_bogo.jpg": {
+"name": "अमूल लोणी 500 ग्रॅम",
+"mrp": 311,
+"offer": "1:1",
+"price": 311,
+"fmt": "mr_bogo"
+},
+"094_hi_our.jpg": {
+"name": "पारले-जी बिस्किट 800 ग्राम",
+"mrp": 93,
+"offer": "0",
+"price": 76,
+"fmt": "hi_our"
+},
+"095_mr_our.jpg": {
+"name": "साखर 1 किलो",
+"mrp": 55,
+"offer": "0",
+"price": 51,
+"fmt": "mr_our"
+},
+"096_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 162,
+"fmt": "mr_sticker"
+},
+"097_hi_multi.jpg": {
+"name": "पारले-जी बिस्किट 800 ग्राम",
+"mrp": 92,
+"offer": "0",
+"price": 77.5,
+"fmt": "hi_multi"
+},
+"098_bi_off.jpg": {
+"name": "Whisper Ultra Clean XL 30 Pads",
+"mrp": 276,
+"offer": "0",
+"price": 185,
+"fmt": "bi_off"
+},
+"099_hi_off.jpg": {
+"name": "फॉर्च्यून सूरजमुखी तेल 1 लीटर",
+"mrp": 166,
+"offer": "0",
+"price": 156,
+"fmt": "hi_off"
+},
+"100_mr_off.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 85,
+"offer": "0",
+"price": 68,
+"fmt": "mr_off"
+},
+"101_hi_only.jpg": {
+"name": "टाटा नमक 1 किलो",
+"mrp": 28,
+"offer": "0",
+"price": 26,
+"fmt": "hi_only"
+},
+"102_mr_only.jpg": {
+"name": "आशीर्वाद पीठ 5 किलो",
+"mrp": 311,
+"offer": "0",
+"price": 260,
+"fmt": "mr_only"
+},
+"103_hi_bogo.jpg": {
+"name": "हल्दीराम भुजिया 400 ग्राम",
+"mrp": 112,
+"offer": "1:1",
+"price": 112,
+"fmt": "hi_bogo"
+},
+"104_mr_bogo.jpg": {
+"name": "साबुदाणा 500 ग्रॅम",
+"mrp": 76,
+"offer": "1:1",
+"price": 76,
+"fmt": "mr_bogo"
+},
+"105_hi_our.jpg": {
+"name": "चीनी 1 किलो",
+"mrp": 50,
+"offer": "0",
+"price": 47,
+"fmt": "hi_our"
+},
+"106_mr_our.jpg": {
+"name": "पार्ले-जी बिस्किटे 800 ग्रॅम",
+"mrp": 97,
+"offer": "0",
+"price": 83,
+"fmt": "mr_our"
+},
+"107_mr_sticker.jpg": {
+"name": "",
+"mrp": null,
+"offer": "0",
+"price": 26,
+"fmt": "mr_sticker"
+},
+"108_hi_multi.jpg": {
+"name": "अमूल बटर 500 ग्राम",
+"mrp": 309,
+"offer": "0",
+"price": 266.0,
+"fmt": "hi_multi"
+},
+"109_bi_off.jpg": {
+"name": "Dettol Liquid",
+"mrp": 184,
+"offer": "0",
+"price": 132,
+"fmt": "bi_off"
+}
+}
