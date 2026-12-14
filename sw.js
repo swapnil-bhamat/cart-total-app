@@ -1,11 +1,11 @@
-// Cart Total service worker.
+// ShelfScan service worker.
 //  · SHELL cache: the small app files, renamed on every release (VERSION).
 //  · OCR cache: the ~48 MB offline reader. Its name changes only when those files change,
 //    so app updates don't download it again.
 //  · The page asks for {type:'precache'} once; progress is posted back so the user sees
 //    "Downloading for offline use… 42%". After that the app works with no network at all.
 //  · Updates wait for the user ("Update ready · Reload"), so a shopping trip is never interrupted.
-const VERSION = '7';
+const VERSION = '8';
 const SHELL = 'cart-shell-v' + VERSION;
 const OCR = 'cart-ocr-v1';
 const SHELL_FILES = ['./', './index.html', './parser.js', './hybrid.js', './ai.js', './sync.js', './config.js',

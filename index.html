@@ -7,10 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cart Total">
-<meta name="application-name" content="Cart Total">
+<meta name="apple-mobile-web-app-title" content="ShelfScan">
+<meta name="application-name" content="ShelfScan">
 <meta name="format-detection" content="telephone=no">
-<title>Cart Total</title>
+<title>ShelfScan</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -89,7 +89,7 @@ main{max-width:720px;margin:0 auto;padding:12px}
 </style>
 </head>
 <body>
-<header><div class="hrow"><h1>Cart Total <span class="offchip" id="offChip" hidden>Offline</span></h1><button class="budget num" id="budgetBtn">Set budget</button>
+<header><div class="hrow"><h1>ShelfScan <span class="offchip" id="offChip" hidden>Offline</span></h1><button class="budget num" id="budgetBtn">Set budget</button>
 <button class="ib" id="histBtn" aria-label="Shopping history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
 <button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
@@ -704,8 +704,8 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 
 // install prompt (Android / desktop Chrome, Edge, Samsung Internet)
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar('Install Cart Total on your home screen. It opens full screen and works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
-addEventListener('appinstalled',()=>{installEvt=null;$('pwaBar').hidden=true;toast('Installed. Open Cart Total from your home screen.')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar('Install ShelfScan on your home screen. It opens full screen and works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
+addEventListener('appinstalled',()=>{installEvt=null;$('pwaBar').hidden=true;toast('Installed. Open ShelfScan from your home screen.')});
 // iPhone / iPad Safari has no install prompt: show the steps once
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()&&!dismissed('ios'))setTimeout(()=>{if($('pwaBar').hidden)bar('To install: tap the Share button, then “Add to Home Screen”.','',null,'ios')},2500);
 
@@ -728,7 +728,7 @@ if(canSW){
   let reloading=false;const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!hadController)return;reloading=true;location.reload()});
   const offerUpdate=w=>{if(!w)return;
-    const go=()=>bar('A new version of Cart Total is ready.','Reload',()=>w.postMessage({type:'skip-waiting'}),'');
+    const go=()=>bar('A new version of ShelfScan is ready.','Reload',()=>w.postMessage({type:'skip-waiting'}),'');
     if(scanning||$('sheet').open){const t=setInterval(()=>{if(!scanning&&!$('sheet').open){clearInterval(t);go()}},3000)}else go();
   };
   navigator.serviceWorker.register('sw.js').then(async reg=>{

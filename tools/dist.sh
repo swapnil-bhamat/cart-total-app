@@ -1,0 +1,8 @@
+#!/bin/sh
+# Copy only the files the site serves into dist/ (used by Netlify: see netlify.toml).
+set -e
+cd "$(dirname "$0")/.."
+rm -rf dist && mkdir -p dist
+cp index.html parser.js hybrid.js ai.js sync.js config.js sw.js manifest.webmanifest \
+   icon.svg icon-maskable.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png favicon-32.png dist/
+cp -r ocr screens dist/

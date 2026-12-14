@@ -1,4 +1,4 @@
-# Cart Total: offline shelf-label scanner + running cart total
+# ShelfScan: offline shelf-label scanner + running cart total
 
 Reads labels in **English, Hindi and Marathi**.
 

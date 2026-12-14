@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Cart Total: an offline PWA that reads Indian shelf price labels (English, Hindi, Marathi) with the phone camera and
+ShelfScan (formerly Cart Total): an offline PWA that reads Indian shelf price labels (English, Hindi, Marathi) with the phone camera and
 keeps a running cart total against a budget. Plain static site: no framework, no bundler for the app, no package.json.
 README.md is the user-facing doc; this file covers what you need when changing the code.
 
@@ -28,6 +28,13 @@ README.md is the user-facing doc; this file covers what you need when changing t
 - Browser E2E (Playwright, mocked services): `python3 tools/e2e/<script>.py`. Scan tests read fake camera video from `/tmp/<name>.y4m`.
 - Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
 - Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas installed ad hoc).
+
+## Deploy (Netlify)
+
+- Live: https://shelfscan-india.netlify.app (site `shelfscan-india`, linked via `.netlify/state.json`, which is gitignored).
+- `netlify.toml` runs `sh tools/dist.sh`, which copies only the served files into `dist/` (no tools/fixtures/docs),
+  and sets headers: `sw.js` and the manifest are `no-cache`; `ocr/*` is cached for a day.
+- Deploy: `npx netlify-cli deploy --build --prod`. If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
 
 ## Conventions and gotchas
 

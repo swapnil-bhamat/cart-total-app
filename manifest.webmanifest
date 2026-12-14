@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Cart Total: grocery cart tracker",
-  "short_name": "Cart Total",
+  "name": "ShelfScan: shelf-label scanner & cart total",
+  "short_name": "ShelfScan",
   "description": "Scan shelf price labels (English, Hindi, Marathi) and see your cart total and budget while you shop. Works offline.",
   "lang": "en-IN",
   "dir": "ltr",

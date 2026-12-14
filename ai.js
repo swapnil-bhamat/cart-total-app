@@ -66,7 +66,7 @@ Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never 
       method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: [...(b64 ? [{ type: 'image', source: { type: 'base64', media_type: mime, data: b64 } }] : []), { type: 'text', text }] }] }) }];
     const headers = { 'content-type': 'application/json', authorization: `Bearer ${key}` };
-    if (cfg.provider === 'openrouter' && typeof location !== 'undefined') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Cart Total'; }
+    if (cfg.provider === 'openrouter' && typeof location !== 'undefined') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'ShelfScan'; }
     // api.openai.com's newer models reject custom temperature and use max_completion_tokens
     const limits = cfg.provider === 'openai' ? { max_completion_tokens: 2048 } : { temperature: 0, max_tokens: 1024 };
     return [`${base}/chat/completions`, { method: 'POST', headers,
