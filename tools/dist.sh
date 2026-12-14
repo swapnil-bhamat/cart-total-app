@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copy only the files the site serves into dist/ (used by Netlify: see netlify.toml).
+# Copy only the files the site serves into dist/ (GitHub Pages: .github/workflows/pages.yml publishes dist/ from main).
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir -p dist

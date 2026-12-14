@@ -5,7 +5,7 @@
 //  · The page asks for {type:'precache'} once; progress is posted back so the user sees
 //    "Downloading for offline use… 42%". After that the app works with no network at all.
 //  · Updates wait for the user ("Update ready · Reload"), so a shopping trip is never interrupted.
-const VERSION = '9';
+const VERSION = '10';
 const SHELL = 'cart-shell-v' + VERSION;
 const OCR = 'cart-ocr-v1';
 const SHELL_FILES = ['./', './index.html', './parser.js', './ocr-worker.js', './hybrid.js', './aim.js', './ai.js', './sync.js', './config.js',

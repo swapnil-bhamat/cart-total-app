@@ -1,5 +1,7 @@
 # ShelfScan: offline shelf-label scanner + running cart total
 
+Live: https://swapnil-bhamat.github.io/shelf-scan/ (install it from there: it works offline).
+
 Reads labels in **English, Hindi and Marathi**.
 
 Tap **Scan** and photograph a shelf price label. Set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add:
@@ -52,12 +54,28 @@ Saves cart, budget, trip history, learned names/price words and tuning samples t
 (newest edit per item wins, deletions are remembered).
 
 One-time setup (free) for your copy of the app:
-1. console.cloud.google.com → create a project → APIs & Services → enable **Google Drive API**.
-2. OAuth consent screen → External → app name, your email → scope `.../auth/drive.appdata` → add test users
-   (up to 100 while in "Testing"; publishing for everyone needs Google's review).
+1. console.cloud.google.com → create a project → APIs & Services → enable **Google Drive API** and **Google Picker API**.
+2. OAuth consent screen → External → app name, your email → scopes `.../auth/drive.appdata` and `.../auth/drive.file`
+   (both non-sensitive) → add test users: every family member's Google account (up to 100 while in "Testing";
+   publishing for everyone needs Google's brand review).
 3. Credentials → Create credentials → OAuth client ID → **Web application** → Authorized JavaScript origins:
-   your site, e.g. `https://<you>.github.io` (no path). Copy the client ID.
-4. Put it in `config.js` (`googleClientId`) or paste it in Settings → Google OAuth client ID. Then **Connect Drive**.
+   your site's origin, e.g. `https://swapnil-bhamat.github.io` (no path). Copy the client ID.
+4. Credentials → Create credentials → **API key** → restrict it to your site's address (HTTP referrers) and the Picker API.
+5. Put both in `config.js` (`googleClientId`, `googleApiKey`); the client ID can also be pasted in Settings. Then **Connect Drive**.
+
+## Shared cart (family or team)
+Several people add to one cart from their own phones and see each other's items within a few seconds.
+- Settings → Shared cart → **Create shared cart** (name it, e.g. "Family"). The cart becomes a file in your Google Drive
+  ("ShelfScan shared cart: Family.json"), shared only with the people you invite.
+- **Invite** by Google account email: Google emails them a link. They open it, tap **Join** and sign in; the first time,
+  Google's file picker shows just that cart, they tap it and **Select** (Google's rule for apps that only see their own files).
+- Each row shows who added it. The same product added by two people (same price, nearly the same name) is flagged on
+  both rows with **Remove this** / **Keep both**; nothing is merged without asking.
+- **Done shopping** on any phone saves the trip to everyone's history and empties the cart for everyone.
+- No signal? Keep scanning: your items are kept and shared when the phone is back online (header chip: "Shared: offline").
+  Changes merge per item, so nobody's items are lost; the newest edit of the same item wins.
+- Shared: the cart, budget and trips finished in it. Not shared: your learned names, tuning samples, AI key, full-size photos
+  (others see the thumbnail). Leave any time (Settings → Leave shared cart); your items stay on your phone.
 
 Shopping history: "Done shopping" saves the trip; the clock icon shows monthly totals and each trip's items.
 
