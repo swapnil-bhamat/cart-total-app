@@ -1,5 +1,7 @@
 # ShelfScan: offline shelf-label scanner + running cart total
 
+Live: https://swapnil-bhamat.github.io/shelf-scan/ (install it from there: it works offline).
+
 Reads labels in **English, Hindi and Marathi**.
 
 Tap **Scan** and photograph a shelf price label. Set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add:
@@ -57,7 +59,7 @@ One-time setup (free) for your copy of the app:
    (both non-sensitive) → add test users: every family member's Google account (up to 100 while in "Testing";
    publishing for everyone needs Google's brand review).
 3. Credentials → Create credentials → OAuth client ID → **Web application** → Authorized JavaScript origins:
-   your site, e.g. `https://shelfscan.pages.dev` (no path). Copy the client ID.
+   your site's origin, e.g. `https://swapnil-bhamat.github.io` (no path). Copy the client ID.
 4. Credentials → Create credentials → **API key** → restrict it to your site's address (HTTP referrers) and the Picker API.
 5. Put both in `config.js` (`googleClientId`, `googleApiKey`); the client ID can also be pasted in Settings. Then **Connect Drive**.
 

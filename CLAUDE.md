@@ -34,17 +34,19 @@ README.md is the user-facing doc; this file covers what you need when changing t
 - Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
 - Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas installed ad hoc).
 
-## Deploy
+## Deploy (GitHub Pages)
 
-- Host: **Cloudflare Pages** (moving from Netlify, whose free plan forces a badge over the app's buttons). Project linked to
-  the GitHub repo: build command `sh tools/dist.sh`, output `dist`; headers come from `_headers` (copied into `dist/`).
-  `tools/dist.sh` copies only the served files (no tools/fixtures/docs, never `ocr/test-images/`).
-- **Production comes only from `main`** (owner's rule: testing must never touch the live site). Cloudflare builds `main`
-  into production by itself; other branches get preview URLs (`<branch>.<project>.pages.dev`). Never deploy production by hand
-  from a feature branch or with uncommitted changes.
-- Old host (until the move is done): https://shelfscan-india.netlify.app, `netlify.toml`, `.netlify/state.json` (gitignored).
-  Same rule: `--prod` only from a clean, pulled `main`; `npx netlify-cli deploy --build` (no `--prod`) for a draft URL.
+- Live: https://swapnil-bhamat.github.io/shelf-scan/ (repo `swapnil-bhamat/shelf-scan`, Settings → Pages → Source: GitHub Actions).
+- `.github/workflows/pages.yml` runs on every push to `main`: `sh tools/dist.sh` copies only the served files into `dist/`
+  (no tools/fixtures/docs, never `ocr/test-images/`) and publishes it. No manual deploy step.
+- **Production comes only from `main`** (owner's rule: testing must never touch the live site). The workflow refuses other
+  branches. Test a branch locally (`python3 -m http.server`); never push untested work to `main`.
+- The app lives under `/shelf-scan/`: keep every path relative (`sw.js`, manifest `start_url`/`scope` are `./`).
+- GitHub Pages can't set headers: every file gets `Cache-Control: max-age=600`. Fine: browsers re-check `sw.js` for
+  updates regardless, and the app caches the OCR models itself (`cart-ocr-v1`).
+- Google sign-in (Drive sync / shared cart): the OAuth client's Authorized JavaScript origin is `https://swapnil-bhamat.github.io`.
 - If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
+- Old host https://shelfscan-india.netlify.app is retired.
 
 ## Conventions and gotchas
 - Item shape: `{id, name, price, mrp, qty, qu, unit, offer, thumb?, box?, status?, err?, check?, why?, alts?, ai?, user?, added, u}`.
