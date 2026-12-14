@@ -11,8 +11,11 @@
 // 4. Memory learned from the shopper's corrections: OCR name → real name,
 //    and new price words ("smart buy", "member price"…).
 //
-// parseLabel(lines, memory?) → {name, price, mrp, offer, sure, why, alts:[{price, why}]}
+// 5. Loose items priced by weight/volume ("Wheat ₹15/kg", "₹4 per 100 g"): price is per kg or litre, unit 'kg' | 'l'.
+//
+// parseLabel(lines, memory?) → {name, price, mrp, unit:'pc'|'kg'|'l', offer, sure, why, alts:[{price, why}]}
 // learnLabel(memory, result, finalItem) → memory (mutated)
+// splitLabels(lines) → [{lines, box}] one group per label in the photo · pickLabel(groups, x, y) → index aimed at
 (function (root) {
   const PRICE_WORDS = ['dmart price', 'd mart price', 'selling price', 'our price', 'offer price', 'special price',
     'deal price', 'sale price', 'net price', 'best price', 'member price', 'club price', 'smart price', 'price now',
@@ -48,7 +51,24 @@
     return 1 - p[n] / Math.max(m, n);
   }
 
+  // "/kg", "per 100 g", "प्रति किलो" → price basis: unit sold by (kg | l) and the factor to a price per that unit
+  function basisOf(s) {
+    const m = String(s).match(/(?:per|\/|प्रति|दर)\s*(100\s*g(?:m|ms)?|100\s*ml|500\s*g(?:m|ms)?|kgs?|किलो|ग्राम|ग्रॅम|g(?:m|ms)?|ltrs?|litres?|liters?|लीटर|लिटर|l|ml|मिली)\b/i)
+      || String(s).match(/(?:^|\s)(किलो|लीटर|लिटर)/);
+    if (!m) return null;
+    const u = m[1].toLowerCase().replace(/\s+/g, '');
+    if (/^(kgs?|किलो)$/.test(u)) return { unit: 'kg', mult: 1, txt: 'kg' };
+    if (/^100g/.test(u)) return { unit: 'kg', mult: 10, txt: '100 g' };
+    if (/^500g/.test(u)) return { unit: 'kg', mult: 2, txt: '500 g' };
+    if (/^(g|gm|gms|ग्राम|ग्रॅम)$/.test(u)) return { unit: 'kg', mult: 1000, txt: 'g' };
+    if (/^100ml$/.test(u)) return { unit: 'l', mult: 10, txt: '100 ml' };
+    if (/^(ml|मिली)$/.test(u)) return { unit: 'l', mult: 1000, txt: 'ml' };
+    return { unit: 'l', mult: 1, txt: 'litre' };
+  }
+
   function spaceOut(s) {
+    // zeros read as letters inside a pack size: "2 oo ml", "2o 0 ml" → "200 ml"
+    s = s.replace(/(?<!\d)(\d)\s*([oO0](?:\s?[oO0]){0,2})\s*(ml|g|gm|kg|l|ltr)\b/g, (m, d, z, u) => d + z.replace(/\s/g, '').replace(/[oO]/g, '0') + ' ' + u);
     return s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z]{2,})/g, '$1 $2')
       .replace(/(\d)\s*M\s*[1lI](?=\b|\)|$)/g, '$1 ml').replace(/\s+\)/g, ')').replace(/\(\s+/g, '(').replace(/\s+/g, ' ').trim();
   }
@@ -158,7 +178,7 @@
     }
     H.sort((a, b) => b.s - a.s);
     const best = H[0];
-    const out = { name: '', price: null, mrp: null, offer, offerTxt, sure: false, why: '', alts: [] };
+    const out = { name: '', price: null, mrp: null, unit: 'pc', offer, offerTxt, sure: false, why: '', alts: [] };
     if (best) {
       out.price = best.price; out.mrp = best.mrp; out.why = best.why;
       const second = H.find(h => !near(h.price, best.price, 0.01));
@@ -178,6 +198,19 @@
       const m = C.find(c => c.mrp >= 7); if (m) { out.mrp = m.val; out.price = m.val; out.why = 'MRP (price not found)'; }
     }
 
+    // ---------- loose items: only a rate per kg / litre is printed ("Wheat ₹15/kg") ----------
+    // A packed product's "₹100 per kg" small print is ignored: the rate is used only when no pack price was found.
+    const U = C.filter(c => c.unit >= 5 && !c.pct && !c.alt).map(c => ({ c, b: basisOf(c.after + ' ' + c.before.split(/\d/).pop()) })).filter(u => u.b);
+    if (U.length && (!best || (!best.f && !best.d && offer === '0' && !multi))) {
+      const rate = U.filter(u => u.c.mrp < 5).sort((a, b) => b.c.rel - a.c.rel)[0] || U[0];
+      const mrpU = U.find(u => u !== rate && u.c.mrp >= 5 && u.b.unit === rate.b.unit);
+      out.price = r2(rate.c.val * rate.b.mult); out.unit = rate.b.unit;
+      out.mrp = mrpU ? r2(mrpU.c.val * mrpU.b.mult) : null;
+      out.why = `₹${rate.c.val} per ${rate.b.txt}`;
+      out.sure = new Set(U.filter(u => u.c.mrp < 5).map(u => u.c.val)).size === 1 && (!out.mrp || out.price <= out.mrp);
+      out.alts = U.filter(u => u !== rate).slice(0, 3).map(u => ({ price: r2(u.c.val * u.b.mult), why: u.c.mrp >= 5 ? 'MRP' : `per ${u.b.txt}` }));
+    }
+
     // ---------- name ----------
     const used = new Set(C.filter(c => c.spec < 5).map(c => c.l));
     const cand = [];
@@ -191,6 +224,7 @@
       t = t.replace(new RegExp('(' + MRP_RE.source + ')\\.?' + NUMTOK, 'gi'), ' ').replace(new RegExp('(' + MRP_RE.source + ')\\.?', 'gi'), ' ');
       for (const w of priceWords.concat(['combo price', 'rate', 'you save', 'save'])) t = t.replace(new RegExp('\\b' + w.replace(/\s+/g, '\\s*') + '\\b' + NUMTOK, 'gi'), ' ');
       t = t.replace(/(combo\s*offer|flat|up\s*to|\d+\s*%\s*off|buy\s*\d*|get\s*\d*|free|you\s*save)/gi, ' ');
+      t = t.replace(/(?:\bper|\/|प्रति)\s*(?:100|500)?\s*(?:kgs?|gms?|g|ml|ltrs?|litres?|l|किलो|ग्राम|लीटर|लिटर)\b/gi, ' ');
       t = t.replace(/\b(only|off|save|rs\.?|per\s*kg|each|combo|offer)\b/gi, ' ');
       t = t.replace(/(की\s*छूट|छूट|सूट|बचत|केवल|सिर्फ|फक्त|मात्र|मुफ्त|मोफत|फ्री|प्रति\s*नग|प्रति|कोई\s*भी|में|सर्व\s*करांसहित|सभी\s*करों\s*सहित|(\d\s*)?(पर|वर|के\s*साथ)\s*\d?|खरीदें|पाएं|घ्या)/g, ' ');
       t = t.replace(RUPEE_JUNK, ' ').replace(/(^|\s)\d+(\.\d+)?\s*\/-?/g, ' ');
@@ -240,6 +274,70 @@
     return out;
   }
 
+  // ---------- several labels in one photo ----------
+  // split(lines) → [{lines, box:[x0,y0,x1,y1]}]: one group per label. A label is anchored by its headline (text much
+  // bigger than the small print around it: "₹449", "BUY 1 GET 1 FREE"); every other line joins the headline it most
+  // plausibly belongs to (labels hang below / beside their headline). One headline → one group, nothing is split.
+  function split(rawLines) {
+    const L = (rawLines || []).filter(l => l && l.text && String(l.text).trim() && l.box).map(l => {
+      const xs = l.box.map(p => p[0]), ys = l.box.map(p => p[1]);
+      return { l, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: hgt(l.box), t: norm(l.text) };
+    });
+    const whole = () => [{ lines: rawLines || [], box: bbox(L) }];
+    if (L.length < 4) return whole();
+    const hs = L.map(o => o.h).sort((a, b) => a - b), med = hs[Math.floor(hs.length / 2)];
+    const big = o => o.h >= Math.max(med * 1.8, hs[hs.length - 1] * 0.22);
+    const priceNum = o => /\d{2,}/.test(o.t.replace(/\b\d+\s*%/g, '')) && !/^\s*(dm|mrp)\b/i.test(o.t);
+    // headline pieces on one row ("₹", "449", "Only", "Off" boxes) become one anchor; two prices never merge
+    let A = L.filter(big).map(o => ({ ...o, parts: [o], num: priceNum(o) }));
+    for (let again = true; again;) {
+      again = false;
+      for (let i = 0; i < A.length && !again; i++) for (let j = i + 1; j < A.length && !again; j++) {
+        const a = A[i], b = A[j];
+        if (a.num && b.num) continue;
+        const vo = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0), gap = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
+        const vgap = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1), ho = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+        const sameRow = vo > Math.min(a.y1 - a.y0, b.y1 - b.y0) * 0.3 && gap < Math.max(a.h, b.h) * 0.9;
+        const stacked = ho > 0 && vgap < Math.min(a.h, b.h) * 0.6;   // "BUY 1 GET 1" over "FREE"
+        if (sameRow || stacked) {
+          A[i] = { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1), h: Math.max(a.h, b.h), parts: a.parts.concat(b.parts), num: a.num || b.num };
+          A.splice(j, 1); again = true;
+        }
+      }
+    }
+    if (A.length < 2) return whole();
+    // a big line with no price next to a priced headline is not a label of its own (e.g. "DMART MEGA SAVINGS")
+    if (A.filter(a => a.num).length < 2 && A.length < 3) return whole();
+    const inA = new Set(A.flatMap(a => a.parts));
+    const G = A.map(a => ({ a, mem: a.parts.slice() }));
+    for (const o of L) {
+      if (inA.has(o)) continue;
+      let best = null;
+      for (const g of G) {
+        const a = g.a, s = a.y1 - a.y0;
+        const dx = Math.max(0, Math.max(a.x0, o.x0) - Math.min(a.x1, o.x1)) / s;
+        const below = o.y0 >= a.y0 - s * 0.2, dyRaw = Math.max(0, Math.max(a.y0, o.y0) - Math.min(a.y1, o.y1)) / s;
+        const dy = dyRaw * (below ? 0.55 : 1.6);
+        const cxo = (o.x0 + o.x1) / 2, inCol = cxo >= a.x0 - s * 0.5 && cxo <= a.x1 + s * 2.5;   // text under / right of the headline
+        const cost = dx * 1.4 + dy + (inCol ? 0 : 0.6);
+        if (!best || cost < best.cost) best = { g, cost };
+      }
+      if (best && best.cost < 6) best.g.mem.push(o);
+    }
+    return G.map(g => ({ lines: g.mem.sort((p, q) => p.y0 - q.y0 || p.x0 - q.x0).map(o => o.l), box: bbox(g.mem) }));
+  }
+  function bbox(M) { return M.length ? [Math.min(...M.map(o => o.x0)), Math.min(...M.map(o => o.y0)), Math.max(...M.map(o => o.x1)), Math.max(...M.map(o => o.y1))] : [0, 0, 0, 0]; }
+  // the label the shopper aimed at: the one under the point (cx, cy), else the nearest
+  function pick(groups, cx, cy) {
+    let best = 0, bd = Infinity;
+    groups.forEach((g, i) => {
+      const [x0, y0, x1, y1] = g.box, dx = Math.max(x0 - cx, 0, cx - x1), dy = Math.max(y0 - cy, 0, cy - y1);
+      const d = Math.hypot(dx, dy) - (x1 - x0) * (y1 - y0) * 1e-9;
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+
   // Learn from what the shopper actually saved.
   function learn(memory, result, item) {
     memory = memory || {}; memory.names = memory.names || []; memory.priceWords = memory.priceWords || [];
@@ -261,5 +359,7 @@
 
   root.parseLabel = parse;
   root.learnLabel = learn;
-  if (typeof module !== 'undefined') module.exports = { parse, learn };
+  root.splitLabels = split;
+  root.pickLabel = pick;
+  if (typeof module !== 'undefined') module.exports = { parse, learn, split, pick };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -3,6 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir -p dist
-cp index.html parser.js hybrid.js ai.js sync.js config.js sw.js manifest.webmanifest \
+cp index.html ocr-worker.js parser.js hybrid.js aim.js ai.js sync.js config.js sw.js manifest.webmanifest \
    icon.svg icon-maskable.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png favicon-32.png dist/
 cp -r ocr screens dist/
+rm -rf dist/ocr/test-images   # local test photos: never publish

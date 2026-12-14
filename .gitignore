@@ -1,5 +1,6 @@
 node_modules/
 tools/node_modules/
+ocr/test-images/
 tools/package*.json
 __pycache__/
 *.pyc
@@ -10,6 +11,8 @@ field/
 export*.json
 dist/
 
+
 # Local Netlify folder
 .netlify
 .netlify/
+

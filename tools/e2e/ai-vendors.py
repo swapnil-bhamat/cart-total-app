@@ -1,4 +1,6 @@
-import asyncio, json, re
+import asyncio, json, re, sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from scan_helper import scan_one
 from playwright.async_api import async_playwright
 
 URL = 'http://localhost:8765/index.html'
@@ -48,12 +50,11 @@ async def main():
         SEEN.clear()
         b, pg, errs = await page_with(p, 'heater_bajaj', {'provider': 'gemini', 'key': 'G-KEY', 'model': '', 'mode': 'unsure'},
                                       {'label': {'name': 'Bajaj Immersion Heater 1000 W', 'price': 449, 'mrp': 890, 'buy': None, 'get': None, 'basis': 'Only price', 'confidence': 0.92}})
-        await pg.evaluate("scanBtn.click()"); await pg.wait_for_selector('#sheet[open]', timeout=60000)
-        v = await pg.evaluate("({n:fName.value,p:fPrice.value,m:fMrp.value,flag:fPrice.classList.contains('chk'),why:whyLine.textContent,chips:chips.textContent})")
+        v = await scan_one(pg)      # offline unsure → item shows "Checking with Gemini…" → AI answer fills it in
         g = [s for s in SEEN if s['kind'] == 'gemini'][0]
         print('A gemini unsure →', v)
         print('   request:', g['url'], g['headers'], '| image part:', 'inline_data' in json.dumps(g['body']), '| json mode:', g['body']['generationConfig'].get('responseMimeType'))
-        await pg.evaluate('saveBtn.click()'); await pg.wait_for_timeout(500)
+        await pg.click('.item .body'); await pg.click('#saveBtn'); await pg.wait_for_timeout(500)   # shopper confirms it
         print('   tuning sample saved:', await pg.evaluate("JSON.parse(localStorage.getItem('cartTotal.tuning.v1')||'[]').map(t=>[t.truth.price,!!t.read.ai,t.img.length>1000])"), '| errors', errs)
         await pg.screenshot(path='/tmp/ai_A.png'); await b.close()
 
@@ -61,8 +62,7 @@ async def main():
         SEEN.clear()
         b, pg, errs = await page_with(p, 'parachute', {'provider': 'anthropic', 'key': 'sk-ant-X', 'model': '', 'mode': 'always'},
                                       {'label': {'name': 'Parachute Coconut Oil 200 ml', 'price': 129, 'mrp': 145, 'basis': 'DMart Price', 'confidence': 0.9}})
-        await pg.evaluate("scanBtn.click()"); await pg.wait_for_selector('#sheet[open]', timeout=60000)
-        await pg.evaluate('saveBtn.click()'); await pg.wait_for_timeout(300); await pg.evaluate('closeScan.click()'); await pg.wait_for_timeout(2500)
+        await scan_one(pg); await pg.wait_for_selector('[data-ai]', timeout=15000)   # added at once; Claude disagrees → row flag
         row = await pg.inner_text('.item'); a = [s for s in SEEN if s['kind'] == 'anthropic'][0]
         print('B claude always → row:', row.replace('\n', ' | '))
         print('   request:', a['url'], a['headers'], '| model:', a['body']['model'], '| image:', a['body']['messages'][0]['content'][0]['type'])
