@@ -26,6 +26,7 @@ Return ONLY a JSON object:
  "price": number|null,      // what the shopper pays for ONE unit after the label's discount
  "mrp": number|null,        // MRP / एमआरपी / M.R.P. if printed
  "buy": number|null, "get": number|null,   // "Buy 1 Get 1", "1 पर 1 मुफ्त", "1 वर 1 मोफत" → buy 1, get 1 (then price = MRP or the printed price)
+ "unit": "pc"|"kg"|"l",     // "pc" for packed items; "kg" or "l" when only a loose rate is printed ("₹15/kg", "₹95 per 100 g"): then price and mrp are per 1 kg / 1 litre
  "basis": string,           // short: which printed words gave the price, e.g. "DMart Price", "Only", "MRP − ₹11 off"
  "confidence": number}      // 0..1, how sure you are of "price"
 Rules: "₹X Off" or "₹X की छूट/सूट" is a discount, not the price (price = MRP − X unless a store price is printed).
@@ -90,11 +91,12 @@ Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never 
 
   function normalise(o) {
     const mrp = num(o.mrp), buy = parseInt(o.buy), get = parseInt(o.get);
+    const unit = ['kg', 'l'].includes(String(o.unit || '').toLowerCase()) ? String(o.unit).toLowerCase() : 'pc';
     const offer = buy > 0 && get > 0 && buy < 10 && get < 10 ? `${buy}:${get}` : '0';
     let price = num(o.price); if (price == null && offer !== '0' && mrp != null) price = mrp;
     const conf = Math.max(0, Math.min(1, Number(o.confidence) || 0));
     const sane = price != null && (mrp == null || price <= mrp + 0.5);
-    return { name: String(o.name || '').trim().slice(0, 120), price, mrp, offer, sure: sane && conf >= 0.8, conf,
+    return { name: String(o.name || '').trim().slice(0, 120), price, mrp, unit, offer, sure: sane && conf >= 0.8, conf,
       why: String(o.basis || 'AI').slice(0, 60), source: 'ai' };
   }
 

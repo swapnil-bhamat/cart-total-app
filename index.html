@@ -16,140 +16,169 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#101411);--card:light-dark(#fff,#1a201c);--ink:light-dark(#141a16,#e9eee9);--mute:light-dark(#5f6b63,#9aa69e);--line:light-dark(#e2e6e1,#2a322c);--g:#0b6b3a;--gl:light-dark(#e3f1e8,#173323);--y:#ffd23f;--warn:#e08a00;--bad:#d1301f}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#0f1311);--card:light-dark(#fff,#1a201c);--ink:light-dark(#141a16,#e9eee9);--mute:light-dark(#5f6b63,#9aa69e);--line:light-dark(#e3e7e2,#2a322c);--g:#0b6b3a;--gt:light-dark(#0b6b3a,#7fd4a2);--gl:light-dark(#e3f1e8,#173323);--y:#ffd23f;--warn:#e08a00;--bad:#d1301f;--badl:light-dark(#fff1ef,#3a1c18);--sh:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 
-header{background:var(--g);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
-.hrow{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto}
-header h1{font-size:20px;margin:0;flex:1;letter-spacing:-.01em}
-.budget{background:rgba(255,255,255,.14);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}
-.offchip{font-size:12px;font-weight:700;background:var(--y);color:#141a16;border-radius:99px;padding:2px 8px;vertical-align:4px;margin-left:6px}
+/* header: running total + budget always visible */
+header{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5;border-radius:0 0 22px 22px;box-shadow:0 6px 20px rgba(11,107,58,.25)}
+.hin{max-width:720px;margin:0 auto}
+.hrow{display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1;letter-spacing:-.01em;font-weight:750;opacity:.95}
+.budget{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;min-height:36px;font-weight:650;font-size:14px;color:#fff}
+.offchip{font-size:11px;font-weight:700;background:var(--y);color:#141a16;border-radius:99px;padding:2px 8px;vertical-align:2px;margin-left:6px}
+.tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:6px}
+.tot .val{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.tot .lbl{font-size:13px;opacity:.85;text-align:right}
+.meter{height:8px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .25s,background .25s}
+.sub{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;gap:8px;flex-wrap:wrap;opacity:.92}
+header.warn .meter i{background:var(--y)}
+header.over{background:var(--bad)}
+header.over .meter i{background:#fff}
+
 .pwabar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:720px;margin:10px auto 0;padding:10px 12px;border-radius:14px;background:var(--gl);font-size:14px;font-weight:600;width:calc(100% - 24px)}
 .pwabar span{flex:1 1 180px}
 .pwabar button{min-height:40px;padding:0 14px;border-radius:10px;font-weight:700}
 #pwaGo{background:var(--g);color:#fff}
 #pwaGo:empty{display:none}
 #pwaX{color:var(--mute)}
-.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}
-.ib:focus-visible,.budget:focus-visible{outline:2px solid var(--y)}
-.aiflag{display:inline-block;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650;min-height:32px}
-.aiflag+.aix{font-size:13px;color:var(--mute);padding:4px 8px;min-height:32px}
-.sheet{max-height:90vh;overflow:auto}
-.sheet h3{font-size:15px;margin:18px 0 6px}
-.sheet a{color:var(--g)}
-.hist .m{display:flex;justify-content:space-between;font-weight:700;margin:14px 0 4px;border-bottom:1px solid var(--line);padding-bottom:4px}
-.hist details{padding:6px 0;border-bottom:1px solid var(--line)}
-.hist summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;min-height:36px;align-items:center}
-.hist ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
 
 main{max-width:720px;margin:0 auto;padding:12px}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.big{min-height:56px;border-radius:14px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
-.scan{background:var(--y);color:#141a16}
-.add{background:var(--card);border:2px solid var(--g);color:var(--g)}
-:root:is([data-theme=dark]) .add{color:#7fd4a2;border-color:#7fd4a2}
-.note{font-size:13px;color:var(--mute);margin:0 0 10px}
-.tlink{color:var(--g);text-decoration:underline;font-size:13px;padding:0;min-height:0}
+.note{font-size:13px;color:var(--mute);margin:2px 4px 10px}
+.tlink{color:var(--gt);text-decoration:underline;font-size:13px;padding:0}
 
+/* cart rows */
 .list{display:flex;flex-direction:column;gap:8px}
-.item{background:var(--card);border-radius:14px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border:1px solid var(--line)}
-.item .nm{font-weight:650;overflow-wrap:anywhere;grid-column:1;grid-row:1}
-.item .meta{font-size:13px;color:var(--mute);grid-column:1}
-.item .lt{font-weight:750;font-size:18px;text-align:right;grid-row:1;grid-column:2}
-.qty{display:flex;align-items:center;gap:2px;grid-column:2;justify-self:end}
-.qty button{width:44px;height:44px;border-radius:12px;background:var(--gl);font-size:22px;font-weight:700;color:var(--g)}
-:root:is([data-theme=dark]) .qty button{color:#7fd4a2}
-.qty span{min-width:30px;text-align:center;font-weight:700}
+.item{background:var(--card);border-radius:16px;padding:10px;display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:center;box-shadow:var(--sh);border:1px solid var(--line)}
+.th{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--gl);grid-row:1/span 2;align-self:start;display:grid;place-items:center;color:var(--gt);font-weight:800;font-size:20px}
+.body{min-width:0;grid-column:2}
+.nm{font-weight:650;overflow-wrap:anywhere;line-height:1.3}
+.meta{font-size:13px;color:var(--mute);margin-top:2px}
+.right{grid-column:3;grid-row:1/span 2;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.lt{font-weight:780;font-size:18px}
+.qty{display:flex;align-items:center;background:var(--gl);border-radius:12px}
+.qty button{width:40px;height:40px;border-radius:12px;font-size:22px;font-weight:700;color:var(--gt)}
+.qty span{min-width:30px;text-align:center;font-weight:700;font-size:14px;padding:0 2px}
 .tag{display:inline-block;background:var(--y);color:#141a16;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
-.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.tag.chk{background:var(--badl);color:var(--bad)}
+.item.reading .nm{color:var(--mute)}
+.item.failed{border-color:var(--bad);background:var(--badl)}
+.st{font-size:13px;font-weight:650;color:var(--gt);display:flex;align-items:center;gap:6px;margin-top:2px}
+.item.failed .st{color:var(--bad)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fix{display:flex;gap:6px;margin-top:6px}
+.fix button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--card);border:1.5px solid var(--bad);color:var(--bad);font-weight:700;font-size:14px}
+.aiflag{display:inline-block;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650;min-height:32px}
+.aiflag+.aix{font-size:13px;color:var(--mute);padding:4px 8px;min-height:32px}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
-.foot{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
 .link{color:var(--mute);text-decoration:underline;min-height:44px;padding:0 4px}
 
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 -6px 20px rgba(0,0,0,.08)}
-.bar .in{max-width:720px;margin:0 auto}
-.tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.tot .lbl{font-size:13px;color:var(--mute)}
-.tot .val{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.sub{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:2px;gap:8px;flex-wrap:wrap}
-.save{color:var(--g);font-weight:650}
-:root:is([data-theme=dark]) .save{color:#7fd4a2}
-.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
-.meter i{display:block;height:100%;width:0;background:var(--g);transition:width .25s,background .25s}
-.bar.warn .meter i{background:var(--warn)}
-.bar.over .meter i{background:var(--bad)}
-.bar.over .val{color:var(--bad)}
-</style>
-</head>
-<body>
-<header><div class="hrow"><h1>ShelfScan <span class="offchip" id="offChip" hidden>Offline</span></h1><button class="budget num" id="budgetBtn">Set budget</button>
-<button class="ib" id="histBtn" aria-label="Shopping history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
-<button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-</div></header>
+/* bottom navigation */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+.nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:end}
+.nb{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:650;color:var(--mute);min-height:56px;justify-content:center;border-radius:12px}
+.nb svg{width:24px;height:24px}
+.nb:active{background:var(--gl)}
+.fab{justify-self:center;width:76px;height:76px;margin-top:-30px;border-radius:50%;background:var(--y);color:#141a16;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.22);border:4px solid var(--card)}
+.fab svg{width:28px;height:28px}
+.fab:active{transform:scale(.95)}
 
-<div class="pwabar" id="pwaBar" hidden><span id="pwaMsg"></span><button id="pwaGo"></button><button id="pwaX" aria-label="Dismiss">Not now</button></div>
-<main>
-<div class="actions">
-  <button class="big scan" id="scanBtn">Scan price label</button>
-  <button class="big add" id="addBtn">+ Add item</button>
-</div>
-<p class="note"><span id="ocrStatus">Preparing label reader…</span> <span id="offStatus"></span> <button class="tlink" id="tuneBtn" hidden></button></p>
-<div class="list" id="list"></div>
-<div class="foot" id="foot" hidden>
-  <button class="link" id="doneBtn">Done shopping, clear cart</button>
-</div>
-</main>
-
-<div class="bar" id="bar"><div class="in">
-  <div class="tot"><span class="lbl" id="cnt">0 items</span><span class="val num" id="total">₹0</span></div>
-  <div class="sub num"><span class="save" id="saved"></span><span id="left"></span></div>
-  <div class="meter" id="meter" hidden><i id="fill"></i></div>
-</div></div>
-
-<!-- Item sheet -->
-<style>
-dialog{border:0;padding:0;border-radius:20px 20px 0 0;width:100%;max-width:720px;margin:auto auto 0;background:var(--card);color:var(--ink)}
+/* sheets */
+dialog{border:0;padding:0;border-radius:22px 22px 0 0;width:100%;max-width:720px;margin:auto auto 0;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-.sheet{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+dialog[open]{animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px)}}
+.sheet{padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
 .sheet h2{margin:0 0 12px;font-size:20px}
+.sheet h3{font-size:15px;margin:18px 0 6px}
+.sheet a{color:var(--gt)}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .f .w{grid-column:1/-1}
 .f input,.f select{font-size:17px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink);width:100%}
 .f input:focus,.f select:focus{outline:2px solid var(--g);border-color:var(--g)}
+.qin{display:flex;gap:6px}
+.qin input{flex:1}
+.qin select{width:84px;flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin-top:-2px}
 .chips button{min-height:36px;padding:4px 12px;border-radius:99px;background:var(--gl);color:var(--ink);font-weight:650;font-size:14px}
 .chips button small{font-weight:500;color:var(--mute);margin-left:4px}
 .code{font-size:13px;color:var(--mute);margin:-6px 0 10px}
 .code.warn{color:var(--bad);font-weight:600}
-.f input.chk{border-color:var(--bad);background:light-dark(#fff3f1,#3a1c18)}
+.f input.chk{border-color:var(--bad);background:var(--badl)}
 .row{display:flex;gap:10px;margin-top:14px}
 .row .big{flex:1}
+.big{min-height:52px;border-radius:14px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
 .pri{background:var(--g);color:#fff}
-.sec{background:var(--gl);color:var(--g)}
-:root:is([data-theme=dark]) .sec{color:#7fd4a2}
+.sec{background:var(--gl);color:var(--gt)}
 .del{color:var(--bad);min-height:44px;margin-top:8px;width:100%}
 .prev{background:var(--gl);border-radius:12px;padding:10px 12px;margin-top:12px;display:flex;justify-content:space-between;font-weight:650}
-.cat{max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.cat button{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:12px;border-radius:12px;background:var(--bg);min-height:48px}
+/* zoomable label photo */
+.zoom{position:relative;overflow:hidden;background:#0c0f0d;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;height:32vh;min-height:170px;cursor:zoom-in}
+.zin{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.zin img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+.hl{position:absolute;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 3000px rgba(0,0,0,.38);pointer-events:none}
+.mk{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #fff;background:rgba(11,107,58,.75);box-shadow:0 0 0 3px rgba(0,0,0,.35);pointer-events:none}
+.zbtn{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;z-index:2}
+.zoom.fs{position:fixed;inset:0;height:auto;border-radius:0;z-index:60}
+.zhint{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.pickbtn{width:100%;margin-top:8px;min-height:46px}
+.sthumb{margin:-4px 0 12px}
+.hist .m{display:flex;justify-content:space-between;font-weight:700;margin:14px 0 4px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.hist details{padding:6px 0;border-bottom:1px solid var(--line)}
+.hist summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;min-height:36px;align-items:center}
+.hist ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
 </style>
+</head>
+<body>
+<header id="hdr"><div class="hin">
+  <div class="hrow"><h1>ShelfScan <span class="offchip" id="offChip" hidden>Offline</span></h1><button class="budget num" id="budgetBtn">Budget</button></div>
+  <div class="tot"><span class="val num" id="total">₹0</span><span class="lbl num" id="cnt">Cart is empty</span></div>
+  <div class="meter" id="meter"><i id="fill"></i></div>
+  <div class="sub num"><span id="left"></span><span id="saved"></span></div>
+</div></header>
+
+<div class="pwabar" id="pwaBar" hidden><span id="pwaMsg"></span><button id="pwaGo"></button><button id="pwaX" aria-label="Dismiss">Not now</button></div>
+<main>
+<p class="note"><span id="ocrStatus">Preparing label reader…</span> <span id="offStatus"></span> <button class="tlink" id="tuneBtn" hidden></button></p>
+<div class="list" id="list"></div>
+<div class="foot" id="foot" hidden>
+  <button class="link" id="clearBtn">Clear cart</button>
+  <button class="link" id="doneBtn">Done shopping</button>
+</div>
+</main>
+
+<nav class="nav"><div class="in">
+  <button class="nb" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
+  <button class="nb" id="histBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+  <button class="fab" id="scanBtn" aria-label="Scan a price label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>Scan</button>
+  <button class="nb" id="finBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Finish</button>
+  <button class="nb" id="setBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</div></nav>
+
+<!-- Item sheet -->
 <dialog id="sheet"><form class="sheet" id="form" method="dialog">
   <h2 id="sheetTitle">Add item</h2>
+  <div class="sthumb" id="sThumb" hidden><div class="zoom" id="sZoom"></div><p class="zhint" id="sNote"></p><button type="button" class="big sec pickbtn" id="sPick" hidden>Read this label instead</button></div>
   <p class="code" id="whyLine" hidden></p>
   <div class="f">
     <label class="w">Item name<input id="fName" autocomplete="off" placeholder="Parachute coconut oil 200 ml"></label>
-    <label>Store price ₹<input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+    <label><span id="fPriceL">Price ₹ each</span><input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <label>MRP ₹ (optional)<input id="fMrp" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <div class="w chips" id="chips" hidden></div>
-    <label>Quantity<input id="fQty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
-    <label>Offer<select id="fOffer">
+    <label>Quantity<span class="qin"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"><select id="fQu" aria-label="Unit"><option value="pc">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="l">L</option><option value="ml">ml</option></select></span></label>
+    <label id="fOfferL">Offer<select id="fOffer">
       <option value="0">No offer</option>
       <option value="1:1">Buy 1 Get 1</option>
       <option value="2:1">Buy 2 Get 1</option>
@@ -161,13 +190,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button type="button" class="big sec" id="cancelBtn">Cancel</button>
     <button type="submit" class="big pri" id="saveBtn">Add to cart</button>
   </div>
+  <div class="row" id="sFix" hidden><button type="button" class="big sec" id="sRetake">Retake photo</button></div>
   <button type="button" class="del" id="delBtn" hidden>Remove from cart</button>
 </form></dialog>
 
 <!-- Budget sheet -->
 <dialog id="bSheet"><form class="sheet" id="bForm" method="dialog">
   <h2>Shopping budget</h2>
-  <div class="f"><label class="w">Budget for this trip ₹<input id="bVal" type="number" inputmode="numeric" min="0" step="1" placeholder="3000"></label></div>
+  <div class="f"><label class="w">Budget for this trip ₹<input id="bVal" type="number" inputmode="numeric" min="0" step="1" placeholder="5000"></label></div>
   <div class="row">
     <button type="button" class="big sec" id="bClear">No budget</button>
     <button type="submit" class="big pri">Set</button>
@@ -202,46 +232,86 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="row"><button type="submit" class="big pri">Done</button></div>
 </form></dialog>
 
-<!-- Confirm / catalog sheet -->
+<!-- Confirm / info sheet -->
 <dialog id="mSheet"><div class="sheet">
   <h2 id="mTitle"></h2><div id="mBody"></div>
   <div class="row" id="mRow"></div>
 </div></dialog>
 
-<!-- Scanner -->
+<!-- Scanner: shutter → preview & quantity → add; labels are read in the background, in order -->
 <style>
-#scanner{position:fixed;inset:0;background:#000;z-index:20;display:none}
+#scanner{position:fixed;inset:0;background:#000;z-index:20;display:none;color:#fff}
 #scanner.on{display:block}
 #scanner video{width:100%;height:100%;object-fit:cover}
-.frame{position:absolute;left:6%;right:6%;top:24%;height:36%;border:3px solid var(--y);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .2s}
-.frame.busy{border-color:#fff;animation:pl 1s ease-in-out infinite alternate}
-@keyframes pl{to{border-color:var(--y)}}
-.shint{position:absolute;left:0;right:0;top:calc(24% - 44px);text-align:center;color:#fff;font-weight:600;padding:0 20px}
-.sstat{position:absolute;left:16px;right:16px;top:calc(60% + 14px);text-align:center;color:#fff;font-weight:600;font-size:15px;min-height:44px}
-.sbtns{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;gap:16px;align-items:center}
-.sbtns .big{flex:1;background:rgba(255,255,255,.92);color:#141a16;min-height:52px}
-.shut{width:76px;height:76px;flex:none;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.5);background-clip:padding-box}
-.shut:active{transform:scale(.94)}
-.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141a16;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-weight:600;max-width:90vw;display:none;align-items:center;gap:12px}
+.aimdot{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid var(--y);box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.aimdot::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--y)}
+.frame{position:absolute;left:6%;right:6%;top:20%;height:38%;border:3px solid var(--y);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.42);pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .25s ease-out}
+@keyframes fl{from{opacity:.7}}
+.stop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:10px}
+.stop .x{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;color:#fff;font-size:24px}
+.qchip{margin-left:auto;background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.stot{background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
+.shint{position:absolute;left:0;right:0;top:calc(20% - 40px);text-align:center;font-weight:600;padding:0 20px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.sstat{position:absolute;left:16px;right:16px;top:calc(58% + 14px);text-align:center;font-weight:600;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.sbtns{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 84px 1fr;gap:16px;align-items:center}
+.sbtns .big{background:rgba(255,255,255,.92);color:#141a16;min-height:50px}
+.shut{width:84px;height:84px;border-radius:50%;background:#fff;border:6px solid rgba(255,255,255,.45);background-clip:padding-box}
+.shut:active{transform:scale(.93)}
+/* capture preview panel */
+.cap{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));animation:up .16s ease-out;max-height:82vh;overflow:auto}
+.cap .zoom{height:30vh}
+.capr{margin-top:10px}
+.capr b{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.capr .st{margin-top:4px}
+.capwarn{background:var(--badl);color:var(--bad);font-weight:700;border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:14px}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.qrow>span{font-weight:650;color:var(--mute);font-size:14px}
+.step{display:flex;align-items:center;background:var(--gl);border-radius:14px}
+.step button{width:52px;height:52px;font-size:26px;font-weight:700;color:var(--gt);border-radius:14px}
+.step input{width:76px;text-align:center;border:0;background:none;font-size:22px;font-weight:800;color:var(--ink);min-height:52px;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.units{display:flex;gap:6px;margin-top:10px}
+.units button{flex:1;min-height:40px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);font-weight:700;font-size:14px}
+.units button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.cprice{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:650;color:var(--mute)}
+.cprice input{flex:1;font-size:17px;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--bg);color:var(--ink)}
+.cap .row{margin-top:14px}
+.toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141a16;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-weight:600;max-width:92vw;display:none;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast.on{display:flex}
 .toast button{color:var(--y);font-weight:700;min-height:36px}
-#scanner .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+#scanner .toast{bottom:calc(130px + env(safe-area-inset-bottom))}
 </style>
 <div id="scanner">
   <video id="video" playsinline muted></video>
-  <div class="shint">Fit one price label inside the box</div>
-  <div class="frame" id="frame"></div>
-  <div class="sstat" id="sstat">Looking for a price…</div>
-  <div class="sbtns">
-    <button class="big" id="closeScan">Done</button>
-    <button class="shut" id="shutter" aria-label="Read this label now"></button>
+  <div class="frame" id="frame"><i class="aimdot"></i></div>
+  <div class="flash" id="flash"></div>
+  <div class="stop"><button class="x" id="closeScan" aria-label="Close camera">×</button><span class="stot num" id="sTot"></span><span class="qchip" id="qChip" hidden><i class="spin"></i><span id="qTxt"></span></span></div>
+  <div class="shint" id="shint">Put the dot on the label you want</div>
+  <div class="sstat" id="sstat"></div>
+  <div class="sbtns" id="sBtns">
+    <button class="big" id="sDone">Done</button>
+    <button class="shut" id="shutter" aria-label="Take photo of the label"></button>
     <button class="big" id="manualBtn">Type it</button>
+  </div>
+  <div class="cap" id="cap" hidden>
+    <div class="zoom" id="capZoom"></div>
+    <p class="zhint" id="capHint" hidden>Outlined: the label being read. Wrong one? Tap the label you want.</p>
+    <button type="button" class="big sec pickbtn" id="capPick" hidden>Read this label</button>
+    <div class="capr"><b id="capName">Reading label…</b><div class="st" id="capSt"><i class="spin"></i><span>Reading in the background</span></div></div>
+    <p class="capwarn" id="capWarn" hidden>Image not clear, please retake photo</p>
+    <div class="qrow"><span>Quantity</span><div class="step"><button type="button" id="qMinus" aria-label="Less">−</button><input id="qVal" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="More">+</button></div></div>
+    <div class="units" id="qUnits"><button type="button" data-u="pc">pcs</button><button type="button" data-u="kg">kg</button><button type="button" data-u="g">g</button><button type="button" data-u="l">L</button><button type="button" data-u="ml">ml</button></div>
+    <label class="cprice"><span id="capPriceL">Price ₹</span><input id="capPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="from label"></label>
+    <div class="row"><button type="button" class="big sec" id="retakeBtn">Retake</button><button type="button" class="big pri" id="confirmBtn">Add to cart</button></div>
   </div>
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
 
 <script src="parser.js"></script>
 <script src="hybrid.js"></script>
+<script src="aim.js"></script>
 <script src="ai.js"></script>
 <script src="config.js"></script>
 <script src="sync.js"></script>
@@ -249,12 +319,17 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 {
 const $=id=>document.getElementById(id);
 const KEY='cartTotal.v1';
+const DEFAULT_BUDGET=5000;
 const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-let S={budget:0,items:[],catalog:{},deleted:{},budgetAt:0,trips:[]};
+let S={budget:0,items:[],catalog:{},deleted:{},budgetAt:0,trips:[],session:null};
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 S.deleted=S.deleted||{};S.trips=S.trips||[];
+if(!S.budget&&!S.budgetAt)S.budget=DEFAULT_BUDGET;               // default 5k until the shopper sets one
+// a reload while labels were being read: those photos are gone, so ask for a retake
+for(const it of S.items){if(it.status==='reading'){it.status='failed';it.err='interrupted'}else if(it.status==='ai')delete it.status}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* stamp changed items / record deletions, so two phones can merge through Drive */
 const SNAP=new Map();const snapKey=i=>JSON.stringify({...i,u:0,ai:0});
@@ -273,11 +348,20 @@ const TKEY='cartTotal.tuning.v1';let TUNE=[];
 try{TUNE=JSON.parse(localStorage.getItem(TKEY)||'[]')||[]}catch(e){}
 function storeTune(){for(;;){try{localStorage.setItem(TKEY,JSON.stringify(TUNE));break}catch(e){if(!TUNE.length)break;TUNE.shift()}}showTune()}
 function saveTune(){storeTune();syncLater()}
-function showTune(){const b=document.getElementById('tuneBtn');if(!b)return;b.hidden=!TUNE.length;b.textContent=`${TUNE.length} label${TUNE.length===1?'':'s'} saved to improve scanning`}
+function showTune(){const b=$('tuneBtn');if(!b)return;b.hidden=!TUNE.length;b.textContent=`${TUNE.length} label${TUNE.length===1?'':'s'} saved to improve scanning`}
+const JOB_OF=new Map();   // item id → its reading job (photo, aim) while the app is open
+const READS=new Map();   // item id → full offline/AI read (OCR lines, photo): for learning and tuning, not persisted
 
-/* ---------- math ---------- */
+/* ---------- math: price is per piece, per kg or per litre; quantity may be in g / ml ---------- */
 const parseOffer=o=>{if(!o||o==='0')return null;const[x,y]=o.split(':').map(Number);return{x,y}};
+const basisOf=qu=>qu==='kg'||qu==='g'?'kg':qu==='l'||qu==='ml'?'l':'pc';
+const baseQty=it=>it.qu==='g'||it.qu==='ml'?it.qty/1000:it.qty;
+const UNIT_TXT={pc:'pcs',kg:'kg',g:'g',l:'L',ml:'ml'};
+const fmtQty=(q,qu)=>(qu==='pc'||!qu?String(q):`${+(+q).toFixed(3)} ${UNIT_TXT[qu]}`);
+const perTxt=u=>u==='kg'?'/kg':u==='l'?'/L':' each';
 function line(it){
+  if(it.price==null)return{cost:0,paid:0,save:0,none:true};
+  if((it.unit||'pc')!=='pc'){const q=baseQty(it),cost=q*it.price;return{cost,paid:it.qty,save:it.mrp>it.price?q*(it.mrp-it.price):0}}
   const of=parseOffer(it.offer);
   let paid=it.qty;
   if(of)paid=it.qty-Math.floor(it.qty/(of.x+of.y))*of.y;
@@ -286,187 +370,235 @@ function line(it){
   return{cost,paid,save:Math.max(0,full-cost)};
 }
 function offerHint(it){
-  const of=parseOffer(it.offer);if(!of)return'';
+  const of=parseOffer(it.offer);if(!of||(it.unit||'pc')!=='pc')return'';
   const set=of.x+of.y,r=it.qty%set;
   return r>0&&r>=of.x?` · add ${set-r} more free`:'';
 }
+const STEP={pc:1,kg:.5,g:250,l:.5,ml:250};
+const round3=n=>Math.round(n*1000)/1000;
+function totals(){let total=0,save=0,n=0,wait=0,fix=0;for(const it of S.items){const l=line(it);total+=l.cost;save+=l.save;n+=(it.unit||'pc')==='pc'?it.qty:1;if(it.status==='reading'||it.status==='ai')wait++;else if(l.none||it.status==='failed')fix++}return{total,save,n,wait,fix}}
 
-/* ---------- render ---------- */
+/* ---------- render (rows are only rebuilt when they change) ---------- */
 let wasOver=false;
+const SPIN='<i class="spin"></i>';
+function rowHTML(it){
+  const l=line(it),u=it.unit||'pc',qu=it.qu||u;
+  const tag=u==='pc'&&it.offer&&it.offer!=='0'?`<span class="tag">B${it.offer.replace(':','G')}</span>`:'';
+  const chk=it.check&&!it.status?'<span class="tag chk">Check</span>':'';
+  const free=u==='pc'&&l.paid<it.qty?` · ${it.qty-l.paid} free`:'';
+  const thumb=it.thumb?`<img class="th" data-edit src="${it.thumb}" alt="Label photo">`:`<span class="th" data-edit aria-hidden="true">${esc((it.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
+  let st='',meta='';
+  if(it.status==='reading')st=`<div class="st">${SPIN}Reading label…</div>`;
+  else if(it.status==='ai')st=`<div class="st">${SPIN}Checking with ${esc(aiSrc())}…</div>`;
+  else if(it.status==='failed')st=`<div class="st">${it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
+  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}`;
+  const name=it.name||(it.status==='reading'?'New item':'Item');
+  const q=`<div class="qty"><button data-d="-1" aria-label="Less">−</button><span class="num">${esc(u==='pc'?it.qty:fmtQty(it.qty,qu))}</span><button data-d="1" aria-label="More">+</button></div>`;
+  return `<div class="item ${it.status||''}" data-id="${it.id}">${thumb}
+    <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}</div>${meta?`<div class="meta num">${meta}</div>`:''}${st}
+    ${it.ai?`<button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}${perTxt(it.ai.unit||u).trim()==='each'?'':perTxt(it.ai.unit||u)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
+    <div class="right"><div class="lt num">${it.price==null?(it.status==='failed'?'–':SPIN):inr(l.cost)}</div>${q}</div></div>`;
+}
+const ROWS=new Map();
 function render(){
   const L=$('list');
-  if(!S.items.length){
-    L.innerHTML='<div class="empty"><b>Cart is empty</b>Scan a shelf price label or add an item. The total stays at the bottom while you shop.</div>';
-  }else{
-    L.innerHTML=S.items.map(it=>{
-      const l=line(it);
-      const tag=it.offer&&it.offer!=='0'?`<span class="tag">B${it.offer.replace(':','G')}</span>`:'';
-      const free=l.paid<it.qty?` · ${it.qty-l.paid} free`:'';
-      return `<div class="item" data-id="${it.id}">
-        <div class="nm" data-edit>${esc(it.name||'Item')}${tag}</div>
-        <div class="lt num">${inr(l.cost)}</div>
-        <div class="meta num"><span data-edit>${inr(it.price)} each${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${free}${offerHint(it)}</span>${it.ai?`<br><button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
-        <div class="qty"><button data-d="-1" aria-label="Less">−</button><span class="num">${it.qty}</span><button data-d="1" aria-label="More">+</button></div>
-      </div>`}).join('');
+  if(!S.items.length){L.innerHTML='<div class="empty"><b>Cart is empty</b>Tap Scan and photograph a shelf price label. You can keep scanning while labels are read.</div>';ROWS.clear()}
+  else{
+    if(L.querySelector('.empty'))L.innerHTML='';
+    const keep=new Set();let prev=null;
+    for(const it of S.items){
+      const h=rowHTML(it);keep.add(it.id);let r=ROWS.get(it.id);
+      if(!r||r.h!==h){const t=document.createElement('template');t.innerHTML=h.trim();const el=t.content.firstChild;if(r)r.el.replaceWith(el);r={el,h};ROWS.set(it.id,r)}
+      const want=prev?prev.nextSibling:L.firstChild;if(want!==r.el)L.insertBefore(r.el,want);prev=r.el;
+    }
+    for(const [id,r] of ROWS)if(!keep.has(id)){r.el.remove();ROWS.delete(id)}
   }
   $('foot').hidden=!S.items.length;
-  let total=0,save=0,n=0;
-  for(const it of S.items){const l=line(it);total+=l.cost;save+=l.save;n+=it.qty}
+  const {total,save,n,wait,fix}=totals();
   $('total').textContent=inr(total);
-  $('cnt').textContent=`${n} item${n===1?'':'s'} · ${S.items.length} product${S.items.length===1?'':'s'}`;
+  $('cnt').textContent=S.items.length?`${n%1?n.toFixed(1):n} item${n===1?'':'s'}${wait?` · ${wait} reading`:''}${fix?` · ${fix} to fix`:''}`:'Cart is empty';
   $('saved').textContent=save>0.5?`Saving ${inr(save)} vs MRP`:'';
-  const bar=$('bar');bar.classList.remove('warn','over');
+  const h=$('hdr');h.classList.remove('warn','over');
   if(S.budget>0){
     const left=S.budget-total,p=total/S.budget;
     $('meter').hidden=false;$('fill').style.width=Math.min(100,p*100)+'%';
     $('left').textContent=left>=0?`${inr(left)} left of ${inr(S.budget)}`:`${inr(-left)} over budget`;
-    if(p>1)bar.classList.add('over');else if(p>=.85)bar.classList.add('warn');
+    if(p>1)h.classList.add('over');else if(p>=.85)h.classList.add('warn');
     const over=p>1;if(over&&!wasOver)buzz([80,60,80]);wasOver=over;
     $('budgetBtn').textContent='Budget '+inr(S.budget);
-  }else{$('meter').hidden=true;$('left').textContent='';$('budgetBtn').textContent='Set budget';wasOver=false}
+  }else{$('meter').hidden=true;$('left').textContent='No budget set';$('budgetBtn').textContent='Set budget';wasOver=false}
+  $('sTot').textContent=inr(total)+(S.budget>0?` / ${inr(S.budget)}`:'');
 }
 const save=()=>{stamp();persist();render();syncLater()};
 
 /* ---------- feedback ---------- */
 let ac;
-function beep(){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1500;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(e){}}
+function beep(){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1500;g.gain.value=.06;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.06)}catch(e){}}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let tT,undoFn=null;
 function toast(msg,undo){
   const t=$('toast');$('toastMsg').textContent=msg;undoFn=undo||null;$('toastUndo').hidden=!undo;
-  const host=$('scanner').classList.contains('on')?$('scanner'):document.body;host.appendChild(t);
-  t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3500);
+  const host=$('scanner').classList.contains('on')?$('scanner'):document.body;if(t.parentNode!==host)host.appendChild(t);
+  t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200);
 }
 $('toastUndo').onclick=()=>{if(undoFn){undoFn();undoFn=null;save()}$('toast').classList.remove('on')};
 
 /* ---------- list actions ---------- */
+function removeItem(it){const idx=S.items.indexOf(it);if(idx<0)return;S.items.splice(idx,1);cancelJobFor(it.id);save();toast(`Removed ${it.name||'item'}`,()=>S.items.splice(idx,0,it))}
 $('list').addEventListener('click',e=>{
   const row=e.target.closest('.item');if(!row)return;
   const it=S.items.find(i=>i.id===row.dataset.id);if(!it)return;
-  if(e.target.closest('[data-ai]')){it.price=it.ai.price;if(it.ai.mrp)it.mrp=it.ai.mrp;if(it.ai.offer&&it.ai.offer!=='0')it.offer=it.ai.offer;delete it.ai;save();buzz(10);return}
+  if(e.target.closest('[data-ai]')){it.price=it.ai.price;if(it.ai.mrp)it.mrp=it.ai.mrp;if(it.ai.unit&&it.ai.unit!==(it.unit||'pc')){it.unit=it.ai.unit;it.qu=it.ai.unit}if(it.ai.offer&&it.ai.offer!=='0')it.offer=it.ai.offer;delete it.ai;delete it.check;save();buzz(10);return}
   if(e.target.closest('[data-aix]')){delete it.ai;save();return}
+  if(e.target.closest('[data-retake]')){openScanner({retake:it.id});return}
   const d=e.target.closest('[data-d]');
   if(d){
-    const nq=it.qty+Number(d.dataset.d);
-    if(nq<1){const idx=S.items.indexOf(it);S.items.splice(idx,1);toast(`Removed ${it.name||'item'}`,()=>S.items.splice(idx,0,it))}
-    else it.qty=nq;
-    buzz(10);save();return;
+    const qu=it.qu||it.unit||'pc',nq=round3(it.qty+Number(d.dataset.d)*STEP[qu]);
+    if(nq<=0)removeItem(it);else{it.qty=nq;save()}
+    buzz(10);return;
   }
   if(e.target.closest('[data-edit]'))openSheet(it);
 });
 
-/* ---------- item sheet ---------- */
-let editing=null,fromScan=false,guessed=null;
-function openSheet(it,guess){
-  editing=it||null;fromScan=!!guess;guessed=guess&&guess._ocrName!==undefined?guess:null;
-  const g=guess||{};
-  $('sheetTitle').textContent=it?'Edit item':guess?'Check & add':'Add item';
-  $('fName').value=it?.name??g.name??'';
-  $('fPrice').value=it?.price??g.price??'';
-  $('fMrp').value=(it?.mrp??g.mrp)||'';
-  $('fQty').value=it?.qty??1;
-  $('fOffer').value=it?.offer??g.offer??'0';
-  const unsure=guess&&!g.sure;
-  $('fPrice').classList.toggle('chk',!!unsure);
-  $('whyLine').hidden=!guess;
-  $('whyLine').classList.toggle('warn',!!unsure);
-  $('whyLine').textContent=!guess?'':(g.source==='ai'&&!unsure?`Read by ${g.why}`:unsure?(/not found/.test(g.why||'')?`Couldn't read the store price, so MRP is filled in. Check the label.`:`Not sure about the price (${g.why||'unclear'}). Check it against the label.`):`Read from label: ${g.why}`)+(g.offerTxt?` · ${g.offerTxt}`:'')+(g.learnedName?' · name remembered':'')+(g.ms?` · ${(g.ms/1000).toFixed(1)} s`:'');
-  const alts=(guess&&g.alts||[]).filter(a=>a.price!==g.price);
+/* ---------- item sheet (add / edit; works while a label is still being read) ---------- */
+let editing=null,dirty=new Set();
+function setUnitUI(qu){const u=basisOf(qu);$('fPriceL').textContent=`Price ₹ ${u==='pc'?'each':u==='kg'?'per kg':'per litre'}`;$('fOfferL').hidden=u!=='pc'}
+function fillSheet(it){
+  const g=it||{};
+  if(!dirty.has('fName'))$('fName').value=g.name??'';
+  if(!dirty.has('fPrice'))$('fPrice').value=g.price??'';
+  if(!dirty.has('fMrp'))$('fMrp').value=g.mrp||'';
+  if(!dirty.has('fQty'))$('fQty').value=g.qty??1;
+  if(!dirty.has('fQu'))$('fQu').value=g.qu||g.unit||'pc';
+  if(!dirty.has('fOffer'))$('fOffer').value=g.offer||'0';
+  setUnitUI($('fQu').value);
+  const reading=it&&(it.status==='reading'||it.status==='ai');
+  $('sThumb').hidden=!(it&&it.thumb);if(it&&it.thumb)sheetPhoto(it);
+  $('sNote').textContent=!it?'':reading?'Reading this label… Fields fill in when done; anything you type is kept.':it.status==='failed'?'Couldn\'t read this label. Zoom in, type the price, or retake the photo.':`Pinch or double-tap to zoom${it.box?' · outlined: the label that was read. Tap another label to read it instead':''}.`;
+  $('sFix').hidden=!(it&&(it.status==='failed'||it.check));
+  const unsure=it&&it.check&&!it.status;
+  $('fPrice').classList.toggle('chk',!!unsure&&!dirty.has('fPrice'));
+  $('whyLine').hidden=!unsure;$('whyLine').classList.add('warn');
+  $('whyLine').textContent=unsure?'Not sure about the price. Check it against the label.':'';
+  const alts=(it&&it.alts||[]).filter(a=>a.price!==it.price);
   $('chips').hidden=!alts.length;
-  $('chips').innerHTML=alts.length?'Other prices on label:'+alts.map(a=>`<button type="button" data-p="${a.price}">${inr(a.price)}<small>${esc(a.why==='MRP'?'MRP':a.ai?a.why:'')}</small></button>`).join(''):'';
-  if(guess&&g.aiPending)g.aiPending.then(()=>{if($('sheet').open&&guessed===g)aiIntoSheet(g)});
+  $('chips').innerHTML=alts.length?'Other prices on label:'+alts.map(a=>`<button type="button" data-p="${a.price}">${inr(a.price)}<small>${esc(a.why==='MRP'?'MRP':a.why&&a.why.length<16?a.why:'')}</small></button>`).join(''):'';
+  prev();
+}
+// the item's photo: full size from this phone, else (synced from another phone) the thumbnail
+let sURL=null,sPt=null;
+const sZoom=Zoom($('sZoom'),(x,y)=>{if(!editing||!editing.thumb)return;sPt=[x,y];sZoom.mark(sPt);$('sPick').hidden=false;buzz(8)});
+async function sheetPhoto(it){
+  const j=JOB_OF.get(it.id);let url=j&&j.url;
+  if(!url){const b=await PH.get(it.id);if(editing!==it)return;if(b){if(sURL)URL.revokeObjectURL(sURL);sURL=url=URL.createObjectURL(b)}}
+  sZoom.set(url||it.thumb,it.box||null);
+}
+$('sPick').onclick=async()=>{
+  const it=editing;if(!it||!sPt)return;$('sPick').hidden=true;sZoom.mark(null);
+  let j=JOB_OF.get(it.id);
+  if(!j){const b=await PH.get(it.id);if(!b){toast('The full photo is on the phone that took it.');return}j={id:uid(),photo:b,url:sURL,thumb:it.thumb,itemId:it.id,blurry:false};JOB_OF.set(it.id,j)}
+  dirty.clear();reaim(j,sPt);sPt=null;fillSheet(it);
+};
+function openSheet(it){
+  editing=it||null;dirty=new Set();sPt=null;$('sPick').hidden=true;sZoom.reset();
+  $('sheetTitle').textContent=it?(it.status==='reading'?'Item (reading…)':'Edit item'):'Add item';
+  fillSheet(it);
   $('saveBtn').textContent=it?'Save':'Add to cart';
   $('delBtn').hidden=!it;
-  prev();$('sheet').showModal();
-  if(!guess||unsure)setTimeout(()=>(unsure?$('fPrice'):$('fName')).focus(),60);
-}
-// the background AI answer arrived while the sheet is open
-function aiIntoSheet(g){
-  const a=g.aiRes;if(!a)return;
-  if(a.price==null){$('whyLine').textContent+=` · ${a.src} couldn't read the price`;return}
-  if(Math.abs(a.price-g.price)<0.01){$('whyLine').textContent+=` · confirmed by ${a.src}`;return}
-  $('whyLine').classList.add('warn');$('whyLine').textContent=`${a.src} reads ${inr(a.price)} (${a.why}). Check the label.`;
-  $('chips').hidden=false;
-  if(!$('chips').textContent)$('chips').textContent='Other prices on label:';
-  const b=document.createElement('button');b.type='button';b.dataset.p=a.price;b.textContent=inr(a.price);const sm=document.createElement('small');sm.textContent=a.src;b.appendChild(sm);$('chips').appendChild(b);
+  $('sheet').showModal();
+  if(!it)setTimeout(()=>$('fName').focus(),60);else if(it.check||it.status==='failed')setTimeout(()=>$('fPrice').focus(),60);
 }
 function readForm(){
-  return{name:$('fName').value.trim(),price:Math.max(0,parseFloat($('fPrice').value)||0),
-    mrp:Math.max(0,parseFloat($('fMrp').value)||0),qty:Math.max(1,parseInt($('fQty').value)||1),offer:$('fOffer').value};
+  const qu=$('fQu').value,p=$('fPrice').value;
+  return{name:$('fName').value.trim(),price:p===''?null:Math.max(0,parseFloat(p)||0),mrp:Math.max(0,parseFloat($('fMrp').value)||0),
+    qty:Math.max(0,round3(parseFloat($('fQty').value)||0))||1,qu,unit:basisOf(qu),offer:basisOf(qu)==='pc'?$('fOffer').value:'0'};
 }
-function prev(){const v=readForm();$('prevVal').textContent=inr(line(v).cost)}
-['fPrice','fMrp','fQty','fOffer'].forEach(id=>$(id).addEventListener('input',prev));
-$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;$('fPrice').value=b.dataset.p;$('fPrice').classList.remove('chk');prev();buzz(10)});
-$('fPrice').addEventListener('input',()=>$('fPrice').classList.remove('chk'));
+function prev(){const v=readForm();$('prevVal').textContent=v.price==null?'–':inr(line(v).cost)}
+['fName','fPrice','fMrp','fQty','fQu','fOffer'].forEach(id=>$(id).addEventListener('input',()=>{dirty.add(id);if(id==='fQu')setUnitUI($('fQu').value);if(id==='fPrice')$('fPrice').classList.remove('chk');prev()}));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;$('fPrice').value=b.dataset.p;dirty.add('fPrice');$('fPrice').classList.remove('chk');prev();buzz(10)});
 $('cancelBtn').onclick=()=>$('sheet').close();
+$('sheet').addEventListener('close',()=>sZoom.reset());
 $('form').addEventListener('submit',e=>{
   e.preventDefault();
-  const v=readForm();if(!$('fPrice').value){$('fPrice').focus();return}
-  if(editing)Object.assign(editing,v);
-  else{
-    const same=S.items.find(i=>i.name.toLowerCase()===v.name.toLowerCase()&&i.price===v.price&&v.name);
-    let target=same;
-    if(same){same.qty+=v.qty;same.offer=v.offer}
-    else{target={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...v};S.items.unshift(target)}
-    if(guessed&&guessed.aiPending&&!guessed.aiRes){const g=guessed,id=target.id;g.aiPending.then(()=>lateAI(g,id))}
-    if(fromScan)toast(`Added ${v.name||'item'} · ${inr(line(v).cost)}`);
-    if(guessed){
-      learnLabel(MEM,guessed,v);saveMem();
-      const changed=Math.abs((guessed.price??-1)-v.price)>0.01||(guessed.mrp||0)!==v.mrp||guessed.offer!==v.offer||(guessed.name||'').trim()!==v.name;
-      if((changed||!guessed.sure||guessed.aiRes||guessed.source==='ai')&&guessed.lines){
-        TUNE.push({at:new Date().toISOString(),img:guessed.img||'',lines:guessed.lines.map(l=>({text:l.text,mean:l.mean,box:l.box})),
-          read:{name:guessed.name,price:guessed.price,mrp:guessed.mrp,offer:guessed.offer,sure:guessed.sure,why:guessed.why,offline:guessed.offline||null,ai:guessed.aiRes||guessed.ai||null},
-          truth:{name:v.name,price:v.price,mrp:v.mrp||null,offer:v.offer}});
-        if(TUNE.length>60)TUNE.shift();saveTune();
-      }
-    }
+  const v=readForm();
+  if(!editing){
+    if(v.price==null){$('fPrice').focus();return}
+    const same=v.name&&S.items.find(i=>i.name&&i.name.toLowerCase()===v.name.toLowerCase()&&i.price===v.price&&(i.qu||'pc')===v.qu);
+    if(same){same.qty=round3(same.qty+v.qty);same.offer=v.offer}else S.items.unshift({id:uid(),...v,added:Date.now()});
+    toast(`Added ${v.name||'item'} · ${inr(line(v).cost)}`);
+  }else{
+    const it=editing,U=it.user=it.user||{};
+    // fields typed while the label is read are marked, so the reader never overwrites them
+    const map={fName:'name',fPrice:'price',fMrp:'mrp',fQty:'qty',fQu:'qu',fOffer:'offer'};
+    for(const id of dirty)U[map[id]]=1;
+    if(dirty.has('fQu'))U.unit=1;
+    const was={name:it.name,price:it.price,mrp:it.mrp,offer:it.offer};
+    Object.assign(it,v);
+    if(v.price==null)it.price=was.price??null;
+    if(it.price!=null&&it.status==='failed')delete it.status;
+    if(dirty.has('fPrice'))delete it.check;
+    if(it.status!=='reading')delete it.check;
+    learnFrom(it);
   }
   $('sheet').close();save();
 });
-// background check finished after the item was added: flag the cart row if the AI disagrees
-function lateAI(g,id){
-  const a=g.aiRes,it=S.items.find(i=>i.id===id);if(!a||!it||a.price==null)return;
-  if(Math.abs(a.price-it.price)<0.01)return;
-  it.ai={price:a.price,mrp:a.mrp,offer:a.offer,why:a.why,src:a.src};save();
-  toast(`${a.src} reads ${inr(a.price)} for ${it.name||'an item'}. Check the cart.`);
+// the shopper checked or corrected a scanned item: learn names / price words, keep a tuning sample
+function learnFrom(it){
+  const g=READS.get(it.id);if(!g||it.status)return;
+  READS.delete(it.id);
+  learnLabel(MEM,g,it);saveMem();
+  const changed=Math.abs((g.price??-1)-(it.price??-1))>0.01||(g.mrp||0)!==(it.mrp||0)||(g.offer||'0')!==(it.offer||'0')||(g.name||'').trim()!==(it.name||'');
+  if((changed||!g.sure||g.aiRes||g.source==='ai')&&g.lines){
+    TUNE.push({at:new Date().toISOString(),img:g.img||'',lines:g.lines.map(l=>({text:l.text,mean:l.mean,box:l.box})),
+      read:{name:g.name,price:g.price,mrp:g.mrp,unit:g.unit,offer:g.offer,sure:g.sure,why:g.why,offline:g.offline||null,ai:g.aiRes||null},
+      truth:{name:it.name,price:it.price,mrp:it.mrp||null,unit:it.unit||'pc',offer:it.offer||'0'}});
+    if(TUNE.length>60)TUNE.shift();saveTune();
+  }
 }
-$('sheet').addEventListener('close',()=>{if(fromScan&&keepScanning){fromScan=false;startScan()}fromScan=false});
-$('delBtn').onclick=()=>{
-  const it=editing,idx=S.items.indexOf(it);if(idx<0)return;
-  S.items.splice(idx,1);$('sheet').close();save();toast(`Removed ${it.name||'item'}`,()=>S.items.splice(idx,0,it));
-};
+$('delBtn').onclick=()=>{const it=editing;$('sheet').close();removeItem(it)};
+$('sRetake').onclick=()=>{const it=editing;$('sheet').close();if(it)openScanner({retake:it.id})};
 $('addBtn').onclick=()=>openSheet();
 
 /* ---------- budget ---------- */
-$('budgetBtn').onclick=()=>{$('bVal').value=S.budget||'';$('bSheet').showModal();setTimeout(()=>$('bVal').focus(),60)};
+$('budgetBtn').onclick=()=>{$('bVal').value=S.budget||'';$('bSheet').showModal();setTimeout(()=>$('bVal').select(),60)};
 $('bForm').addEventListener('submit',e=>{e.preventDefault();S.budget=Math.max(0,parseFloat($('bVal').value)||0);S.budgetAt=Date.now();$('bSheet').close();save()});
 $('bClear').onclick=()=>{S.budget=0;S.budgetAt=Date.now();$('bSheet').close();save()};
 
 /* ---------- misc sheet ---------- */
-function modal(title,bodyHTML,buttons){
+function modal(title,bodyHTML,buttons,onDismiss){
   $('mTitle').textContent=title;$('mBody').innerHTML=bodyHTML;
-  $('mRow').innerHTML='';buttons.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='big '+cls;b.textContent=t;b.onclick=()=>{$('mSheet').close();fn&&fn()};$('mRow').appendChild(b)});
+  let chosen=false;
+  $('mRow').innerHTML='';buttons.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='big '+cls;b.textContent=t;b.onclick=()=>{chosen=true;$('mSheet').close();fn&&fn()};$('mRow').appendChild(b)});
+  $('mSheet').onclose=()=>{if(!chosen&&onDismiss)onDismiss()};
   $('mSheet').showModal();
+  const last=$('mRow').lastElementChild;if(last)last.focus();   // the safe / primary choice gets the focus
 }
-$('doneBtn').onclick=()=>{
-  let t=0;S.items.forEach(i=>t+=line(i).cost);
-  modal('Done shopping?',`<p>Final estimate <b>${inr(t)}</b>. The trip is saved to your history and the cart is cleared.</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{
-    let tot=0,sv=0;const its=S.items.map(i=>{const l=line(i);tot+=l.cost;sv+=l.save;return{name:i.name,price:i.price,mrp:i.mrp,qty:i.qty,offer:i.offer,cost:Math.round(l.cost*100)/100}});
-    S.trips.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:Date.now(),total:Math.round(tot*100)/100,saved:Math.round(sv*100)/100,budget:S.budget||0,items:its});
-    S.items=[];save();toast(`Trip saved: ${inr(tot)}`);
-  }]]);
-};
+// close the trip: save it to history and start an empty cart
+function archiveTrip(){
+  let tot=0,sv=0;const its=S.items.filter(i=>i.price!=null).map(i=>{const l=line(i);tot+=l.cost;sv+=l.save;return{name:i.name,price:i.price,mrp:i.mrp,qty:i.qty,qu:i.qu||'pc',unit:i.unit||'pc',offer:i.offer,cost:Math.round(l.cost*100)/100}});
+  if(its.length)S.trips.unshift({id:uid(),at:Date.now(),start:S.session&&S.session.at||null,total:Math.round(tot*100)/100,saved:Math.round(sv*100)/100,budget:S.budget||0,items:its});
+  cancelAllJobs();S.items=[];S.session={at:Date.now()};save();prunePhotos();
+  return tot;
+}
+function finish(){
+  if(!S.items.length){toast('Cart is empty');return}
+  const {total,wait,fix}=totals();
+  modal('Done shopping?',`<p>Final estimate <b>${inr(total)}</b>.${wait?` ${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?` ${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} The trip is saved to your history and the cart is cleared.</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const t=archiveTrip();toast(`Trip saved: ${inr(t)}`)}]]);
+}
+$('doneBtn').onclick=finish;$('finBtn').onclick=finish;
+$('clearBtn').onclick=()=>modal('Clear the cart?','<p>All items are removed without saving the trip to history.</p>',[['Cancel','sec'],['Clear cart','pri',()=>{
+  const old=S.items.slice();cancelAllJobs();S.items=[];save();toast('Cart cleared',()=>{S.items=old})}]]);
 
 $('histBtn').onclick=()=>{
   const tr=S.trips||[];
-  if(!tr.length){modal('Shopping history','<p>No trips yet. When you finish shopping, tap “Done shopping” under the cart and the trip is saved here.</p>',[['Close','sec']]);return}
+  if(!tr.length){modal('Shopping history','<p>No trips yet. When you finish shopping, tap Finish and the trip is saved here.</p>',[['Close','sec']]);return}
   const months=new Map();for(const t of tr){const d=new Date(t.at),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
   const mname=k=>new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
   let html='<div class="hist">';
   for(const [k,ts] of months){
     const sum=ts.reduce((a,t)=>a+t.total,0),sv=ts.reduce((a,t)=>a+(t.saved||0),0);
     html+=`<div class="m num"><span>${esc(mname(k))}</span><span>${inr(sum)}</span></div><p class="note">${ts.length} trip${ts.length===1?'':'s'}${sv>0.5?` · saved ${inr(sv)} vs MRP`:''}</p>`;
-    html+=ts.map(t=>`<details><summary class="num"><span>${esc(new Date(t.at).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))} · ${t.items.length} item${t.items.length===1?'':'s'}</span><b>${inr(t.total)}</b></summary><ul>${t.items.map(i=>`<li>${esc(i.name||'Item')} × ${i.qty}: ${inr(i.cost)}</li>`).join('')}</ul></details>`).join('');
+    html+=ts.map(t=>`<details><summary class="num"><span>${esc(new Date(t.at).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))} · ${t.items.length} item${t.items.length===1?'':'s'}</span><b>${inr(t.total)}</b></summary><ul>${t.items.map(i=>`<li>${esc(i.name||'Item')} × ${esc(fmtQty(i.qty,i.qu||'pc'))}: ${inr(i.cost)}</li>`).join('')}</ul></details>`).join('');
   }
   modal('Shopping history',html+'</div>',[['Close','sec']]);
 };
@@ -488,10 +620,19 @@ try{Object.assign(AIC,JSON.parse(localStorage.getItem(AKEY)||'{}'))}catch(e){}
 const saveAIC=()=>{try{localStorage.setItem(AKEY,JSON.stringify(AIC))}catch(e){}};
 const aiOn=()=>AIC.mode!=='off'&&!!AIC.key&&navigator.onLine!==false;
 const aiSrc=()=>((AI.providers[AIC.provider]||{}).name||'AI').split(' ')[0].replace('Anthropic','Claude').replace('Google','Gemini');
-const toBlob=u=>fetch(u).then(r=>r.blob());
-function askAI(imgURL){
+function askAI(blob){
   const t0=performance.now();
-  return toBlob(imgURL).then(b=>AI.readLabel(AIC,b,{timeoutMs:9000})).then(r=>({...r,src:aiSrc(),ms:performance.now()-t0}));
+  return AI.readLabel(AIC,blob,{timeoutMs:9000}).then(r=>({...r,src:aiSrc(),ms:performance.now()-t0}));
+}
+// merge the AI's answer with the offline read (pure)
+function combineAI(off,a){
+  if(!a||a.price==null)return null;
+  const agree=off&&off.price!=null&&Math.abs(off.price-a.price)<0.01&&(off.unit||'pc')===(a.unit||'pc');
+  const alts=[];if(off&&off.price!=null&&!agree)alts.push({price:off.price,why:'offline'});(off&&off.alts||[]).forEach(x=>{if(x.price!==a.price&&!alts.some(y=>y.price===x.price))alts.push(x)});
+  if(a.mrp&&a.mrp!==a.price&&!alts.some(y=>y.price===a.mrp))alts.push({price:a.mrp,why:'MRP'});
+  return{...(off||{}),name:a.name||(off&&off.name)||'',price:a.price,mrp:a.mrp??(off&&off.mrp)??null,unit:a.unit||(off&&off.unit)||'pc',offer:a.offer!=='0'?a.offer:((off&&off.offer)||'0'),
+    sure:a.sure||agree,why:`${a.src}: ${a.why}${agree?' · matches the offline reader':''}`,source:'ai',alts:alts.slice(0,4),aiRes:a,
+    offline:off?{name:off.name,price:off.price,mrp:off.mrp,sure:off.sure}:null};
 }
 $('aiProv').innerHTML=Object.entries(AI.providers).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('');
 function showAI(){
@@ -534,6 +675,7 @@ function syncCfg(){return{clientId:gcid(),
   getLocal:()=>({items:S.items,deleted:S.deleted,budget:S.budget,budgetAt:S.budgetAt||0,trips:S.trips,memory:MEM,tune:TUNE}),
   applyMerged:m=>{
     S.items=m.items||[];S.deleted=m.deleted||{};S.budget=m.budget||0;S.budgetAt=m.budgetAt||0;S.trips=m.trips||[];
+    if(!S.budget&&!S.budgetAt)S.budget=DEFAULT_BUDGET;
     MEM=m.memory||MEM;TUNE=m.tune||TUNE;
     SNAP.clear();S.items.forEach(i=>SNAP.set(i.id,snapKey(i)));
     persist();try{localStorage.setItem(MKEY,JSON.stringify(MEM))}catch(e){}storeTune();render();
@@ -552,16 +694,33 @@ function loadOCR(){
     // let the service worker take control first so the big files land in its offline cache
     if('serviceWorker' in navigator&&location.protocol==='https:'&&!navigator.serviceWorker.controller)
       await Promise.race([navigator.serviceWorker.ready.then(()=>new Promise(r=>setTimeout(r,300))),new Promise(r=>setTimeout(r,4000))]);
-    await loadScript('ocr/ocr.bundle.js');
-    ort.env.wasm.wasmPaths=new URL('ocr/',location.href).href;
-    ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
-    self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
-    ocr=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
+    try{ocr=await workerOCR();ocrMode='worker'}
+    catch(e){ocr=await pageOCR();ocrMode='page'}    // older browsers: read on the page (works, but the UI pauses while reading)
     $('ocrStatus').textContent='Label reader ready · English, हिन्दी, मराठी · works offline';
     setTimeout(()=>loadTess().catch(()=>{}),1500);
     return ocr;
   })().catch(e=>{ocrLoading=null;$('ocrStatus').textContent='Label reader could not load. You can still add items by typing.';throw e});
   return ocrLoading;
+}
+let ocrMode='';
+// preferred: the reader runs in a Web Worker (ocr-worker.js), so the UI never freezes while a label is read
+function workerOCR(){return new Promise((ok,no)=>{
+  let w;try{w=new Worker('ocr-worker.js')}catch(e){no(e);return}
+  const pend=new Map();let n=0;
+  w.onerror=e=>{no(new Error(e.message||'worker failed'));for(const [,p] of pend)p[1](new Error('worker failed'));pend.clear()};
+  w.onmessage=e=>{const m=e.data||{};
+    if(m.type==='ready')ok({detect:blob=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({type:'detect',id,blob})})});
+    else if(m.type==='result'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({texts:m.lines,resizedImageWidth:m.rw,resizedImageHeight:m.rh})}
+    else if(m.type==='error'){if(m.id){const p=pend.get(m.id);pend.delete(m.id);p&&p[1](new Error(m.message))}else{w.terminate();no(new Error(m.message))}}};
+  w.postMessage({type:'init',base:new URL('ocr/',location.href).href,minMean:0.2});
+})}
+async function pageOCR(){
+  await loadScript('ocr/ocr.bundle.js');
+  ort.env.wasm.wasmPaths=new URL('ocr/',location.href).href;
+  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+  self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
+  const o=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
+  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}}};
 }
 /* Hindi/Marathi: Tesseract re-reads only the lines Paddle can't (see hybrid.js) */
 let tess=null,tessLoading=null;
@@ -576,123 +735,343 @@ function loadTess(){
   })().catch(e=>{tessLoading=null;throw e});
   return tessLoading;
 }
-async function readCanvas(cv){
-  const url=URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/jpeg',.9)));
-  let res;
-  try{res=await ocr.detect(url)}finally{URL.revokeObjectURL(url)}
+async function readCanvas(cv,blob){
+  const res=await ocr.detect(blob);
   const lines=(res.texts||res).map(l=>({text:l.text,mean:l.mean,box:l.box}));
+  const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
   if(hybridOCR.needs(lines)){
     try{
       const w=tess||await loadTess();
-      const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
       await hybridOCR.run(lines,cv,sx,sy,(a,b)=>{const k=document.createElement('canvas');k.width=a;k.height=b;return k},
         async c=>{const r=await w.recognize(c);return{text:r.data.text,confidence:r.data.confidence}});
     }catch(e){}
   }
+  if(sx!==1||sy!==1)for(const l of lines)l.box=l.box.map(([x,y])=>[x*sx,y*sy]);   // → canvas pixels
   return lines;
 }
 
-let stream,scanning=false,busy=false,keepScanning=false,tries=0,best=null,force=false,lastSig='';
-let aiAsk=null,aiRes=null,aiTried=false;
-const sig=r=>r?(r.name||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12)+'|'+r.price:'';
-const cv=document.createElement('canvas');
-function grab(){
-  // crop the on-screen frame out of the video, honouring object-fit:cover
+/* ---------- several labels in one photo: read the one under the aim point ---------- */
+// 1. aim.js finds the printed cell (frame / divider lines) around the point → only that cell is read
+// 2. if the cell still holds several labels, parser.splitLabels groups the lines and the nearest group wins
+function smallData(src,max){const k=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(src.width*k));c.height=Math.max(1,Math.round(src.height*k));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);return{k,data:x.getImageData(0,0,c.width,c.height)}}
+function cropTo(src,r,max){const w=r.x1-r.x0,h=r.y1-r.y0,q=Math.min(1,max/Math.max(w,h)),d=document.createElement('canvas');d.width=Math.max(1,Math.round(w*q));d.height=Math.max(1,Math.round(h*q));d.getContext('2d').drawImage(src,r.x0,r.y0,w,h,0,0,d.width,d.height);return{d,q}}
+async function readAt(src,ax,ay){
+  const W=src.width,H=src.height,{k,data}=smallData(src,480);
+  let cell=null;try{const c=Aim.cell(data,ax*k,ay*k);if(c)cell={x0:c.x0/k,y0:c.y0/k,x1:c.x1/k,y1:c.y1/k}}catch(e){}
+  const r0=cell||{x0:0,y0:0,x1:W,y1:H};
+  const {d,q}=cropTo(src,r0,960),blob=await toBlob(d,.9);
+  const lines=await readCanvas(d,blob);
+  const G=splitLabels(lines),g=G[G.length>1?pickLabel(G,(ax-r0.x0)*q,(ay-r0.y0)*q):0];
+  const read=parseLabel(g.lines,MEM);read.lines=g.lines;read.nLines=lines.length;
+  let box=r0,aiBlob=blob;
+  if(G.length>1){   // the chosen group (+25 %) is what the AI sees and what the photo outlines
+    const [gx0,gy0,gx1,gy1]=g.box,pw=(gx1-gx0)*.25,ph=(gy1-gy0)*.25;
+    const b={x0:Math.max(0,gx0-pw),y0:Math.max(0,gy0-ph),x1:Math.min(d.width,gx1+pw),y1:Math.min(d.height,gy1+ph)};
+    box={x0:r0.x0+b.x0/q,y0:r0.y0+b.y0/q,x1:r0.x0+b.x1/q,y1:r0.y0+b.y1/q};aiBlob=await toBlob(cropTo(d,b,960).d,.9);
+  }
+  read.img=await blobURL(aiBlob);
+  const multi=!!cell||G.length>1;
+  return{read,aiBlob,box:multi?[box.x0/W,box.y0/H,box.x1/W,box.y1/H]:null};
+}
+
+/* ---------- label photos: full size, on this phone only (IndexedDB; thumbnails go in the cart / Drive) ---------- */
+const PH=(()=>{
+  let dbp=null;
+  const open=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('shelfscan-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+  const tx=async(mode,fn)=>{const db=await open();return new Promise((ok,no)=>{const t=db.transaction('p',mode),r=fn(t.objectStore('p'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+  return{put:(k,b)=>tx('readwrite',st=>st.put(b,k)).catch(()=>{}),get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),
+    prune:async keep=>{try{for(const k of (await tx('readonly',st=>st.getAllKeys()))||[])if(!keep.has(k))await tx('readwrite',st=>st.delete(k))}catch(e){}}};
+})();
+const prunePhotos=()=>PH.prune(new Set(S.items.map(i=>i.id)));
+
+/* ---------- zoomable photo: pinch / drag / double-tap / wheel; a tap reports the point (0..1) ---------- */
+function Zoom(host,onTap){
+  host.innerHTML='<div class="zin"><img alt="Label photo"><i class="hl" hidden></i><i class="mk" hidden></i></div><button type="button" class="zbtn" aria-label="Full screen">⤢</button>';
+  const zin=host.firstChild,img=zin.querySelector('img'),hl=zin.querySelector('.hl'),mk=zin.querySelector('.mk');
+  let zw=1,zh=1,s=1,tx=0,ty=0;const P=new Map();let pinch=null,down=null,lastTap=0,tapT=0;
+  const apply=()=>{zin.style.transform=`translate(${tx}px,${ty}px) scale(${s})`};
+  const clamp=()=>{const w=host.clientWidth,h=host.clientHeight;
+    tx=zw*s<=w?(w-zw*s)/2:Math.min(0,Math.max(w-zw*s,tx));ty=zh*s<=h?(h-zh*s)/2:Math.min(0,Math.max(h-zh*s,ty))};
+  const fit=()=>{const w=host.clientWidth,h=host.clientHeight,nw=img.naturalWidth||1,nh=img.naturalHeight||1,c=Math.min(w/nw,h/nh);
+    zw=nw*c;zh=nh*c;zin.style.width=zw+'px';zin.style.height=zh+'px';s=1;clamp();apply()};
+  const zoomAt=(ns,px,py)=>{ns=Math.max(1,Math.min(6,ns));const cx=(px-tx)/s,cy=(py-ty)/s;s=ns;tx=px-cx*s;ty=py-cy*s;clamp();apply()};
+  const local=e=>{const r=host.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  img.onload=fit;new ResizeObserver(()=>img.naturalWidth&&fit()).observe(host);
+  host.addEventListener('pointerdown',e=>{if(e.target.closest('.zbtn'))return;host.setPointerCapture(e.pointerId);P.set(e.pointerId,local(e));
+    if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],tx,ty};down=null}
+    else{down={p:local(e),t:performance.now(),tx,ty}}});
+  host.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,local(e));
+    if(pinch&&P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      const ns=Math.max(1,Math.min(6,pinch.s*d/pinch.d)),cx=(pinch.m[0]-pinch.tx)/pinch.s,cy=(pinch.m[1]-pinch.ty)/pinch.s;s=ns;tx=m[0]-cx*s;ty=m[1]-cy*s;clamp();apply()}
+    else if(down&&P.size===1){const p=local(e);if(s>1){tx=down.tx+p[0]-down.p[0];ty=down.ty+p[1]-down.p[1];clamp();apply()}}});
+  const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size<2)pinch=null;
+    if(down&&!P.size){const p=local(e),moved=Math.hypot(p[0]-down.p[0],p[1]-down.p[1]),dt=performance.now()-down.t;down=null;
+      if(moved<10&&dt<350){const now=performance.now();
+        if(now-lastTap<300){clearTimeout(tapT);lastTap=0;if(s>1.05){s=1;clamp();apply()}else zoomAt(2.5,p[0],p[1])}
+        else{lastTap=now;tapT=setTimeout(()=>{const nx=(p[0]-tx)/(zw*s),ny=(p[1]-ty)/(zh*s);if(onTap&&nx>=0&&nx<=1&&ny>=0&&ny<=1)onTap(nx,ny)},300)}}}};
+  host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);
+  host.addEventListener('wheel',e=>{e.preventDefault();const p=local(e);zoomAt(s*(e.deltaY<0?1.2:1/1.2),p[0],p[1])},{passive:false});
+  host.querySelector('.zbtn').onclick=()=>{host.classList.toggle('fs');requestAnimationFrame(fit)};
+  const pct=v=>(v*100)+'%';
+  return{
+    set(url,box){if(img.src!==url)img.src=url;this.box(box);this.mark(null)},
+    box(b){hl.hidden=!b;if(b){hl.style.left=pct(b[0]);hl.style.top=pct(b[1]);hl.style.width=pct(b[2]-b[0]);hl.style.height=pct(b[3]-b[1])}},
+    mark(p){mk.hidden=!p;if(p){mk.style.left=pct(p[0]);mk.style.top=pct(p[1])}},
+    reset(){host.classList.remove('fs');s=1;clamp();apply()},
+  };
+}
+
+/* ---------- background reading queue: labels are read one at a time, in the order they were photographed ---------- */
+// job: {id, cv, blob, blurry, itemId?, state:'queued'|'reading'|'done', read, cancelled, aiWait}
+const JOBS=[];let pumping=false;
+const toBlob=(cv,q)=>new Promise(r=>cv.toBlob(r,'image/jpeg',q));
+const blobURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function enqueue(j){JOBS.push(j);updQ();pump()}
+async function pump(){
+  if(pumping)return;pumping=true;
+  while(JOBS.length){
+    const j=JOBS[0];
+    if(!j.cancelled){try{await runJob(j)}catch(e){if(!j.cancelled)done(j,null)}}
+    JOBS.shift();updQ();
+  }
+  pumping=false;
+}
+async function runJob(j){
+  j.state='reading';updQ();
+  await loadOCR();await tick();
+  if(j.cancelled)return;
+  const t=performance.now();
+  if(!j.cv){const bm=await createImageBitmap(j.photo),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);j.cv=c}
+  const at=j.aim?[j.aim[0]*j.cv.width,j.aim[1]*j.cv.height]:[j.cv.width/2,j.cv.height/2];
+  const o=await readAt(j.cv,at[0],at[1]);
+  if(j.cancelled)return;
+  const r=o.read;r.ms=performance.now()-t;j.box=o.box;j.aiBlob=o.aiBlob;
+  j.cv=null;   // free the pixels (the photo blob stays for re-reading)
+  // AI: confident offline read → use it now and verify in the background ("always");
+  //     unsure read → ask the AI without holding up the queue
+  if(aiOn()&&(AIC.mode==='always'||!r.sure)){
+    j.aiWait=!r.sure;
+    askAI(j.aiBlob).then(a=>{if(j.cancelled)return;j.aiWait=false;
+      if(!r.sure){done(j,combineAI(r,a)||r)}
+      else if(a.price!=null&&Math.abs(a.price-r.price)>0.01)lateAI(j,a);
+      else done(j,j.read,true);
+    }).catch(()=>{if(j.cancelled)return;j.aiWait=false;done(j,r,true)});
+  }
+  done(j,r);
+}
+// a read finished (or improved): show it in the capture panel and/or put it into the cart row
+function done(j,r,quiet){
+  j.state='done';j.read=r;
+  if(capJob===j)showCapRead();
+  const it=j.itemId&&S.items.find(i=>i.id===j.itemId);
+  if(it)applyRead(it,j,quiet);
+}
+function applyRead(it,j,quiet){
+  const r=j.read;if(j.reaimed&&it.user){for(const f of ['name','price','mrp','offer'])delete it.user[f];j.reaimed=false}
+  const U=it.user||{};
+  if(!r||(r.price==null&&!U.price&&it.price==null)){
+    if(j.aiWait){it.status='ai';save();return}
+    it.status='failed';it.err=j.blurry||!r||!r.nLines?'blurry':'noprice';
+    if(r&&r.name&&!U.name)it.name=r.name;
+    save();if(!quiet)toast(`Couldn't read a label. Retake or type it.`);return;
+  }
+  if(!U.name&&r.name)it.name=r.name;
+  if(!U.price&&r.price!=null){
+    it.price=r.price;
+    if(!U.unit&&!U.qu&&(r.unit||'pc')!==(it.unit||'pc')){it.unit=r.unit||'pc';it.qu=it.unit}
+  }
+  if(!U.mrp&&r.mrp!=null)it.mrp=r.mrp;
+  if(!U.offer&&r.offer&&(it.unit||'pc')==='pc')it.offer=r.offer;
+  it.why=r.why;it.alts=(r.alts||[]).slice(0,4).map(a=>({price:a.price,why:a.why}));
+  it.check=!r.sure&&!U.price;
+  delete it.err;it.box=j.box||null;
+  if(j.aiWait)it.status='ai';else delete it.status;
+  READS.set(it.id,r);
+  save();
+  if(editing===it&&$('sheet').open)fillSheet(it);
+}
+// background AI check disagrees with a confident offline read: flag the cart row
+function lateAI(j,a){
+  const it=S.items.find(i=>i.id===j.itemId);
+  if(!it){j.lateAI=a;return}
+  if(it.price!=null&&Math.abs(a.price-it.price)<0.01)return;
+  it.ai={price:a.price,mrp:a.mrp,unit:a.unit,offer:a.offer,why:a.why,src:a.src};save();
+  toast(`${a.src} reads ${inr(a.price)} for ${it.name||'an item'}. Check the cart.`);
+}
+function cancelJobFor(id){for(const j of JOBS)if(j.itemId===id)j.cancelled=true;updQ()}
+function cancelAllJobs(){for(const j of JOBS)if(j.itemId)j.cancelled=true;updQ()}
+function updQ(){
+  const n=JOBS.filter(j=>!j.cancelled&&j.itemId).length;
+  $('qChip').hidden=!n;$('qTxt').textContent=`Reading ${n} label${n===1?'':'s'}`;
+}
+
+/* ---------- camera ---------- */
+let stream=null,scanning=false,retakeId=null,capJob=null,capQu='pc',capQuSet=false;
+const camKey='cartTotal.camOK';
+async function camState(){try{return(await navigator.permissions.query({name:'camera'})).state}catch(e){return'unknown'}}
+function blocked(){
+  modal('Camera is blocked',`<p>ShelfScan needs the camera to photograph price labels. Photos stay on this phone.</p><p class="note">To allow it: tap the lock or ⓘ icon next to the address → Permissions → Camera → Allow. In the installed app: long-press the app icon → App info → Permissions → Camera.</p>`,
+    [['Type it instead','sec',()=>openSheet()],['Try again','pri',()=>startScan()]]);
+}
+async function openScanner(opts){
+  retakeId=opts&&opts.retake||null;
+  const st=await camState();
+  if(st==='denied'){blocked();return}
+  if(st==='prompt'&&!localStorage.getItem(camKey)){
+    modal('Allow the camera',`<p>ShelfScan reads shelf price labels with your camera. Photos stay on this phone (they're sent to an AI service only if you turn that on in Settings).</p>`,
+      [['Not now','sec'],['Allow camera','pri',()=>startScan()]]);
+    return;
+  }
+  startScan();
+}
+async function startScan(){
+  $('scanner').classList.add('on');scanning=true;hideCap();
+  $('sstat').textContent='Starting camera…';$('shint').textContent=retakeId?'Retake: fit the label inside the box':'Put the dot on the label you want';
+  render();updQ();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(!scanning){stream.getTracks().forEach(t=>t.stop());stream=null;return}
+    try{localStorage.setItem(camKey,'1')}catch(e){}
+    const v=$('video');v.srcObject=stream;await v.play();
+    try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+    $('sstat').textContent='';
+    loadOCR().catch(()=>{});
+  }catch(e){
+    stopScan();
+    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))blocked();
+    else toast('Camera not available. You can add items by typing.');
+  }
+}
+function stopScan(){
+  scanning=false;$('scanner').classList.remove('on');
+  if(capJob&&!capJob.itemId){capJob.cancelled=true}hideCap();
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('video').srcObject=null;retakeId=null;
+}
+// crop the on-screen box out of the video (honouring object-fit:cover)
+function grab(max){
   const v=$('video'),vw=v.videoWidth,vh=v.videoHeight,ew=v.clientWidth,eh=v.clientHeight;
   const sc=Math.max(ew/vw,eh/vh),ox=(vw*sc-ew)/2,oy=(vh*sc-eh)/2;
   const fr=$('frame').getBoundingClientRect(),vr=v.getBoundingClientRect();
   let sx=(fr.left-vr.left+ox)/sc,sy=(fr.top-vr.top+oy)/sc,sw=fr.width/sc,sh=fr.height/sc;
   sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(vw-sx,sw);sh=Math.min(vh-sy,sh);
-  const k=Math.min(1,960/Math.max(sw,sh));
+  const k=Math.min(1,max/Math.max(sw,sh)),cv=document.createElement('canvas');
   cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);
   cv.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
   return cv;
 }
-const frameDone=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-async function startScan(){
-  keepScanning=true;
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
-    const v=$('video');v.srcObject=stream;await v.play();
-    try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
-    $('scanner').classList.add('on');scanning=true;tries=0;best=null;aiAsk=null;aiRes=null;aiTried=false;
-    $('sstat').textContent=ocr?'Looking for a price…':'Loading label reader…';
-    await loadOCR();loop();
-  }catch(e){stopScan();toast(e&&e.name==='NotAllowedError'?'Camera permission denied':'Camera or label reader not available')}
+// sharpness: variance of the Laplacian on a small grey copy. Low = blurred / out of focus / motion.
+const BLUR_MIN=250;
+function sharpness(src){
+  const w=240,h=Math.max(8,Math.round(src.height*w/src.width)),k=document.createElement('canvas');k.width=w;k.height=h;
+  const x=k.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  let s=0,s2=0,n=0;
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];s+=l;s2+=l*l;n++}
+  const m=s/n;return s2/n-m*m;
 }
-function stopScan(){
-  scanning=false;$('scanner').classList.remove('on');$('frame').classList.remove('busy');
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+function thumbOf(src){const k=document.createElement('canvas'),s=Math.min(1,160/Math.max(src.width,src.height));k.width=Math.round(src.width*s);k.height=Math.round(src.height*s);k.getContext('2d').drawImage(src,0,0,k.width,k.height);return k.toDataURL('image/jpeg',.6)}
+async function shoot(){
+  const v=$('video');if(!stream||v.readyState<2||!$('cap').hidden)return;
+  const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');beep();buzz(30);
+  const cv=grab(1600);
+  newJob(cv);
 }
-async function loop(){
-  if(!scanning||busy)return;
-  const v=$('video');
-  if(v.readyState<2||!ocr){setTimeout(loop,200);return}
-  busy=true;$('frame').classList.add('busy');
-  if(force)$('sstat').textContent='Reading…';
-  await frameDone();
-  const t=performance.now();
-  let r=null;
-  try{const c=grab();const lines=await readCanvas(c);r=parseLabel(lines,MEM);r.ms=performance.now()-t;r.lines=lines;
-    if(r.price!=null&&(r.sure||!best||!best.sure))r.img=c.toDataURL('image/jpeg',.7);
-    // offline reader unsure (or nothing found) after a couple of frames: ask the AI once for this label
-    if(!r.sure&&aiOn()&&!aiTried&&(tries>=1||force)){aiTried=true;startAI(c.toDataURL('image/jpeg',.85),r)}
-  }catch(e){}
-  busy=false;$('frame').classList.remove('busy');
-  if(!scanning)return;
-  tries++;
-  if(r&&r.price!=null&&(!best||(r.sure&&!best.sure)))best=r;
-  if(aiRes&&!aiRes.used&&!(r&&r.sure)){aiRes.used=true;useAI(aiRes,false);if(!scanning)return}
-  let hit=r&&r.price!=null&&r.sure;
-  const same=hit&&!force&&sig(r)===lastSig;
-  if(same){hit=false;best=null}
-  else if(!r||r.price==null||sig(r)!==lastSig)lastSig=lastSig&&r&&r.price!=null?lastSig:'';
-  if(!r||r.price==null)lastSig='';
-  if(force&&aiAsk&&!aiRes){                                  // shutter pressed while the AI is still reading: give it a moment
-    $('sstat').textContent=`Asking ${aiSrc()}…`;
-    await Promise.race([aiAsk,new Promise(ok=>setTimeout(ok,4000))]);
-    if(!scanning)return;
-    if(aiRes&&aiRes.price!=null){force=false;useAI(aiRes,true);return}
-  }
-  if(hit||(force&&best)){
-    const use=hit?r:best;lastSig=sig(use);
-    if(hit&&AIC.mode==='always'&&aiOn()&&use.img&&!use.aiPending){   // confident offline read: add now, verify in the background
-      use.aiPending=askAI(use.img).then(a=>{use.aiRes=a}).catch(()=>{});
-    }
-    force=false;beep();buzz(40);stopScan();keepScanning=true;openSheet(null,use);return;
-  }
-  if(force){force=false;$('sstat').textContent='No price found. Move closer, avoid glare, or tap “Type it”.';}
-  else if(same)$('sstat').textContent='Added. Point at the next label.';
-  else if(best&&/not found/.test(best.why))$('sstat').textContent=`Can't read the price (MRP ${inr(best.mrp)}). Move closer, tilt to avoid glare, or tap the button.`;
-  else $('sstat').textContent=best?`Found ${inr(best.price)}${best.name?' · '+best.name:''}. Hold steady or tap the button to use it.`:tries>3?'Move closer so the label fills the box. Avoid glare.':'Looking for a price…';
-  setTimeout(loop,120);
+async function newJob(cv){
+  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,thumb:thumbOf(cv),state:'queued'};
+  capJob=j;showCap();
+  j.photo=await toBlob(cv,.85);j.url=URL.createObjectURL(j.photo);
+  if(capJob===j)capZoom.set(j.url,null);
+  if(j.cancelled)return j;
+  enqueue(j);                       // start reading now: often done before the shopper taps Add
+  return j;
 }
-function startAI(url,offline){
-  aiRes=null;
-  aiAsk=askAI(url).then(a=>{aiRes=a;if(scanning&&!busy){a.used=true;useAI(a,false)}}).catch(e=>{aiRes=null;if(scanning&&e&&e.code&&e.code!=='offline')$('sstat').textContent=`${aiSrc()}: ${e.message} Using the offline reader.`});
-  aiAsk.url=url;
-  if(scanning)$('sstat').textContent=`Not sure. Asking ${aiSrc()}…`;
+function showCap(){
+  const j=capJob,old=retakeId&&S.items.find(i=>i.id===retakeId);
+  capZoom.set(j.url||j.thumb,null);capZoom.reset();capPick=null;$('capPick').hidden=true;
+  $('capWarn').hidden=!j.blurry;
+  $('confirmBtn').textContent=j.blurry?'Add anyway':retakeId?'Use this photo':'Add to cart';
+  capQuSet=false;capQu=old?(old.qu||old.unit||'pc'):'pc';
+  $('qVal').value=old?old.qty:1;$('capPrice').value='';$('capPrice').dataset.dirty='';
+  setCapUnit(capQu);showCapRead();
+  $('cap').hidden=false;$('sBtns').hidden=true;$('shint').hidden=true;
 }
-// combine the AI answer with the offline read
-function useAI(a,forced){
-  if(!a||a.price==null){if(forced&&best){stopScan();keepScanning=true;openSheet(null,best)}return}
-  const off=best;
-  const agree=off&&off.price!=null&&Math.abs(off.price-a.price)<0.01;
-  const alts=[];if(off&&off.price!=null&&!agree)alts.push({price:off.price,why:'offline reader'});(off&&off.alts||[]).forEach(x=>{if(x.price!==a.price&&!alts.some(y=>y.price===x.price))alts.push(x)});
-  if(a.mrp&&a.mrp!==a.price&&!alts.some(y=>y.price===a.mrp))alts.push({price:a.mrp,why:'MRP'});
-  const g={...(off||{}),name:a.name||(off&&off.name)||'',price:a.price,mrp:a.mrp??(off&&off.mrp)??null,offer:a.offer!=='0'?a.offer:((off&&off.offer)||'0'),
-    sure:a.sure||agree,why:`${a.src}: ${a.why}${agree?' · matches the offline reader':''}`,source:'ai',ms:a.ms,alts:alts.slice(0,4),aiRes:a,
-    offline:off?{name:off.name,price:off.price,mrp:off.mrp,sure:off.sure}:null,_ocrName:off?off._ocrName:'',lines:off?off.lines:null,img:(off&&off.img)||(aiAsk&&aiAsk.url),learnedName:false,offerTxt:''};
-  if(g.sure||forced){lastSig=sig(g);beep();buzz(40);stopScan();keepScanning=true;openSheet(null,g)}
-  else{best=g;$('sstat').textContent=`${a.src} reads ${inr(a.price)} but isn't sure. Tap the button to check it.`}
+function hideCap(){$('cap').hidden=true;$('sBtns').hidden=false;$('shint').hidden=false;capJob=null;capZoom&&capZoom.reset()}
+// tap on the photo = "this label": show a marker and offer to read the label there
+let capPick=null;
+const capZoom=Zoom($('capZoom'),(x,y)=>{if(!capJob||capJob.state!=='done')return;capPick=[x,y];capZoom.mark(capPick);$('capPick').hidden=false;buzz(8)});
+$('capPick').onclick=()=>{const j=capJob;if(!j||!capPick)return;$('capPick').hidden=true;capZoom.mark(null);reaim(j,capPick);capPick=null};
+// read another label in the same photo (from the capture panel or from a cart item)
+function reaim(j,pt){
+  j.aim=pt;j.state='queued';j.read=null;j.reaimed=true;j.cancelled=false;j.aiWait=false;
+  const it=j.itemId&&S.items.find(i=>i.id===j.itemId);if(it){it.status='reading';save()}
+  if(capJob===j)showCapRead();
+  enqueue(j);
 }
-$('shutter').onclick=()=>{force=true;if(!busy)loop()};
-$('scanBtn').onclick=startScan;
-$('closeScan').onclick=()=>{keepScanning=false;stopScan()};
-$('manualBtn').onclick=()=>{stopScan();keepScanning=true;if(best)openSheet(null,{...best,sure:false});else{openSheet();fromScan=true}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning){keepScanning=false;stopScan()}});
+function setCapUnit(qu){
+  capQu=qu;for(const b of $('qUnits').children)b.setAttribute('aria-pressed',String(b.dataset.u===qu));
+  const u=basisOf(qu);$('capPriceL').textContent=`Price ₹${u==='pc'?'':u==='kg'?'/kg':'/L'}`;
+}
+function showCapRead(){
+  const j=capJob;if(!j)return;const r=j.read;
+  capZoom.box(j.state==='done'?j.box:null);
+  $('capHint').hidden=!(j.state==='done'&&j.box);
+  if(j.state!=='done'){$('capName').textContent='Reading label…';$('capSt').innerHTML=SPIN+'<span>Reading. You can add it now, it finishes in the background.</span>';return}
+  if(!r||r.price==null){$('capName').textContent=r&&r.name||'No price found';$('capSt').innerHTML=`<span style="color:var(--bad)">${j.blurry||!r||!r.nLines?'Image not clear, please retake photo':'Failed to read text, please retake photo'}</span>`;return}
+  $('capName').textContent=r.name||'Item';
+  $('capSt').innerHTML=`<span>${inr(r.price)}${perTxt(r.unit||'pc')}${r.mrp>r.price?` · MRP ${inr(r.mrp)}`:''}${r.offerTxt?' · '+esc(r.offerTxt):''}${r.sure?'':' · <b style="color:var(--bad)">check price</b>'}${j.aiWait?` · ${esc(aiSrc())} checking…`:''}</span>`;
+  if(!capQuSet&&(r.unit||'pc')!==basisOf(capQu)){setCapUnit(r.unit||'pc')}
+  if(!$('capPrice').dataset.dirty)$('capPrice').placeholder=String(r.price);
+}
+function confirmCap(){
+  const j=capJob;if(!j)return;
+  const qty=Math.max(0,round3(parseFloat($('qVal').value)||0))||1,qu=capQu,typed=$('capPrice').value;
+  const user={};if(capQuSet){user.qu=1;user.unit=1}if(typed!==''){user.price=1}
+  let it=retakeId&&S.items.find(i=>i.id===retakeId);
+  if(it){cancelJobFor(it.id);READS.delete(it.id);Object.assign(it,{qty,qu,unit:basisOf(qu),thumb:j.thumb,status:'reading'});delete it.err;delete it.ai;
+    it.user=Object.assign({},it.user,user);if(!it.user.price)it.price=null;if(!it.user.name)it.name='';}
+  else{it={id:uid(),name:'',price:null,mrp:0,qty,qu,unit:basisOf(qu),offer:'0',thumb:j.thumb,status:'reading',user,added:Date.now()};S.items.unshift(it)}
+  if(typed!=='')it.price=Math.max(0,parseFloat(typed)||0);
+  j.itemId=it.id;updQ();
+  if(j.photo){PH.put(it.id,j.photo);JOB_OF.set(it.id,j)}
+  if(j.state==='done'){applyRead(it,j,true);if(j.lateAI)lateAI(j,j.lateAI)}else save();
+  const wasRetake=!!retakeId;retakeId=null;
+  hideCap();buzz(15);
+  toast(wasRetake?'Photo replaced · reading label':j.state==='done'&&it.price!=null?`Added ${it.name||'item'} · ${inr(line(it).cost)}`:'Added · reading in the background');
+  if(wasRetake)stopScan();
+}
+$('qUnits').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;capQuSet=true;const from=capQu,to=b.dataset.u;
+  let q=parseFloat($('qVal').value)||1;
+  if(basisOf(from)===basisOf(to)&&from!==to)q=to==='g'||to==='ml'?q*1000:q/1000;     // 1 kg ⇄ 1000 g
+  else if(basisOf(from)!==basisOf(to))q=to==='g'||to==='ml'?500:1;
+  $('qVal').value=round3(q);setCapUnit(to);buzz(8)});
+$('qMinus').onclick=()=>{const v=round3((parseFloat($('qVal').value)||0)-STEP[capQu]);$('qVal').value=v>0?v:STEP[capQu];buzz(8)};
+$('qPlus').onclick=()=>{$('qVal').value=round3((parseFloat($('qVal').value)||0)+STEP[capQu]);buzz(8)};
+$('capPrice').addEventListener('input',()=>{$('capPrice').dataset.dirty=$('capPrice').value?'1':''});
+$('confirmBtn').onclick=confirmCap;
+$('retakeBtn').onclick=()=>{if(capJob)capJob.cancelled=true;hideCap()};
+$('shutter').onclick=shoot;
+$('scanBtn').onclick=()=>openScanner();
+$('closeScan').onclick=stopScan;$('sDone').onclick=stopScan;
+$('manualBtn').onclick=()=>{stopScan();openSheet()};
+// leaving the app with the camera open: release it; come back to a fresh camera with the same panel
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  else if(!document.hidden&&scanning&&!stream){const keep=capJob,kr=retakeId;startScan().then(()=>{if(keep&&!keep.cancelled){capJob=keep;retakeId=kr;$('cap').hidden=false;$('sBtns').hidden=true;$('shint').hidden=true}})}
+});
+addEventListener('keydown',e=>{if(!scanning)return;if(e.key===' '&&$('cap').hidden){e.preventDefault();shoot()}else if(e.key==='Enter'&&!$('cap').hidden&&document.activeElement.tagName!=='INPUT'){e.preventDefault();confirmCap()}});
 
-/* ---------- offline ---------- */
+/* ---------- start of a visit: continue the trip or start a new one ---------- */
+function startPrompt(then){
+  if(!S.items.length){if(!S.session)S.session={at:Date.now()};then&&then();return}
+  const {total}=totals(),at=S.session&&S.session.at||Math.max(...S.items.map(i=>i.added||0));
+  const when=at?new Date(at).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+  modal('Continue shopping?',`<p>Your cart has <b>${S.items.length} item${S.items.length===1?'':'s'} · ${inr(total)}</b>${when?` from ${esc(when)}`:''}.</p><p class="note">Start new saves that trip to your history and empties the cart.</p>`,
+    [['Start new','sec',()=>{archiveTrip();then&&then()}],['Continue','pri',()=>then&&then()]],()=>then&&then());
+}
+
 /* ---------- installable app (PWA) ---------- */
 const canSW='serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
 let barAction=null,barKey='';
@@ -727,9 +1106,10 @@ if(canSW){
   });
   let reloading=false;const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!hadController)return;reloading=true;location.reload()});
+  const busyNow=()=>scanning||$('sheet').open||JOBS.some(j=>!j.cancelled);
   const offerUpdate=w=>{if(!w)return;
     const go=()=>bar('A new version of ShelfScan is ready.','Reload',()=>w.postMessage({type:'skip-waiting'}),'');
-    if(scanning||$('sheet').open){const t=setInterval(()=>{if(!scanning&&!$('sheet').open){clearInterval(t);go()}},3000)}else go();
+    if(busyNow()){const t=setInterval(()=>{if(!busyNow()){clearInterval(t);go()}},3000)}else go();
   };
   navigator.serviceWorker.register('sw.js').then(async reg=>{
     if(reg.waiting&&navigator.serviceWorker.controller)offerUpdate(reg.waiting);
@@ -743,15 +1123,20 @@ if(canSW){
   }).catch(()=>{});
 }
 
-// home-screen shortcuts: ?action=scan | add | history
-{const a=new URLSearchParams(location.search).get('action');
- if(a){history.replaceState(null,'',location.pathname);
-  if(a==='scan')setTimeout(()=>startScan(),400);
-  else if(a==='add')setTimeout(()=>openSheet(),200);
-  else if(a==='history')setTimeout(()=>$('histBtn').click(),200);}}
-setTimeout(()=>loadOCR().catch(()=>{}),300);
+// test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
+window.__shelfscan={S,JOBS,mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:c=>newJob(c),sharpness};
 
 render();
+// home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)
+const act=new URLSearchParams(location.search).get('action');
+if(act)history.replaceState(null,'',location.pathname);
+startPrompt(()=>{
+  if(act==='scan')openScanner();
+  else if(act==='add')openSheet();
+  else if(act==='history')$('histBtn').click();
+});
+setTimeout(()=>loadOCR().catch(()=>{}),300);
+setTimeout(prunePhotos,5000);
 }
 </script>
 </body>

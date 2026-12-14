@@ -30,6 +30,7 @@ const SYN = [
   ['wrapped 2-line name at bottom', lab([['₹ 1,299', 160, 40, 260], ['Only', 34, 310, 80], ['MRP ₹ 1,999', 38], ['Prestige Omega Deluxe', 44], ['Fry Pan 24 cm', 44]]), [1299, 1999, '0', 'fry pan']],
   ['hindi junk + flat off', lab([['₹ 40 Off', 150], ['RRअजसट(20', 40, 20, 400, 0.45], ['Dettol Liquid 500 ml', 42], ['MRP 210 DMart Price 170', 40]]), [170, 210, '0', 'dettol']],
   ['side-by-side mrp/price', lab([['Red Label Tea 500 g', 44], ['MRP 315   Our Price 289', 40]]), [289, 315, '0', 'red label']],
+  ['zeros read as letters in size', lab([['ParachuteCoconutOil2o0ml', 44], ['MRP ₹ 145', 40], ['₹ 134', 150, 40, 200], ['Only', 40, 250, 80]]), [134, 145, '0', 'oil 200 ml']],
   ['only price no mrp words around', lab([['Rs. 35', 140], ['Only', 30], ['Parle-G Biscuit 250 g', 40], ['M.R.P. 40', 34]]), [35, 40, '0', 'parle']],
 ];
 
@@ -49,6 +50,27 @@ console.log('--- real labels, OCR in browser ---');
 for (const [k, e] of Object.entries(REAL)) check(k, parse(br[k]), e, HARD.has(k));
 console.log('--- synthetic formats ---');
 for (const [k, lines, e] of SYN) check(k, parse(lines), e);
+
+console.log('--- loose items priced per kg / litre ---');
+// [label, lines, price per unit, unit, mrp, nameMustContain]
+const LOOSE = [
+  ['wheat ₹15/kg', lab([['Sharbati Wheat', 44], ['₹ 15 /kg', 150]]), 15, 'kg', null, 'wheat'],
+  ['per kg words', lab([['Toor Dal Loose', 44], ['Rs. 142 per kg', 120]]), 142, 'kg', null, 'toor'],
+  ['per 100 g', lab([['Cashew W320', 44], ['₹ 95 per 100 g', 120]]), 950, 'kg', null, 'cashew'],
+  ['oil per litre + MRP/kg', lab([['Groundnut Oil Loose', 44], ['MRP ₹ 210 /ltr', 36], ['₹ 185 /ltr', 130]]), 185, 'l', 210, 'groundnut'],
+  ['hindi प्रति किलो', lab([['Sugar', 44], ['₹ 46 प्रति किलो', 130]]), 46, 'kg', null, 'sugar'],
+];
+for (const [k, lines, p, u, mrp, nm] of LOOSE) {
+  const r = parse(lines); total++;
+  const ok = r.price === p && r.unit === u && r.mrp === mrp && r.name.toLowerCase().includes(nm);
+  if (ok) pass++;
+  console.log(`${ok ? 'OK ' : 'XX '}${k.padEnd(34)} ₹${r.price}/${r.unit} mrp ${r.mrp} ${r.sure ? 'sure' : 'CHECK'} | ${r.name} | ${r.why}`);
+}
+{ // a packed product's "₹100 per kg" small print must not replace its pack price
+  const r = parse(lab([['Daawat Basmati Rice 5 kg', 44], ['₹ 60 OFF', 150], ['MRP ₹ 560', 38], ['₹ 100 per kg', 26]])); total++;
+  const ok = r.price === 500 && r.unit === 'pc'; if (ok) pass++;
+  console.log(`${ok ? 'OK ' : 'XX '}${'pack price beats per-kg footnote'.padEnd(34)} ₹${r.price} ${r.unit}`);
+}
 
 console.log('--- learning ---');
 const mem = {};

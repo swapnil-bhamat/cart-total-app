@@ -8,7 +8,9 @@ README.md is the user-facing doc; this file covers what you need when changing t
 
 | File | Role |
 | --- | --- |
-| `index.html` | The whole UI + app logic in one inline `<script>` (~50 KB): camera/auto-capture, item sheet, cart, budget, history, settings, tuning-sample capture, SW registration/update bar. Loads `parser.js`, `hybrid.js`, `ai.js`, `config.js`, `sync.js` as classic scripts. |
+| `index.html` | The whole UI + app logic in one inline `<script>`: camera + shutter → capture preview (qty/unit/price) → background reading queue (`JOBS`, `pump`, `runJob`, `applyRead`), cart rows (keyed re-render), item sheet, budget, start-of-visit continue/new prompt, history, settings, tuning samples, SW registration/update bar. Exposes `window.__shelfscan` test hooks. Loads `parser.js`, `hybrid.js`, `ai.js`, `config.js`, `sync.js` as classic scripts. |
+| `aim.js` | `Aim.cell(imageData, ax, ay)`: finds the printed cell (label frame / dividers) around the aim point *before* OCR, because PaddleOCR merges text across neighbouring labels. Then `parser.split`/`pick` choose the label inside the cell. Browser + Node. |
+| `ocr-worker.js` | Runs `ocr/ocr.bundle.js` in a Web Worker so the UI never blocks during OCR; shims `Image` (→ createImageBitmap) and `document.createElement('canvas')` (→ OffscreenCanvas). `index.html` falls back to page-thread OCR if it fails. Tesseract (Hindi/Marathi) already runs in its own worker. |
 | `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
 | `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, Tesseract (hin+mar) re-reads suspect/Devanagari lines in two phases. Runs in browser and Node. |
 | `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
@@ -20,12 +22,14 @@ README.md is the user-facing doc; this file covers what you need when changing t
 
 ## Commands
 
-- Unit tests (must stay green, currently 44/44): `node tools/test-suite.cjs`
+- Unit tests (must stay green, currently 51/51): `node tools/test-suite.cjs`
 - Parser accuracy on a fixture set: `node tools/evalset.cjs tools/fixtures/syn_hold` (add `all` or a format name as 2nd arg for verbose misses).
   Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`.
   Watch the `!! SURE-WRONG` lines: a confident wrong price is the worst failure.
 - Local serve: `python3 -m http.server` (localhost counts as secure for camera/SW). E2E scripts expect port **8765**.
-- Browser E2E (Playwright, mocked services): `python3 tools/e2e/<script>.py`. Scan tests read fake camera video from `/tmp/<name>.y4m`.
+- Browser E2E (Playwright, mocked services): `python3 tools/e2e/scan-flow.py` is the self-contained regression test for the scan flow (asserts, exit code, needs pillow/numpy/ffmpeg). The others (`scan-english.py`, `scan-hindi-marathi.py`, `ai-vendors.py`, `pwa-install-offline-update.py`) read fake camera video from `/tmp/<name>.y4m` and print results to eyeball; `drive-sync.py` needs no video. Shared scan step: `tools/e2e/scan_helper.py`.
+- Multi-label accuracy: `node tools/multi-eval.cjs DIR [verbose]` (DIR/ocr.json `{key:{aim|wide:{W,H,target,lines}}}` + truth.json);
+  `SPLIT=1 node tools/evalset.cjs …` runs single-label sets through split+pick to check they don't regress.
 - Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
 - Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas installed ad hoc).
 
@@ -37,6 +41,16 @@ README.md is the user-facing doc; this file covers what you need when changing t
 - Deploy: `npx netlify-cli deploy --build --prod`. If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
 
 ## Conventions and gotchas
+- Item shape: `{id, name, price, mrp, qty, qu, unit, offer, thumb?, box?, status?, err?, check?, why?, alts?, ai?, user?, added, u}`.
+  `box` = the read label's outline, 0..1 of the photo. Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id),
+  never synced; `prunePhotos` drops ones whose item is gone. Tap-to-re-read (`reaim`) re-queues the job with a new aim point.
+  `unit` is the price basis (`pc` | `kg` | `l`); `qu` is the quantity unit (`pc` | `kg` | `g` | `l` | `ml`), so 500 g of a
+  ₹42/kg item is `{price:42, unit:'kg', qty:500, qu:'g'}`. `status`: `reading` | `ai` | `failed` (absent = done).
+  `user` marks fields the shopper typed while the label was being read; `applyRead` never overwrites those.
+- Responsiveness rules: never do OCR or other heavy work on the page thread (use the worker / queue); the shutter must
+  show the preview immediately (it currently takes ~70–100 ms); AI calls never hold up the reading queue.
+- Blur threshold `BLUR_MIN` (index.html) was calibrated on synthetic labels: reads hold up to a score of ~700 and fail
+  below ~190. Recalibrate with real phone photos if it flags too often or too rarely.
 
 - **Releasing:** bump `VERSION` in `sw.js` on any change to shell files. If you add a shell file, add it to `SHELL_FILES`.
   If you change anything in `ocr/`, bump the `OCR` cache name **and** update byte sizes in `OCR_FILES` (used for download progress).

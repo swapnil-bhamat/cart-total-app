@@ -2,8 +2,11 @@
 
 Reads labels in **English, Hindi and Marathi**.
 
-Point the camera at a shelf price label. The app reads the item name, final price, MRP and any
-"Buy X Get Y" offer on the phone itself (no internet), and keeps a running total against your budget.
+Tap **Scan** and photograph a shelf price label. Set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add:
+the camera is ready for the next label at once, while labels are read in the background in the order you took them.
+The app reads the item name, final price, MRP and any "Buy X Get Y" offer on the phone itself (no internet), and keeps a
+running total against your budget (₹5,000 until you set one). Loose items priced per kg or litre ("Wheat ₹42/kg")
+are charged by the weight you enter (500 g × ₹42/kg = ₹21).
 
 ## Install as an app (PWA)
 - **Android (Chrome, Edge, Samsung Internet):** open the site → tap **Install** in the app's banner (or browser menu →
@@ -58,8 +61,20 @@ One-time setup (free) for your copy of the app:
 
 Shopping history: "Done shopping" saves the trip; the clock icon shows monthly totals and each trip's items.
 
+### Several labels in one photo
+Shelf tags are often printed side by side, so the camera sees two or three at once. Put the **dot in the middle of the
+viewfinder on the label you want**; that one is read and outlined on the preview. Picked the wrong one? Tap the label you
+want on the preview, then **Read this label** (works later from the cart too).
+
+### Photo of each item
+Tap an item's thumbnail in the cart to open it with the full photo you took: pinch or double-tap to zoom, drag to pan,
+⤢ for full screen. Check the label against what was read and fix the name, price or MRP right there. Full photos stay
+on the phone that took them (IndexedDB, removed with the trip they belong to); other synced phones see the thumbnail.
+
 ## How it works
 - `ocr/`: PaddleOCR PP-OCRv4 (text detection + recognition, ONNX) run by onnxruntime-web (WASM).
+- `ocr-worker.js`: runs that reader in a Web Worker (with small shims for the page-only APIs the bundle uses), so the
+  camera, buttons and cart never freeze while a label is read. Browsers that can't do this fall back to reading on the page.
 - `parser.js`: the label "understanding" engine, offline and layout-independent:
   1. Every number on the label gets role scores (MRP / final price / discount ₹ / discount % / per-kg / size)
      from nearby words ("MRP", "Our/Deal/Special/DMart Price", "Only", "Off", "Save", "per kg", "ml"…) and text size.
@@ -68,7 +83,7 @@ Shopping history: "Done shopping" saves the trip; the clock icon shows monthly t
   3. Name = most product-like text anywhere (sizes like "200 ml", proper words); wrapped lines are joined.
   4. Learns from your corrections: garbled OCR name → your name; new price words ("Smart Buy ₹89").
   5. Offers: Buy X Get Y, BxGy, 1+1, N for ₹X.
-- `tools/test-suite.cjs`: 44 tests (real OCR from shelf photos + synthetic layouts). Run: `node tools/test-suite.cjs`
+- `tools/test-suite.cjs`: 51 tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
 - `tools/gen-labels.py`: renders photo-like shelf labels in 14 Indian retail formats (DMart Off/Only cards, Buy X Get Y,
   shelf strips with You Save / % OFF, Our/Special/Deal Price, multi-buy, combo, kirana rate cards, selling-price stickers)
   with glare, tilt, blur and JPEG noise, plus ground truth. `tools/fixtures/syn_train` (tuning) and `syn_hold` (never tuned on)
@@ -76,10 +91,20 @@ Shopping history: "Done shopping" saves the trip; the clock icon shows monthly t
 - Field data: the app keeps labels it was unsure about or that you corrected (photo + OCR + your values).
   Tap "N labels saved to improve scanning" → Export. Then `node tools/import-tuning.cjs export.json field/`
   and `node tools/evalset.cjs field/` to measure and tune on your own stores' labels.
-- Auto-capture: frames are read continuously and accepted only when the read is complete (price + MRP, price ≤ MRP).
-  Otherwise the shutter button uses the best guess, with the price field flagged for checking.
+- Scan flow: the shutter freezes the label inside the guide box and reading starts immediately; the preview panel takes
+  the quantity, unit and (optionally) a price you type. Added items show "Reading label…" until done; anything you
+  change meanwhile (name, price, quantity) is kept when the read finishes. A blurred photo (Laplacian-variance check)
+  shows "Image not clear, please retake photo"; a label with no readable price becomes a red row with Retake / Type it.
+- `aim.js`: several labels in one photo. OCR merges text across neighbouring labels ("MRP 890/-MRP 950/-MRP 1020/-"),
+  so the aimed label is cut out *before* OCR: on a 480-px grey copy it finds long, unbroken near-vertical/horizontal lines
+  (frames, dividers) running beside the aim point and keeps the cell between the nearest ones. Then `parser.split`
+  groups the lines inside that cell into labels and `parser.pick` takes the one at the aim point. ~10 ms per photo.
+  Measured on 63 printed labels: 94% right when aimed, 90% in a wide shot of several labels, and every price it marked
+  as sure was right (`node tools/multi-eval.cjs DIR`; `SPLIT=1 node tools/evalset.cjs …` checks single labels still read the same).
+- Opening the app with items in the cart asks: continue this trip, or start new (saves the old trip to history).
 - `sw.js`: cache-first service worker, so everything (incl. models) is served offline after first load.
-- Cart + budget live in localStorage on the phone.
+- Cart + budget live in localStorage on the phone (with a small photo thumbnail per scanned item); full-size photos
+  (1600 px JPEG) live in IndexedDB (`shelfscan-photos`).
 
 ## Hindi / Marathi (hybrid OCR)
 - PaddleOCR finds every text line and reads English + numbers. Lines it can't read (Devanagari) are straightened,
@@ -92,7 +117,9 @@ Shopping history: "Done shopping" saves the trip; the clock icon shows monthly t
 - Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas)
 
 ## Browser tests (mocked services, no keys needed)
-`tools/e2e/*.py` (Playwright, serve this folder on :8765): offline English and Hindi/Marathi scans, every AI vendor's
+`tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
+flow with pass/fail and an exit code (the two-labels / tap-to-pick / photo zoom part runs only when the private sheet
+photo in `ocr/test-images/` is present). The other `tools/e2e/*.py` (Playwright, serve this folder on :8765) play real label videos from `/tmp/<name>.y4m`: offline English and Hindi/Marathi scans, every AI vendor's
 request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint), and two-phone
 Drive sync against a fake Drive.
 

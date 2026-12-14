@@ -1,5 +1,6 @@
-// node evalset.cjs DIR [verbose]
-const { parse } = require(require('path').join(__dirname,'../parser.js'));
+// node evalset.cjs DIR [verbose]     SPLIT=1: read the way the app does (split labels → pick the one at the centre)
+const { parse, split, pick } = require(require('path').join(__dirname,'../parser.js'));
+const viaSplit = ls => { if (!process.env.SPLIT) return ls; const G = split(ls); if (G.length < 2) return ls; const all = G.flatMap(g => [g.box]); const cx = (Math.min(...all.map(b => b[0])) + Math.max(...all.map(b => b[2]))) / 2, cy = (Math.min(...all.map(b => b[1])) + Math.max(...all.map(b => b[3]))) / 2; return G[pick(G, cx, cy)].lines; };
 const dir = process.argv[2], V = process.argv[3];
 const ocr = require(require('path').resolve(dir, process.env.OCRF || 'ocr.json')), truth = require(require('path').resolve(dir,'truth.json'));
 const key = s => String(s || '').toLowerCase().replace(/[^a-z\u0900-\u097F]/g, '');
@@ -9,7 +10,7 @@ const eq = (a, b) => (a == null && b == null) || (a != null && b != null && Math
 const byF = {}, tot = { n: 0, price: 0, mrp: 0, offer: 0, name: 0, sure: 0, sureOK: 0, chipOK: 0 };
 const bad = [];
 for (const [f, T] of Object.entries(truth)) {
-  const r = parse(ocr[f]);
+  const r = parse(viaSplit(ocr[f]));
   const s = byF[T.fmt] = byF[T.fmt] || { n: 0, price: 0, mrp: 0, offer: 0, name: 0, sure: 0, sureOK: 0, chipOK: 0 };
   const pOK = T.price == null ? !r.sure : eq(r.price, T.price);
   const chip = pOK || (T.price != null && r.alts.some(a => eq(a.price, T.price)));

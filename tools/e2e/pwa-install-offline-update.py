@@ -1,7 +1,9 @@
-import asyncio, json, re, time, shutil
+import asyncio, json, re, time, shutil, sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from scan_helper import scan_one
 from playwright.async_api import async_playwright
 URL = 'http://localhost:8765/'
-SW = '/home/claude/cart-app/sw.js'
+SW = os.path.join(os.path.dirname(__file__), '..', '..', 'sw.js')
 
 async def main():
     async with async_playwright() as p:
@@ -34,15 +36,13 @@ async def main():
         await pg.reload(); await pg.wait_for_function("ocrStatus.textContent.includes('ready')", timeout=120000)
         print('2 offline reload ok | offline chip shown:', await pg.evaluate("!offChip.hidden"), '|', await pg.inner_text('.note'))
         await pg.wait_for_timeout(3000)
-        await pg.evaluate("scanBtn.click()"); await pg.wait_for_selector('#sheet[open]', timeout=60000)
-        print('  offline scan:', await pg.evaluate("({n:fName.value,p:fPrice.value,m:fMrp.value,why:whyLine.textContent})"))
+        print('  offline scan:', await scan_one(pg), '| reader:', await pg.evaluate('__shelfscan.mode()'))
         print('  Tesseract (Hindi/Marathi) loaded offline:', await pg.evaluate("typeof Tesseract!=='undefined'"))
-        await pg.evaluate("saveBtn.click()"); await pg.wait_for_timeout(300); await pg.evaluate("closeScan.click()")
         await ctx.set_offline(False)
 
         # 3) app update: new release keeps the 48 MB reader, asks before reloading
         print('  navigator.onLine while offline:', await pg.evaluate('navigator.onLine'))
-        src = open(SW).read(); open(SW, 'w').write(src.replace("const VERSION = '7';", "const VERSION = '8';"))
+        src = open(SW).read(); open(SW, 'w').write(re.sub(r"const VERSION = '(\d+)';", lambda m: f"const VERSION = '{int(m.group(1)) + 1}';", src))
         mark = len(open('/tmp/http.log').read().splitlines())
         ocr_fetches = []
         pg.on('request', lambda r: ocr_fetches.append(r.url) if '/ocr/' in r.url and r.frame is None else None)
