@@ -14,7 +14,7 @@ README.md is the user-facing doc; this file covers what you need when changing t
 | `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
 | `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, Tesseract (hin+mar) re-reads suspect/Devanagari lines in two phases. Runs in browser and Node. |
 | `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
-| `sync.js` | Optional Google Drive sync in `drive.appdata` (`DriveSync.init/connect/syncNow/merge`). `merge` is pure: newest edit per item wins, deletions are tombstoned. |
+| `sync.js` | Optional Google Drive sync in `drive.appdata` (`DriveSync.init/connect/syncNow/merge`). `merge` is pure: newest edit per item wins, deletions are tombstoned. `DriveSync.share`: the family/team shared cart, one JSON file in the creator's Drive (`drive.file`), shared by Drive permission, polled every 5 s while visible; joiners may need Google's Picker once. |
 | `config.js` | `window.CART_CONFIG.googleClientId` (deploy-time setting, empty by default). |
 | `sw.js` | Service worker. Two caches: `SHELL` (`cart-shell-v${VERSION}`) for app files, `OCR` (`cart-ocr-v1`) for the ~48 MB models. Updates wait for the user to tap Reload. |
 | `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `tess/` (Tesseract.js + hin/mar traineddata). Don't hand-edit. |
@@ -27,26 +27,29 @@ README.md is the user-facing doc; this file covers what you need when changing t
   Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`.
   Watch the `!! SURE-WRONG` lines: a confident wrong price is the worst failure.
 - Local serve: `python3 -m http.server` (localhost counts as secure for camera/SW). E2E scripts expect port **8765**.
-- Browser E2E (Playwright, mocked services): `python3 tools/e2e/scan-flow.py` is the self-contained regression test for the scan flow (asserts, exit code, needs pillow/numpy/ffmpeg). The others (`scan-english.py`, `scan-hindi-marathi.py`, `ai-vendors.py`, `pwa-install-offline-update.py`) read fake camera video from `/tmp/<name>.y4m` and print results to eyeball; `drive-sync.py` needs no video. Shared scan step: `tools/e2e/scan_helper.py`.
+- Browser E2E (Playwright, mocked services): `python3 tools/e2e/scan-flow.py` is the self-contained regression test for the scan flow (asserts, exit code, needs pillow/numpy/ffmpeg).
+  `python3 tools/e2e/shared-cart.py`: shared cart against a fake Drive (3 phones, invite/picker/join, simultaneous adds, duplicates, finish), asserts + exit code. The others (`scan-english.py`, `scan-hindi-marathi.py`, `ai-vendors.py`, `pwa-install-offline-update.py`) read fake camera video from `/tmp/<name>.y4m` and print results to eyeball; `drive-sync.py` needs no video. Shared scan step: `tools/e2e/scan_helper.py`.
 - Multi-label accuracy: `node tools/multi-eval.cjs DIR [verbose]` (DIR/ocr.json `{key:{aim|wide:{W,H,target,lines}}}` + truth.json);
   `SPLIT=1 node tools/evalset.cjs …` runs single-label sets through split+pick to check they don't regress.
 - Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
 - Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas installed ad hoc).
 
-## Deploy (Netlify)
+## Deploy
 
-- Live: https://shelfscan-india.netlify.app (site `shelfscan-india`, linked via `.netlify/state.json`, which is gitignored).
-- `netlify.toml` runs `sh tools/dist.sh`, which copies only the served files into `dist/` (no tools/fixtures/docs),
-  and sets headers: `sw.js` and the manifest are `no-cache`; `ocr/*` is cached for a day.
-- **Production comes only from `main`** (owner's rule: testing must never touch the live site). Before a `--prod` deploy:
-  `git checkout main && git pull`, clean working tree (`git status` empty), then `npx netlify-cli deploy --build --prod`.
-  Never `--prod` from a feature branch or with uncommitted changes.
-- Testing a branch: `npx netlify-cli deploy --build` (no `--prod`) gives a separate draft URL; the live site is untouched.
+- Host: **Cloudflare Pages** (moving from Netlify, whose free plan forces a badge over the app's buttons). Project linked to
+  the GitHub repo: build command `sh tools/dist.sh`, output `dist`; headers come from `_headers` (copied into `dist/`).
+  `tools/dist.sh` copies only the served files (no tools/fixtures/docs, never `ocr/test-images/`).
+- **Production comes only from `main`** (owner's rule: testing must never touch the live site). Cloudflare builds `main`
+  into production by itself; other branches get preview URLs (`<branch>.<project>.pages.dev`). Never deploy production by hand
+  from a feature branch or with uncommitted changes.
+- Old host (until the move is done): https://shelfscan-india.netlify.app, `netlify.toml`, `.netlify/state.json` (gitignored).
+  Same rule: `--prod` only from a clean, pulled `main`; `npx netlify-cli deploy --build` (no `--prod`) for a draft URL.
 - If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
 
 ## Conventions and gotchas
 - Item shape: `{id, name, price, mrp, qty, qu, unit, offer, thumb?, box?, status?, err?, check?, why?, alts?, ai?, user?, added, u}`.
-  `box` = the read label's outline, 0..1 of the photo. Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id),
+  `box` = the read label's outline, 0..1 of the photo. Shared cart adds `by` (first name of who added it), `dev` (device id of
+  the phone reading it: only that phone marks it interrupted after a reload) and `dupOk` ("Keep both" on a flagged duplicate). Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id),
   never synced; `prunePhotos` drops ones whose item is gone. Tap-to-re-read (`reaim`) re-queues the job with a new aim point.
   `unit` is the price basis (`pc` | `kg` | `l`); `qu` is the quantity unit (`pc` | `kg` | `g` | `l` | `ml`), so 500 g of a
   ₹42/kg item is `{price:42, unit:'kg', qty:500, qu:'g'}`. `status`: `reading` | `ai` | `failed` (absent = done).
@@ -63,7 +66,7 @@ README.md is the user-facing doc; this file covers what you need when changing t
   Fixture files hold real PaddleOCR output (`ocr.json` / `ocr_hybrid.json`) plus `truth.json`; OCR line shape is `{text, box:[[x,y]×4], mean}`.
 - `parser.js` matches English plus Hindi/Marathi price words and Devanagari digits (०-९); keep both when adding keywords.
 - localStorage keys (all prefixed `cartTotal.`): `v1` (cart/budget/history), `memory.v1` (learned names/price words),
-  `tuning.v1` (saved samples), `ai.v1` (AI settings + key: never synced), `gcid`, `drive.v1`, `offline`, `dismiss.*`.
+  `tuning.v1` (saved samples), `ai.v1` (AI settings + key: never synced), `gcid`, `drive.v1`, `share.v1` (shared cart id/name/version/members), `dev`, `offline`, `dismiss.*`.
   Changing a stored shape needs a migration or a new versioned key.
 - AI keys stay on-device and go only to the chosen vendor. Anthropic browser calls need the
   `anthropic-dangerous-direct-browser-access` header.

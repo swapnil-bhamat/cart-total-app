@@ -1,0 +1,11 @@
+# Cloudflare Pages headers (same rules as netlify.toml)
+# The service worker and manifest must always be re-checked so app updates are seen.
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+# OCR models only change together with a new OCR cache name in sw.js; let browsers keep them a day.
+/ocr/*
+  Cache-Control: public, max-age=86400
