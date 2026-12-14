@@ -38,7 +38,11 @@ README.md is the user-facing doc; this file covers what you need when changing t
 - Live: https://shelfscan-india.netlify.app (site `shelfscan-india`, linked via `.netlify/state.json`, which is gitignored).
 - `netlify.toml` runs `sh tools/dist.sh`, which copies only the served files into `dist/` (no tools/fixtures/docs),
   and sets headers: `sw.js` and the manifest are `no-cache`; `ocr/*` is cached for a day.
-- Deploy: `npx netlify-cli deploy --build --prod`. If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
+- **Production comes only from `main`** (owner's rule: testing must never touch the live site). Before a `--prod` deploy:
+  `git checkout main && git pull`, clean working tree (`git status` empty), then `npx netlify-cli deploy --build --prod`.
+  Never `--prod` from a feature branch or with uncommitted changes.
+- Testing a branch: `npx netlify-cli deploy --build` (no `--prod`) gives a separate draft URL; the live site is untouched.
+- If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
 
 ## Conventions and gotchas
 - Item shape: `{id, name, price, mrp, qty, qu, unit, offer, thumb?, box?, status?, err?, check?, why?, alts?, ai?, user?, added, u}`.
