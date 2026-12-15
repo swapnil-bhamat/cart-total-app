@@ -115,7 +115,11 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
   3. Name = most product-like text anywhere (sizes like "200 ml", proper words); wrapped lines are joined.
   4. Learns from your corrections: garbled OCR name → your name; new price words ("Smart Buy ₹89").
   5. Offers: Buy X Get Y, BxGy, 1+1, N for ₹X.
-- `tools/test-suite.cjs`: 51 tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
+- Fewer typed prices: the shutter keeps a second frame a moment later and reads it when the first is blurry, or when the
+  first read is unsure and the second is sure. A read price more than 1.5× away from what the same product (same pack
+  size) cost on an earlier trip is flagged, and an unsure row shows its price choices (read, MRP, last time) for one tap.
+  Torch and zoom buttons appear in the camera when the phone offers them (Android Chrome).
+- `tools/test-suite.cjs`: unit tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
 - `tools/gen-labels.py`: renders photo-like shelf labels in 14 Indian retail formats (DMart Off/Only cards, Buy X Get Y,
   shelf strips with You Save / % OFF, Our/Special/Deal Price, multi-buy, combo, kirana rate cards, selling-price stickers)
   with glare, tilt, blur and JPEG noise, plus ground truth. `tools/fixtures/syn_train` (tuning) and `syn_hold` (never tuned on)
@@ -152,7 +156,7 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
 - Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `REC=dir node tools/hybrid-run.mjs out`, where dir holds the model as `inference.onnx` + `dict.txt` (needs ocr-node, onnxruntime-node, sharp, @napi-rs/canvas; without REC it uses Tesseract via tesseract.js, for comparison)
 
 ## Browser tests (mocked services, no keys needed)
-`tools/e2e/list-flow.py` checks the shopping list (no camera needed). `tools/e2e/family-flow.py` pairs two browsers by QR (fake camera) and checks sync through a relay (local `wrangler dev` or `RELAY=https://…`). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
+`tools/e2e/list-flow.py` checks the shopping list and `tools/e2e/reader-flow.py` the reader helpers (past-price flag, one-tap prices, second frame, torch/zoom); no camera needed. `tools/e2e/family-flow.py` pairs two browsers by QR (fake camera) and checks sync through a relay (local `wrangler dev` or `RELAY=https://…`). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
 flow with pass/fail and an exit code (the two-labels / tap-to-pick / photo zoom part runs only when the private sheet
 photo in `ocr/test-images/` is present). The other `tools/e2e/*.py` (Playwright, serve this folder on :8765) play real label videos from `/tmp/<name>.y4m`: offline English and Hindi/Marathi scans, every AI vendor's
 request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint).

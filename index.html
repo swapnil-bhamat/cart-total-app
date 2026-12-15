@@ -80,6 +80,9 @@ main{max-width:720px;margin:0 auto;padding:12px}
 .fix button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--card);border:1.5px solid var(--bad);color:var(--bad);font-weight:700;font-size:14px}
 .aiflag{display:inline-block;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650;min-height:32px}
 .dupflag{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650}
+.pchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;font-weight:650;color:#7a4b00}
+.pchips button{background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 10px;min-height:36px;font-size:14px;font-weight:700;display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
+.pchips button.on{outline:2px solid #e0a43a}.pchips small{font-size:10px;font-weight:600;opacity:.8}
 .dupflag span{flex-basis:100%}.dupflag button{font-size:13px;font-weight:700;color:var(--gt);padding:2px 0;min-height:32px}
 .aiflag+.aix{font-size:13px;color:var(--mute);padding:4px 8px;min-height:32px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
@@ -302,8 +305,9 @@ dialog[open]{animation:up .18s ease-out}
 @keyframes fl{from{opacity:.7}}
 .stop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:10px}
 .stop .x{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;color:#fff;font-size:24px}
-.qchip{margin-left:auto;background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
-.stot{background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
+.stop .tool{font-size:16px;font-weight:700}.stop .tool[aria-pressed="true"]{background:var(--y);color:#141a16}
+.qchip{background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.stot{margin-right:auto;background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
 .shint{position:absolute;left:0;right:0;top:calc(20% - 40px);text-align:center;font-weight:600;padding:0 20px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sstat{position:absolute;left:16px;right:16px;top:calc(58% + 14px);text-align:center;font-weight:600;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sbtns{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 84px 1fr;gap:16px;align-items:center}
@@ -338,7 +342,7 @@ dialog[open]{animation:up .18s ease-out}
   <video id="video" playsinline muted></video>
   <div class="frame" id="frame"><i class="aimdot"></i></div>
   <div class="flash" id="flash"></div>
-  <div class="stop"><button class="x" id="closeScan" aria-label="Close camera">×</button><span class="stot num" id="sTot"></span><span class="qchip" id="qChip" hidden><i class="spin"></i><span id="qTxt"></span></span></div>
+  <div class="stop"><button class="x" id="closeScan" aria-label="Close camera">×</button><span class="stot num" id="sTot"></span><span class="qchip" id="qChip" hidden><i class="spin"></i><span id="qTxt"></span></span><button class="x tool" id="zoomBtn" hidden aria-label="Zoom">1×</button><button class="x tool" id="torchBtn" hidden aria-label="Torch" aria-pressed="false">🔦</button></div>
   <div class="shint" id="shint">Put the dot on the label you want</div>
   <div class="sstat" id="sstat"></div>
   <div class="sbtns" id="sBtns">
@@ -453,7 +457,8 @@ const SPIN='<i class="spin"></i>';
 function rowHTML(it){
   const l=line(it),u=it.unit||'pc',qu=it.qu||u;
   const tag=u==='pc'&&it.offer&&it.offer!=='0'?`<span class="tag">B${it.offer.replace(':','G')}</span>`:'';
-  const chk=it.check&&!it.status?'<span class="tag chk">Check</span>':'';
+  const pc=it.check&&!it.status&&it.price!=null?priceChoices(it):[];
+  const chk=it.check&&!it.status&&!pc.length?'<span class="tag chk">Check</span>':'';
   const free=u==='pc'&&l.paid<it.qty?` · ${it.qty-l.paid} free`:'';
   const thumb=it.thumb?`<img class="th" data-edit src="${it.thumb}" alt="Label photo">`:`<span class="th" data-edit aria-hidden="true">${esc((it.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
   let st='',meta='';
@@ -469,10 +474,33 @@ function rowHTML(it){
   return `<div class="item ${it.status||''}" data-id="${it.id}">${thumb}
     <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}${lt}</div>${meta?`<div class="meta num">${meta}</div>`:''}${st}
     ${ask?`<div class="dupflag"><span>For <b>${esc(ask.name)}</b> on your list?</span><button data-ly>Yes</button><button data-ln>No</button></div>`:''}
+    ${pc.length?`<div class="pchips"><span>Check the price:</span>${pc.map(a=>`<button data-pp="${a.price}"${a.price===it.price?' class="on"':''}>${inr(a.price)}${a.why?`<small>${esc(a.why)}</small>`:''}</button>`).join('')}</div>`:''}
     ${DUP.has(it.id)?`<div class="dupflag">${dupTxt(it)}<button data-dupdel>Remove</button><button data-dupok>Keep both</button></div>`:''}
     ${it.ai?`<button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}${perTxt(it.ai.unit||u).trim()==='each'?'':perTxt(it.ai.unit||u)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
     <div class="right"><div class="lt num">${it.price==null?(it.status==='failed'?'–':SPIN):inr(l.cost)}</div>${q}</div></div>`;
 }
+// an unsure price: the read price first, then the label's other prices and last trip's price (one tap picks)
+function priceChoices(it){
+  const o=[{price:it.price,why:'read'}],add=(price,why)=>{if(price>0&&!o.some(x=>x.price===price))o.push({price,why})};
+  if(it.mrp>it.price)add(it.mrp,'MRP');
+  for(const a of it.alts||[])add(a.price,a.why==='MRP'||a.why==='last time'?a.why:'');
+  return o.length>1?o.slice(0,4):[];
+}
+// the same product (same pack size) bought on an earlier trip, newest first
+function pastFor(it){
+  const x=normName(it.name),u=it.unit||'pc';if(!x)return null;
+  const A=new Set(x.split(' ')),pk=ShopList.pack(it.name);
+  for(const t of S.trips)for(const i of t.items||[]){
+    if(i.price==null||(i.unit||'pc')!==u)continue;
+    const y=normName(i.name);if(!y)continue;
+    const B=new Set(y.split(' '));let n=0;for(const w of A)if(B.has(w))n++;
+    if(n/Math.max(A.size,B.size)<.75)continue;
+    const pk2=ShopList.pack(i.name);if(pk&&pk2&&(pk.q!==pk2.q||pk.u!==pk2.u)||!pk!==!pk2)continue;
+    return{price:i.price,at:t.at};
+  }
+  return null;
+}
+const PAST_OFF=1.5;   // a read price this far from last trip's (×1.5 or ÷1.5) is flagged: misread digit, or a real change worth a look
 /* the same product added twice (a label scanned again): same price and
    (nearly) the same name. Flagged on both rows until removed or "Keep both"; never merged automatically */
 const normName=n=>String(n||'').toLowerCase().replace(/(\d)\s+(?=[a-z])/g,'$1').replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim();
@@ -605,6 +633,7 @@ $('list').addEventListener('click',e=>{
   const it=S.items.find(i=>i.id===row.dataset.id);if(!it)return;
   if(e.target.closest('[data-ai]')){it.price=it.ai.price;if(it.ai.mrp)it.mrp=it.ai.mrp;if(it.ai.unit&&it.ai.unit!==(it.unit||'pc')){it.unit=it.ai.unit;it.qu=it.ai.unit}if(it.ai.offer&&it.ai.offer!=='0')it.offer=it.ai.offer;delete it.ai;delete it.check;save();buzz(10);return}
   if(e.target.closest('[data-aix]')){delete it.ai;save();return}
+  const pp=e.target.closest('[data-pp]');if(pp){it.price=Number(pp.dataset.pp);it.user=Object.assign({},it.user,{price:1});delete it.check;save();buzz(10);return}
   if(e.target.closest('[data-ly]')){it.li=it.ask;delete it.ask;save();buzz(10);return}
   if(e.target.closest('[data-ln]')){it.li='x';delete it.ask;save();return}
   if(e.target.closest('[data-dupdel]')){removeItem(it);return}
@@ -1095,10 +1124,18 @@ async function runJob(j){
   await loadOCR();await tick();
   if(j.cancelled)return;
   const t=performance.now();
+  if(j.f2){const c2=await j.f2;j.f2=null;if(c2){if(j.blurry&&sharpness(c2)>=BLUR_MIN)await useFrame(j,c2);else if(!j.blurry)j.cv2=c2}}
+  if(j.cancelled)return;
   if(!j.cv){const bm=await createImageBitmap(j.photo),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);j.cv=c}
   const at=j.aim?[j.aim[0]*j.cv.width,j.aim[1]*j.cv.height]:[j.cv.width/2,j.cv.height/2];
-  const o=await readAt(j.cv,at[0],at[1]);
+  let o=await readAt(j.cv,at[0],at[1]);
   if(j.cancelled)return;
+  if(j.cv2&&!j.aim&&!o.read.sure){   // unsure: try the second frame; keep it only if it does better
+    const c2=j.cv2,o2=await readAt(c2,c2.width/2,c2.height/2);
+    if(j.cancelled)return;
+    if(o2.read.price!=null&&(o2.read.sure||o.read.price==null)){o=o2;await useFrame(j,c2)}
+  }
+  j.cv2=null;
   const r=o.read;r.ms=performance.now()-t;j.box=o.box;j.aiBlob=o.aiBlob;
   j.cv=null;   // free the pixels (the photo blob stays for re-reading)
   // AI: confident offline read → use it now and verify in the background ("always");
@@ -1138,6 +1175,11 @@ function applyRead(it,j,quiet){
   if(!U.offer&&r.offer&&(it.unit||'pc')==='pc')it.offer=r.offer;
   it.why=r.why;it.alts=(r.alts||[]).slice(0,4).map(a=>({price:a.price,why:a.why}));
   it.check=!r.sure&&!U.price;
+  const past=!U.price&&it.price!=null&&pastFor(it);
+  if(past&&past.price!==it.price){
+    if(!it.alts.some(a=>a.price===past.price))it.alts.push({price:past.price,why:'last time'});
+    if(it.price>past.price*PAST_OFF||it.price*PAST_OFF<past.price){it.check=true;it.why=`${it.why||''} · last time ${inr(past.price)}`}
+  }
   delete it.err;it.box=j.box||null;
   if(j.aiWait)it.status='ai';else delete it.status;
   READS.set(it.id,r);
@@ -1188,7 +1230,7 @@ async function startScan(){
     if(!scanning){stream.getTracks().forEach(t=>t.stop());stream=null;return}
     try{localStorage.setItem(camKey,'1')}catch(e){}
     const v=$('video');v.srcObject=stream;await v.play();
-    try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+    try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]});camTools(t,c)}catch(e){}
     $('sstat').textContent='';
     loadOCR().catch(()=>{});
   }catch(e){
@@ -1197,8 +1239,17 @@ async function startScan(){
     else toast('Camera not available. You can add items by typing.');
   }
 }
+// torch and zoom buttons, only when the phone's camera offers them (Chrome on Android; not iOS Safari)
+let camTrack=null,zoomI=0,ZOOMS=[];
+function camTools(t,c){
+  camTrack=t;$('torchBtn').hidden=!c?.torch;$('torchBtn').setAttribute('aria-pressed','false');
+  const z=c?.zoom;ZOOMS=z&&z.max>=1.5?[Math.max(1,z.min),2,3].filter(v=>v<=z.max):[];zoomI=0;
+  $('zoomBtn').hidden=ZOOMS.length<2;$('zoomBtn').textContent='1×';
+}
+$('torchBtn').onclick=async()=>{const b=$('torchBtn'),on=b.getAttribute('aria-pressed')!=='true';try{await camTrack.applyConstraints({advanced:[{torch:on}]});b.setAttribute('aria-pressed',String(on));buzz(8)}catch(e){b.hidden=true}};
+$('zoomBtn').onclick=async()=>{if(!ZOOMS.length)return;zoomI=(zoomI+1)%ZOOMS.length;const z=ZOOMS[zoomI];try{await camTrack.applyConstraints({advanced:[{zoom:z}]});$('zoomBtn').textContent=`${+z.toFixed(1)}×`;buzz(8)}catch(e){$('zoomBtn').hidden=true}};
 function stopScan(){
-  scanning=false;$('scanner').classList.remove('on');
+  scanning=false;camTrack=null;$('torchBtn').hidden=$('zoomBtn').hidden=true;$('scanner').classList.remove('on');
   if(capJob&&!capJob.itemId){capJob.cancelled=true}hideCap();
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   $('video').srcObject=null;retakeId=null;
@@ -1231,16 +1282,26 @@ async function shoot(){
   const v=$('video');if(!stream||v.readyState<2||!$('cap').hidden)return;
   const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');beep();buzz(30);
   const cv=grab(1600);
-  newJob(cv);
+  // a second frame a moment later: used if this one is blurry, or if it reads unsure and the second reads sure
+  const f2=new Promise(r=>setTimeout(()=>{try{r(stream&&v.readyState>=2?grab(1600):null)}catch(e){r(null)}},150));
+  newJob(cv,{f2});
 }
-async function newJob(cv){
-  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,thumb:thumbOf(cv),state:'queued'};
+async function newJob(cv,more){
+  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,thumb:thumbOf(cv),state:'queued',...more};
   capJob=j;showCap();
   j.photo=await toBlob(cv,.85);j.url=URL.createObjectURL(j.photo);
   if(capJob===j)capZoom.set(j.url,null);
   if(j.cancelled)return j;
   enqueue(j);                       // start reading now: often done before the shopper taps Add
   return j;
+}
+// switch a job to its second frame: photo, preview and (if already added) the cart row's thumbnail and stored photo
+async function useFrame(j,c){
+  j.cv=c;j.blurry=false;j.thumb=thumbOf(c);j.photo=await toBlob(c,.85);
+  const old=j.url;j.url=URL.createObjectURL(j.photo);
+  if(capJob===j){capZoom.set(j.url,null);$('capWarn').hidden=true;$('confirmBtn').textContent=retakeId?'Use this photo':'Add to cart'}
+  if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
+  const it=j.itemId&&S.items.find(i=>i.id===j.itemId);if(it){it.thumb=j.thumb;PH.put(it.id,j.photo)}
 }
 function showCap(){
   const j=capJob,old=retakeId&&S.items.find(i=>i.id===retakeId);
@@ -1378,7 +1439,7 @@ if(canSW){
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:c=>newJob(c),devaLine,sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)

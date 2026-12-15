@@ -39,6 +39,7 @@ only as an opt-in power-user extra) before adding features.
 - Browser E2E (Playwright, mocked services): `python3 tools/e2e/scan-flow.py` is the self-contained regression test for the scan flow (asserts, exit code, needs pillow/numpy/ffmpeg).
   `python3 tools/e2e/family-flow.py`: two browsers pair by QR (fake camera) and sync via the relay (needs `wrangler dev` on :8787 or `RELAY=https://…`; ffmpeg).
   `python3 tools/e2e/list-flow.py`: shopping list (paste, estimate, auto-tick, ask, extras, carry-over), asserts + exit code, no camera.
+  `python3 tools/e2e/reader-flow.py`: past-price flag + one-tap price choices, second-frame fallback (blurry / unreadable), torch/zoom buttons; asserts, no camera.
   The others (`scan-english.py`, `scan-hindi-marathi.py`, `ai-vendors.py`, `pwa-install-offline-update.py`) read fake camera video from `/tmp/<name>.y4m` and print results to eyeball. Shared scan step: `tools/e2e/scan_helper.py`.
 - Multi-label accuracy: `node tools/multi-eval.cjs DIR [verbose]` (DIR/ocr.json `{key:{aim|wide:{W,H,target,lines}}}` + truth.json);
   `SPLIT=1 node tools/evalset.cjs …` runs single-label sets through split+pick to check they don't regress.
@@ -61,7 +62,7 @@ only as an opt-in power-user extra) before adding features.
 
 ## Conventions and gotchas
 - Item shape: `{id, name, price, mrp, qty, qu, unit, offer, thumb?, box?, status?, err?, check?, why?, alts?, ai?, user?, added, u}`.
-  `box` = the read label's outline, 0..1 of the photo. `dupOk` = "Keep both" on a flagged duplicate. `by` = first name of who added it, `dev` = device id of the phone reading it (only that phone marks it interrupted after a reload). `li` = the list entry it fills (`'x'` = shopper said not on the list), `ask` = unsure match awaiting Yes/No.
+  `box` = the read label's outline, 0..1 of the photo. `dupOk` = "Keep both" on a flagged duplicate. `by` = first name of who added it, `dev` = device id of the phone reading it (only that phone marks it interrupted after a reload). `alts` may hold `{price, why:'last time'}` (from `pastFor`: same name + pack size on an earlier trip; ×/÷`PAST_OFF` away sets `check`). `li` = the list entry it fills (`'x'` = shopper said not on the list), `ask` = unsure match awaiting Yes/No.
   `S.list` entries: `{id, name, q, u:'pc'|'g'|'ml', ut (last edit), done?, by?}` (careful: `u` is the unit here, not the edit time); deletions in `S.listDel` (`done` true/false only when ticked by hand; otherwise progress is counted from the cart). `u` (last edit time)
   and `S.deleted` (tombstones) are kept so paired phones can merge later. Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id);
   `prunePhotos` drops ones whose item is gone. Tap-to-re-read (`reaim`) re-queues the job with a new aim point.
