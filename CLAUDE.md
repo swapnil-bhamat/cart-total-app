@@ -4,18 +4,21 @@ ShelfScan (formerly Cart Total): an offline PWA that reads Indian shelf price la
 keeps a running cart total against a budget. Plain static site: no framework, no bundler for the app, no package.json.
 README.md is the user-facing doc; this file covers what you need when changing the code.
 
+## Product direction
+All user data stays on the phone: no accounts, no app server holding user data. Read `user-journey.md` (the agreed
+journey: shopping list, QR-paired family sync via a sealed relay that stores nothing, offline reader first; cloud AI
+only as an opt-in power-user extra) before adding features.
+
 ## Layout
 
 | File | Role |
 | --- | --- |
-| `index.html` | The whole UI + app logic in one inline `<script>`: camera + shutter → capture preview (qty/unit/price) → background reading queue (`JOBS`, `pump`, `runJob`, `applyRead`), cart rows (keyed re-render), item sheet, budget, start-of-visit continue/new prompt, history, settings, tuning samples, SW registration/update bar. Exposes `window.__shelfscan` test hooks. Loads `parser.js`, `hybrid.js`, `ai.js`, `config.js`, `sync.js` as classic scripts. |
+| `index.html` | The whole UI + app logic in one inline `<script>`: camera + shutter → capture preview (qty/unit/price) → background reading queue (`JOBS`, `pump`, `runJob`, `applyRead`), cart rows (keyed re-render), item sheet, budget, start-of-visit continue/new prompt, history, settings, tuning samples, SW registration/update bar. Exposes `window.__shelfscan` test hooks. Loads `parser.js`, `hybrid.js`, `aim.js`, `ai.js` as classic scripts. |
 | `aim.js` | `Aim.cell(imageData, ax, ay)`: finds the printed cell (label frame / dividers) around the aim point *before* OCR, because PaddleOCR merges text across neighbouring labels. Then `parser.split`/`pick` choose the label inside the cell. Browser + Node. |
 | `ocr-worker.js` | Runs `ocr/ocr.bundle.js` in a Web Worker so the UI never blocks during OCR; shims `Image` (→ createImageBitmap) and `document.createElement('canvas')` (→ OffscreenCanvas). `index.html` falls back to page-thread OCR if it fails. Tesseract (Hindi/Marathi) already runs in its own worker. |
 | `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
 | `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, Tesseract (hin+mar) re-reads suspect/Devanagari lines in two phases. Runs in browser and Node. |
 | `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
-| `sync.js` | Optional Google Drive sync in `drive.appdata` (`DriveSync.init/connect/syncNow/merge`). `merge` is pure: newest edit per item wins, deletions are tombstoned. `DriveSync.share`: the family/team shared cart, one JSON file in the creator's Drive (`drive.file`), shared by Drive permission, polled every 5 s while visible; joiners may need Google's Picker once. |
-| `config.js` | `window.CART_CONFIG.googleClientId` (deploy-time setting, empty by default). |
 | `sw.js` | Service worker. Two caches: `SHELL` (`cart-shell-v${VERSION}`) for app files, `OCR` (`cart-ocr-v1`) for the ~48 MB models. Updates wait for the user to tap Reload. |
 | `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `tess/` (Tesseract.js + hin/mar traineddata). Don't hand-edit. |
 | `tools/` | Node/Python dev tooling: tests, eval, label generator, OCR bundle build. Not served to users (not in SW caches). |
@@ -28,7 +31,7 @@ README.md is the user-facing doc; this file covers what you need when changing t
   Watch the `!! SURE-WRONG` lines: a confident wrong price is the worst failure.
 - Local serve: `python3 -m http.server` (localhost counts as secure for camera/SW). E2E scripts expect port **8765**.
 - Browser E2E (Playwright, mocked services): `python3 tools/e2e/scan-flow.py` is the self-contained regression test for the scan flow (asserts, exit code, needs pillow/numpy/ffmpeg).
-  `python3 tools/e2e/shared-cart.py`: shared cart against a fake Drive (3 phones, invite/picker/join, simultaneous adds, duplicates, finish), asserts + exit code. The others (`scan-english.py`, `scan-hindi-marathi.py`, `ai-vendors.py`, `pwa-install-offline-update.py`) read fake camera video from `/tmp/<name>.y4m` and print results to eyeball; `drive-sync.py` needs no video. Shared scan step: `tools/e2e/scan_helper.py`.
+  The others (`scan-english.py`, `scan-hindi-marathi.py`, `ai-vendors.py`, `pwa-install-offline-update.py`) read fake camera video from `/tmp/<name>.y4m` and print results to eyeball. Shared scan step: `tools/e2e/scan_helper.py`.
 - Multi-label accuracy: `node tools/multi-eval.cjs DIR [verbose]` (DIR/ocr.json `{key:{aim|wide:{W,H,target,lines}}}` + truth.json);
   `SPLIT=1 node tools/evalset.cjs …` runs single-label sets through split+pick to check they don't regress.
 - Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
@@ -44,15 +47,14 @@ README.md is the user-facing doc; this file covers what you need when changing t
 - The app lives under `/shelf-scan/`: keep every path relative (`sw.js`, manifest `start_url`/`scope` are `./`).
 - GitHub Pages can't set headers: every file gets `Cache-Control: max-age=600`. Fine: browsers re-check `sw.js` for
   updates regardless, and the app caches the OCR models itself (`cart-ocr-v1`).
-- Google sign-in (Drive sync / shared cart): the OAuth client's Authorized JavaScript origin is `https://swapnil-bhamat.github.io`.
 - If you add a served file, add it to `tools/dist.sh` too (and `SHELL_FILES` in `sw.js`).
 - Old host https://shelfscan-india.netlify.app is retired.
 
 ## Conventions and gotchas
 - Item shape: `{id, name, price, mrp, qty, qu, unit, offer, thumb?, box?, status?, err?, check?, why?, alts?, ai?, user?, added, u}`.
-  `box` = the read label's outline, 0..1 of the photo. Shared cart adds `by` (first name of who added it), `dev` (device id of
-  the phone reading it: only that phone marks it interrupted after a reload) and `dupOk` ("Keep both" on a flagged duplicate). Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id),
-  never synced; `prunePhotos` drops ones whose item is gone. Tap-to-re-read (`reaim`) re-queues the job with a new aim point.
+  `box` = the read label's outline, 0..1 of the photo. `dupOk` = "Keep both" on a flagged duplicate. `u` (last edit time)
+  and `S.deleted` (tombstones) are kept so paired phones can merge later. Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id);
+  `prunePhotos` drops ones whose item is gone. Tap-to-re-read (`reaim`) re-queues the job with a new aim point.
   `unit` is the price basis (`pc` | `kg` | `l`); `qu` is the quantity unit (`pc` | `kg` | `g` | `l` | `ml`), so 500 g of a
   ₹42/kg item is `{price:42, unit:'kg', qty:500, qu:'g'}`. `status`: `reading` | `ai` | `failed` (absent = done).
   `user` marks fields the shopper typed while the label was being read; `applyRead` never overwrites those.
@@ -63,12 +65,13 @@ README.md is the user-facing doc; this file covers what you need when changing t
 
 - **Releasing:** bump `VERSION` in `sw.js` on any change to shell files. If you add a shell file, add it to `SHELL_FILES`.
   If you change anything in `ocr/`, bump the `OCR` cache name **and** update byte sizes in `OCR_FILES` (used for download progress).
-- Keep `parser.js`, `hybrid.js`, `sync.js` runnable in Node (no DOM access) since the tests/eval require them directly.
+- Keep `parser.js`, `hybrid.js`, `aim.js` runnable in Node (no DOM access) since the tests/eval require them directly.
 - Tuning workflow: tune on `*_train` fixtures, measure on `*_hold`; never tune against the hold-out sets.
   Fixture files hold real PaddleOCR output (`ocr.json` / `ocr_hybrid.json`) plus `truth.json`; OCR line shape is `{text, box:[[x,y]×4], mean}`.
 - `parser.js` matches English plus Hindi/Marathi price words and Devanagari digits (०-९); keep both when adding keywords.
 - localStorage keys (all prefixed `cartTotal.`): `v1` (cart/budget/history), `memory.v1` (learned names/price words),
-  `tuning.v1` (saved samples), `ai.v1` (AI settings + key: never synced), `gcid`, `drive.v1`, `share.v1` (shared cart id/name/version/members), `dev`, `offline`, `dismiss.*`.
+  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `offline`, `dismiss.*`. (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
+  removed Drive sync; the app deletes them on start.)
   Changing a stored shape needs a migration or a new versioned key.
 - AI keys stay on-device and go only to the chosen vendor. Anthropic browser calls need the
   `anthropic-dangerous-direct-browser-access` header.

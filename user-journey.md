@@ -1,0 +1,109 @@
+# ShelfScan: user journey
+
+Everything stays on the shopper's phones. No accounts, no sign-in, and nobody else (including us) can read the
+shopper's lists, carts or history.
+- Family phones sync through a small relay that only passes **sealed** updates between phones paired with each other.
+  They are locked with a key that only those phones have, so the relay can't read them, and it stores nothing.
+- The only other thing that leaves the phone is the optional AI double-check for power users (their own key, sent only
+  to the AI service they pick).
+
+## 1. At home: make the list
+
+- Type or paste the whole list at once, one item per line:
+  - "Butter - 500gm"
+  - "Wheat - 10kg"
+  - "Shampoo - 2"
+  - "दूध 1 लीटर"
+- The app splits each line into item, size and quantity. Any line can be fixed with a tap.
+- **Estimate before leaving:** after a few trips, the app uses past prices to show
+  "List estimate ₹2,450 · Budget ₹3,000", so the list can be trimmed at home rather than at the counter.
+  Items never bought before show as "3 items with no price yet".
+- Items not bought last time are already on the list (see step 5).
+
+## 2. Share with family (pair once with a QR code)
+
+- **Pair once, with one scan:** phone A taps **Share with family** and shows a QR code. Phone B taps **Join** and
+  scans it with the normal back camera. Both phones say "Connected to Asha" / "Connected to Ravi".
+  That's the only time anyone scans.
+- The first time, the app asks "Your name?" so the other phone can show who added or ticked what.
+- From then on the phones stay paired and sync by themselves whenever both have internet (mobile data or Wi-Fi),
+  in the same room or across town. So the list can be made together at home, even when one person is still at work.
+- Both phones see the same list, cart and budget, and either one can add or edit. A third phone joins by scanning
+  the QR code on any paired phone.
+- **If a phone goes offline:** a bar says "Not connected to Asha · will sync when back online". Both phones keep working
+  on their own, and their changes are combined the moment both are online again, whether that's after 1 minute or
+  1 hour. No scanning again.
+- **Store with no mobile signal at all:** one phone turns on its hotspot and the other joins it. The phones then
+  sync directly over the hotspot. In that case only, if the phones are apart (out of hotspot range) for more than
+  about 30 seconds, the app asks to scan the QR code once more. Everything syncs anyway once both are back online.
+- **Unpair** any time in Settings; the other phone keeps its own copy.
+
+## 3. In the store: scan and auto-tick
+
+- Scan a label: "Amul Butter 500 g ₹270" goes into the cart, and **Butter** on the list ticks itself
+  (with Undo in case it's wrong).
+- **Quantities count up:** "Soap - 5" shows 3/5 after three bars. "Wheat - 10kg" ticks after two 5 kg bags.
+- **Hindi/Marathi matching:** a built-in word list links butter / मक्खन / लोणी, wheat / atta / गेहूं / आटा / पीठ,
+  sugar / चीनी / साखर, and other common groceries. Names the shopper corrects are remembered.
+- **Unsure matches ask:** "Is this for *Shampoo* on your list?" with one-tap answers: Yes · No · Not on list.
+- **No duplicates:** when Asha picks the shampoo, the other phone's list shows "Shampoo ✓ by Asha",
+  so nobody picks a second bottle. Scanning the same item twice by mistake is flagged as "In the cart twice".
+
+## 4. Stay within budget while shopping
+
+- **Projected total:** the budget bar shows "₹1,210 in cart + about ₹1,770 still to buy = ₹2,980 of ₹3,000".
+  It turns amber, then red, as the total gets close to the budget, so trouble shows before the last aisle,
+  not at checkout.
+- **Extras section:** items bought that weren't on the list ("Extras: 3 items, ₹420") make impulse buys visible,
+  since that's where the overspending happens.
+
+## 5. Done shopping
+
+- **Done shopping** saves the trip to history (total, savings, items) and empties the cart.
+- Anything on the list that wasn't bought moves to the next list automatically ("2 items moved to your next list").
+- The trip is saved on every paired phone.
+
+## Reading labels
+
+**Goal: almost every label goes into the cart with no typing, on every phone, offline, without an AI key.**
+Most shoppers will never add a key, so the offline reader has to be as good as we can make it.
+
+- **Best available on-device reader.** The offline reader works on every phone with no signal. It is small on-device
+  AI, downloaded once, that reads English, Hindi and Marathi labels.
+  - Upgrade from PaddleOCR PP-OCRv4 to **PP-OCRv5**, PaddleOCR's newer and more accurate model family, still small enough
+    for phones.
+  - Hindi/Marathi: PP-OCRv5's **Devanagari reading model** (about 8 MB) replaces Tesseract, which is the weakest part
+    today.
+  - Uses the phone's graphics chip (WebGPU) when it has one, for faster reads, and falls back to the normal way on
+    older phones.
+  - Each upgrade ships only if it measurably reads more labels right on our test labels, and never gets more prices
+    confidently wrong. Marathi especially must be checked on real labels.
+- **Better photos, fewer misreads.** A hint when the photo is too dark or shaky, a torch button, and zoom for labels
+  on high or low shelves. When the first read is unsure, the app quietly reads a second frame and trusts the price
+  only when both agree.
+- **Use what the app already knows:**
+  - **The shopping list:** when the list says "Butter", a half-read "Amu Buttr" is matched as butter.
+  - **Past prices:** butter was ₹270 last trip, so a read of "₹27.0" or "₹2,700" is flagged, not trusted.
+  - **The shopper's own corrections:** names and price words they fixed once are read right next time.
+- **When unsure, one tap instead of typing.** The app shows its best guesses as buttons ("₹270 · ₹27 · Type it");
+  typing is the last resort.
+- **Optional cloud double-check for power users:** with their own AI key, a cloud AI service checks the label when the
+  phone is online. The key stays on the phone and goes only to that service. Without a key, nothing leaves the phone.
+
+## Settings
+
+- A plain note: "Your lists, cart and history stay on this phone."
+- **For power users: AI double-check.** Paste your own key from an AI service; the offline reader always works without it.
+
+## Removed
+
+- Google Drive backup & sync, and the Google Drive shared cart (no Google account needed any more).
+- Invite links (WhatsApp or other): pairing is by QR code only, done once, together.
+
+## Decisions
+
+1. **No backup file.** History isn't sensitive or must-have data, so a lost phone simply starts fresh.
+2. **Where the list lives:** the list fills the home screen when the cart is empty (at home). While shopping, a compact
+   "List 4/12" bar sits above the cart and opens the full list.
+3. **Order of work:** remove Drive first (shown for review), then the shopping list, then QR sharing (starting with a
+   quick test on two real phones over a hotspot), then the better reader.
