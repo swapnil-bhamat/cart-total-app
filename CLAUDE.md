@@ -26,6 +26,7 @@ only as an opt-in power-user extra) before adding features.
 | `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `devanagari_PP-OCRv5_mobile_rec.onnx` + `devanagari_dict.txt` (Hindi/Marathi lines). Don't hand-edit. |
 | `relay/` | Cloudflare Worker + one Durable Object per room (`worker.js`, `wrangler.toml`): forwards sealed binary messages between paired phones, stores nothing, sends `{"peers":n}`. Not served by Pages (not in `dist.sh`). Local: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`; test `tools/e2e/relay.py`. |
 | `tools/pair-test/` | Dev page: QR-paired WebRTC over a hotspot with a walk-away log (vendored qrcode-generator MIT, jsQR Apache-2.0). Not deployed. |
+| `tools/gpu-test/` | Dev page (published at `/gpu-test/`): times the app's models on CPU vs WebGPU on a real phone (runtime from jsDelivr, models from `ocr/`). Decides whether WebGPU ships. |
 | `tools/` | Node/Python dev tooling: tests, eval, label generator, OCR bundle build. Not served to users (not in SW caches). |
 
 ## Commands

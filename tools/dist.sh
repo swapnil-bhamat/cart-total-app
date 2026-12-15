@@ -8,3 +8,4 @@ cp index.html ocr-worker.js parser.js hybrid.js devarec.js aim.js ai.js list.js 
 cp -r ocr screens vendor dist/
 rm -rf dist/ocr/test-images   # local test photos: never publish
 mkdir -p dist/pair-test && cp -r tools/pair-test/. dist/pair-test/   # phone pairing test page (dev tool): /pair-test/
+mkdir -p dist/gpu-test && cp -r tools/gpu-test/. dist/gpu-test/     # WebGPU speed test page (dev tool): /gpu-test/

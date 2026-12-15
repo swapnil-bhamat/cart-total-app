@@ -45,7 +45,7 @@ shopper's lists, carts or history.
 - **Quantities count up:** "Soap - 5" shows 3/5 after three bars. "Wheat - 10kg" ticks after two 5 kg bags.
 - **Hindi/Marathi matching:** a built-in word list links butter / मक्खन / लोणी, wheat / atta / गेहूं / आटा / पीठ,
   sugar / चीनी / साखर, and other common groceries. Names the shopper corrects are remembered.
-- **Unsure matches ask:** "Is this for *Shampoo* on your list?" with one-tap answers: Yes · No · Not on list.
+- **Unsure matches ask:** "For *Shampoo* on your list?" with one-tap answers: Yes · No (No = it's an extra, not on the list).
 - **No duplicates:** when Asha picks the shampoo, the other phone's list shows "Shampoo ✓ by Asha",
   so nobody picks a second bottle. Scanning the same item twice by mistake is flagged as "In the cart twice".
 
@@ -70,23 +70,28 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
 
 - **Best available on-device reader.** The offline reader works on every phone with no signal. It is small on-device
   AI, downloaded once, that reads English, Hindi and Marathi labels.
-  - Upgrade from PaddleOCR PP-OCRv4 to **PP-OCRv5**, PaddleOCR's newer and more accurate model family, still small enough
-    for phones.
-  - Hindi/Marathi: PP-OCRv5's **Devanagari reading model** (about 8 MB) replaces Tesseract, which is the weakest part
-    today.
-  - Uses the phone's graphics chip (WebGPU) when it has one, for faster reads, and falls back to the normal way on
-    older phones.
+  - English stays on **PP-OCRv4**: the newer PP-OCRv5 models were tested on real shelf photos and did worse
+    (v5 general: same prices, worse names; v5 English: 5/7 prices with one confidently wrong). Re-test when there are
+    more real photos.
+  - Hindi/Marathi: PP-OCRv5's **Devanagari reading model** (about 8 MB) replaced Tesseract (done): prices 77% → 83%
+    on the Devanagari test labels, twice as fast per line, English unchanged.
+  - Graphics chip (WebGPU): same reading quality, only speed. On a laptop, finding text and reading Hindi lines are about
+    2× faster on the graphics chip, but English lines are slower, so the best mix makes English labels ~17% and Hindi
+    labels ~33% faster. It costs ~15 MB more download. **Ships only if the phone test page (`/gpu-test/`) shows a clear
+    gain on real phones**; phones without WebGPU keep the normal way.
   - Each upgrade ships only if it measurably reads more labels right on our test labels, and never gets more prices
     confidently wrong. Marathi especially must be checked on real labels.
-- **Better photos, fewer misreads.** A hint when the photo is too dark or shaky, a torch button, and zoom for labels
-  on high or low shelves. When the first read is unsure, the app quietly reads a second frame and trusts the price
-  only when both agree.
+- **Better photos, fewer misreads.** A hint when the shelf or photo is too dark ("turn on the torch") or shaky, a torch
+  button, and zoom (1× · 2× · 3×) for labels on high or low shelves (torch/zoom where the phone allows it: Android
+  Chrome, not iPhone). Every shot keeps a second frame from a moment later: it's used when the first is blurry, or when
+  the first read is unsure and the second one is sure. (Not "only when both agree": two frames of the same label tend
+  to make the same mistake, so agreement proves little.)
 - **Use what the app already knows:**
   - **The shopping list:** when the list says "Butter", a half-read "Amu Buttr" is matched as butter.
   - **Past prices:** butter was ₹270 last trip, so a read of "₹27.0" or "₹2,700" is flagged, not trusted.
   - **The shopper's own corrections:** names and price words they fixed once are read right next time.
-- **When unsure, one tap instead of typing.** The app shows its best guesses as buttons ("₹270 · ₹27 · Type it");
-  typing is the last resort.
+- **When unsure, one tap instead of typing.** The cart row shows its best guesses as buttons
+  ("₹134 read · ₹145 MRP · ₹45 last time · Type it"); typing is the last resort.
 - **Optional cloud double-check for power users:** with their own AI key, a cloud AI service checks the label when the
   phone is online. The key stays on the phone and goes only to that service. Without a key, nothing leaves the phone.
 
@@ -107,3 +112,15 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
    "List 4/12" bar sits above the cart and opens the full list.
 3. **Order of work:** remove Drive first (shown for review), then the shopping list, then QR sharing (starting with a
    quick test on two real phones over a hotspot), then the better reader.
+
+## Status (Dec 2026)
+
+- **Built and tested in the browser:** steps 1, 3, 4, 5; step 2 over the internet relay (pair once by QR, sync,
+  offline bar, unpair); the reader items above except WebGPU.
+- **Waiting for a two-phone session:**
+  - QR pairing on real phones with the live relay.
+  - The no-signal store case (direct sync over a hotspot, asking to scan again after ~30 s apart): test with
+    `/pair-test/` first, then build.
+  - `/gpu-test/` on both phones to decide on WebGPU.
+  - Torch, zoom, second frame and Marathi on real labels.
+

@@ -13,9 +13,10 @@ def check(name, cond, got=''):
 
 # window.lab(rows, blur?) draws a shelf label on a 960×540 canvas; window.noise() a sharp frame with no label
 HELP = """()=>{
-  window.lab=(rows,blur)=>{const c=document.createElement('canvas');c.width=960;c.height=540;const x=c.getContext('2d');
+  window.lab=(rows,blur,dim)=>{const c=document.createElement('canvas');c.width=960;c.height=540;const x=c.getContext('2d');
     x.fillStyle='#faf8f0';x.fillRect(0,0,960,540);x.fillStyle='#0b6b3a';x.fillRect(0,0,960,70);x.fillStyle='#141414';let y=95;
     for(const [t,b,s] of rows){x.font=`${b?'bold ':''}${s}px DejaVu Sans, Arial, sans-serif`;x.fillText(t,40,y+s*.85);y+=s*1.25}
+    if(dim){x.fillStyle=`rgba(0,0,0,${dim})`;x.fillRect(0,0,960,540)}
     if(!blur)return c;const d=document.createElement('canvas');d.width=960;d.height=540;const z=d.getContext('2d');z.filter=`blur(${blur}px)`;z.drawImage(c,0,0);return d};
   window.noise=()=>{const c=document.createElement('canvas');c.width=960;c.height=540;const x=c.getContext('2d'),im=x.createImageData(960,540);
     for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0);return c};
@@ -42,8 +43,12 @@ async def main():
         it = await pg.evaluate(f"shot(lab({PARA})).then(i=>({{p:i.price,c:!!i.check,a:i.alts,why:i.why}}))")
         check('label read ₹134', it['p'] == 134, it)
         check('₹134 vs ₹45 last trip → flagged "check"', it['c'] and 'last time ₹45' in (it['why'] or ''), it)
-        chips = await pg.eval_on_selector_all('.item >> nth=0 >> .pchips button', 'e=>e.map(x=>x.innerText.replace(/\\s+/g," "))')
+        chips = await pg.eval_on_selector_all('.item >> nth=0 >> .pchips button[data-pp]', 'e=>e.map(x=>x.innerText.replace(/\\s+/g," "))')
         check('row shows one-tap prices: read ₹134, MRP ₹145, last time ₹45', len(chips) == 3 and chips[0].startswith('₹134') and any('145' in c and 'MRP' in c for c in chips) and any('45 last time' in c for c in chips), chips)
+        check('…and "Type it"', await pg.locator('.item >> nth=0 >> .pchips button.ty').count() == 1)
+        await pg.click('.item >> nth=0 >> .pchips button.ty'); await pg.wait_for_timeout(200)
+        check('"Type it" opens the item to type the price', await pg.evaluate("sheet.open"))
+        await pg.evaluate("sheet.close()")
         await pg.click('.item >> nth=0 >> .pchips button >> text=last time')
         it = await pg.evaluate("(i=>({p:i.price,c:!!i.check,u:i.user}))(__shelfscan.S.items[0])")
         check('tap "last time" → ₹45, flag cleared, kept as typed', it['p'] == 45 and not it['c'] and it['u'] and it['u'].get('price'), it)
@@ -68,7 +73,18 @@ async def main():
         it = await pg.evaluate("shot(noise()).then(i=>({p:i.price,s:i.status}))")
         check('(control) unreadable, no second frame → failed', it['s'] == 'failed', it)
 
-        # 5) torch / zoom: hidden without camera support, shown and working with it
+        # 5) dark photo: warning on the capture panel (sharp, so not "not clear")
+        br = await pg.evaluate(f"[__shelfscan.brightness(lab({PARA})),__shelfscan.brightness(lab({PARA},0,.85))]")
+        check('brightness: normal label bright, dimmed one below DARK_MIN 60', br[0] > 150 and br[1] < 60, br)
+        await pg.evaluate(f"__shelfscan.shootCanvas(lab({PARA},0,.85))"); await pg.wait_for_timeout(300)
+        w = await pg.evaluate("capWarn.hidden?'':capWarn.textContent")
+        check('dark photo → "Too dark" hint on the capture', w.startswith('Too dark'), w)
+        await pg.evaluate("confirmBtn.click()")
+        await pg.evaluate(f"__shelfscan.shootCanvas(lab({PARA}))"); await pg.wait_for_timeout(300)
+        check('normal photo → no warning', await pg.evaluate("capWarn.hidden"))
+        await pg.evaluate("confirmBtn.click()")
+
+        # 6) torch / zoom: hidden without camera support, shown and working with it
         check('no torch/zoom buttons before the camera reports support', await pg.evaluate("torchBtn.hidden&&zoomBtn.hidden"))
         await pg.evaluate("window.TR={got:[],applyConstraints:async c=>TR.got.push(JSON.stringify(c))};__shelfscan.camTools(TR,{torch:true,zoom:{min:1,max:5}})")
         check('camera with torch + zoom → both buttons shown', await pg.evaluate("!torchBtn.hidden&&!zoomBtn.hidden"))
