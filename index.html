@@ -38,7 +38,8 @@ header h1{font-size:17px;margin:0;flex:1;letter-spacing:-.01em;font-weight:750;o
 .tot .val{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
 .tot .lbl{font-size:13px;opacity:.85;text-align:right}
 .meter{height:8px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:10px}
-.meter i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .25s,background .25s}
+.meter{display:flex}.meter i{display:block;flex:none;height:100%;width:0;background:#fff;border-radius:99px;transition:width .25s,background .25s}
+.meter #proj{background:rgba(255,255,255,.4);border-radius:0 99px 99px 0}
 .sub{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;gap:8px;flex-wrap:wrap;opacity:.92}
 header.warn .meter i{background:var(--y)}
 header.over{background:var(--bad)}
@@ -137,6 +138,26 @@ dialog[open]{animation:up .18s ease-out}
 .zhint{font-size:13px;color:var(--mute);margin:6px 2px 0}
 .pickbtn{width:100%;margin-top:8px;min-height:46px}
 .sthumb{margin:-4px 0 12px}
+/* shopping list */
+.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--sh)}
+.sheet .plan{border:0;box-shadow:none;padding:0;margin:0}
+.plan h2{font-size:18px;margin:0 0 2px}
+.lest{font-size:13px;color:var(--mute);margin:0 0 6px}
+.li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:52px}
+.ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--mute);flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px}
+.li.done .ck{background:var(--g);border-color:var(--g)}
+.ln{flex:1;text-align:left;padding:6px 0;min-height:48px;display:flex;flex-direction:column;justify-content:center}
+.lnm{font-weight:650;overflow-wrap:anywhere}
+.li.done .lnm{text-decoration:line-through;color:var(--mute)}
+.lm{font-size:13px;color:var(--mute)}
+.lp{font-size:14px;font-weight:750;color:var(--gt);flex:none}
+.ladd textarea{width:100%;font:inherit;font-size:16px;min-height:92px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical;margin-top:10px;display:block}
+.ladd textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
+.ladd .row{margin-top:8px}
+.planbar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--gl);color:var(--gt);border-radius:14px;padding:8px 14px;margin-bottom:10px;font-weight:750;min-height:50px;text-align:left}
+.planbar small{font-weight:600;font-size:13px;color:var(--mute);text-align:right}
+.xhead{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:#7a4b00;background:#fff1d6;border-radius:12px;padding:10px 12px;margin-top:6px}
+.tag.lst{background:var(--gl);color:var(--gt)}
 .hist .m{display:flex;justify-content:space-between;font-weight:700;margin:14px 0 4px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .hist details{padding:6px 0;border-bottom:1px solid var(--line)}
 .hist summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;min-height:36px;align-items:center}
@@ -147,13 +168,21 @@ dialog[open]{animation:up .18s ease-out}
 <header id="hdr"><div class="hin">
   <div class="hrow"><h1>ShelfScan <span class="offchip" id="offChip" hidden>Offline</span></h1><button class="budget num" id="budgetBtn">Budget</button></div>
   <div class="tot"><span class="val num" id="total">₹0</span><span class="lbl num" id="cnt">Cart is empty</span></div>
-  <div class="meter" id="meter"><i id="fill"></i></div>
+  <div class="meter" id="meter"><i id="fill"></i><i id="proj"></i></div>
   <div class="sub num"><span id="left"></span><span id="saved"></span></div>
 </div></header>
 
 <div class="pwabar" id="pwaBar" hidden><span id="pwaMsg"></span><button id="pwaGo"></button><button id="pwaX" aria-label="Dismiss">Not now</button></div>
 <main>
 <p class="note"><span id="ocrStatus">Preparing label reader…</span> <span id="offStatus"></span> <button class="tlink" id="tuneBtn" hidden></button></p>
+<button class="planbar" id="planBar" hidden></button>
+<section class="plan" id="plan" hidden>
+  <h2 id="lTitle">Shopping list</h2><p class="lest num" id="lEst"></p>
+  <div id="lItems"></div>
+  <div class="ladd"><textarea id="lAdd" rows="3" aria-label="Add to the shopping list" placeholder="Type or paste your list, one item per line:&#10;Butter - 500gm&#10;Wheat - 10kg&#10;Shampoo - 2"></textarea>
+    <div class="row"><button type="button" class="big sec" id="lAddBtn">Add to list</button></div></div>
+  <button type="button" class="link" id="lClear" hidden>Clear list</button>
+</section>
 <div class="list" id="list"></div>
 <div class="foot" id="foot" hidden>
   <button class="link" id="clearBtn">Clear cart</button>
@@ -176,6 +205,7 @@ dialog[open]{animation:up .18s ease-out}
   <p class="code" id="whyLine" hidden></p>
   <div class="f">
     <label class="w">Item name<input id="fName" autocomplete="off" placeholder="Parachute coconut oil 200 ml"></label>
+    <label class="w" id="fListL" hidden>On your shopping list<select id="fList"></select></label>
     <label><span id="fPriceL">Price ₹ each</span><input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <label>MRP ₹ (optional)<input id="fMrp" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <div class="w chips" id="chips" hidden></div>
@@ -195,6 +225,9 @@ dialog[open]{animation:up .18s ease-out}
   <div class="row" id="sFix" hidden><button type="button" class="big sec" id="sRetake">Retake photo</button></div>
   <button type="button" class="del" id="delBtn" hidden>Remove from cart</button>
 </form></dialog>
+
+<!-- Shopping list while shopping (the #plan section moves in here) -->
+<dialog id="lSheet"><div class="sheet" id="lHost"><div class="row"><button type="button" class="big pri" id="lDone">Done</button></div></div></dialog>
 
 <!-- Budget sheet -->
 <dialog id="bSheet"><form class="sheet" id="bForm" method="dialog">
@@ -310,6 +343,7 @@ dialog[open]{animation:up .18s ease-out}
 <script src="hybrid.js"></script>
 <script src="aim.js"></script>
 <script src="ai.js"></script>
+<script src="list.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -321,7 +355,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let S={budget:0,items:[],catalog:{},deleted:{},budgetAt:0,trips:[],session:null};
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
-S.deleted=S.deleted||{};S.trips=S.trips||[];
+S.deleted=S.deleted||{};S.trips=S.trips||[];S.list=S.list||[];
 if(!S.budget&&!S.budgetAt)S.budget=DEFAULT_BUDGET;               // default 5k until the shopper sets one
 // a reload while labels were being read: those photos are gone, so ask for a retake
 for(const it of S.items){delete it.dev;delete it.by;if(it.status==='reading'){it.status='failed';it.err='interrupted'}else if(it.status==='ai')delete it.status}
@@ -389,9 +423,11 @@ function rowHTML(it){
   else if(it.status==='failed')st=`<div class="st">${it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
   if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}`;
   const name=it.name||(it.status==='reading'?'New item':'Item');
+  const le=LE(it.li),ask=!le&&LE(it.ask),lt=le?`<span class="tag lst">✓ ${esc(le.name)}</span>`:'';
   const q=`<div class="qty"><button data-d="-1" aria-label="Less">−</button><span class="num">${esc(u==='pc'?it.qty:fmtQty(it.qty,qu))}</span><button data-d="1" aria-label="More">+</button></div>`;
   return `<div class="item ${it.status||''}" data-id="${it.id}">${thumb}
-    <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}</div>${meta?`<div class="meta num">${meta}</div>`:''}${st}
+    <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}${lt}</div>${meta?`<div class="meta num">${meta}</div>`:''}${st}
+    ${ask?`<div class="dupflag"><span>For <b>${esc(ask.name)}</b> on your list?</span><button data-ly>Yes</button><button data-ln>No</button></div>`:''}
     ${DUP.has(it.id)?`<div class="dupflag">${dupTxt(it)}<button data-dupdel>Remove</button><button data-dupok>Keep both</button></div>`:''}
     ${it.ai?`<button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}${perTxt(it.ai.unit||u).trim()==='each'?'':perTxt(it.ai.unit||u)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
     <div class="right"><div class="lt num">${it.price==null?(it.status==='failed'?'–':SPIN):inr(l.cost)}</div>${q}</div></div>`;
@@ -416,6 +452,60 @@ function findDups(){
 }
 let dupReady=false;setTimeout(()=>dupReady=true,1500);   // no message for duplicates already there at start
 const dupTxt=()=>'<span>In the cart twice</span>';
+/* ---------- shopping list: entries {id, name, q, u: pc|g|ml, done?}; a cart item points at its entry with `li`
+   (or 'x': not on the list) and `ask` (unsure match waiting for Yes / No). Progress is counted from the cart. ---------- */
+const LE=id=>id&&id!=='x'&&S.list.find(e=>e.id===id)||null;
+const linked=e=>S.items.filter(i=>i.li===e.id&&!i.status);
+const eDone=e=>e.done===true||(e.done!==false&&linked(e).length>0&&ShopList.remain(e,linked(e))===0);
+const isExtra=it=>S.list.length>0&&!it.status&&!!it.name&&!LE(it.li)&&!LE(it.ask);
+const asRef=i=>({name:i.name,price:i.price,unit:i.unit||'pc',qty:i.qty,qu:i.qu,cost:line(i).cost});
+const REF=new Map();
+function refFor(e){   // the newest past purchase of this entry, for the estimate
+  const k=e.name+'|'+S.trips.length;if(REF.has(k))return REF.get(k);
+  let r=null;for(const t of S.trips){r=t.items.find(i=>i.price!=null&&ShopList.score(e.name,i.name)>=ShopList.SURE)||null;if(r)break}
+  REF.set(k,r);return r;
+}
+function entryInfo(e){
+  const its=linked(e),d=eDone(e),g=ShopList.got(e,its),need=d?0:ShopList.remain(e,its),cur=its.find(i=>i.price!=null);
+  return{its,d,g,need,est:need>0?ShopList.cost(e,cur?asRef(cur):refFor(e),need):0};
+}
+const progTxt=(e,x)=>!x.its.length||x.d&&e.q===1?'':e.u==='pc'?`${Math.min(x.g,e.q)}/${e.q}`:x.g===Infinity?'':`${ShopList.fmt(x.g,e.u)} / ${ShopList.fmt(e.q,e.u)}`;
+function planInfo(){let est=0,unk=0,open=0,done=0;for(const e of S.list){const x=entryInfo(e);if(x.d){done++;continue}open++;if(x.est>0)est+=x.est;else unk++}return{est,unk,open,done,n:S.list.length}}
+function entryHTML(e,x){
+  const amt=e.u==='pc'?(e.q>1?`${e.q} pcs`:''):ShopList.fmt(e.q,e.u);
+  const meta=[amt,x.d&&x.its.length?'in cart':'',!x.d&&x.est>0?`about ${inr(Math.round(x.est))}`:''].filter(Boolean).join(' · ');
+  return `<div class="li${x.d?' done':''}" data-e="${e.id}"><button type="button" class="ck" data-tick aria-label="${x.d?'Untick':'Tick'} ${esc(e.name)}">${x.d?'✓':''}</button>
+    <button type="button" class="ln" data-eedit><span class="lnm">${esc(e.name)}</span>${meta?`<span class="lm num">${esc(meta)}</span>`:''}</button><span class="lp num">${esc(progTxt(e,x))}</span></div>`;
+}
+function renderPlan(){
+  const inSheet=$('lSheet').open,home=!S.items.length,P=planInfo();
+  $('plan').hidden=!(inSheet||home);$('planBar').hidden=inSheet||home;
+  $('planBar').innerHTML=S.list.length?`<span>List ${P.done}/${P.n}</span><small class="num">${P.open?`${P.est>0.5?`about ${inr(P.est)} to buy`:`${P.open} to buy`}`:'all in the cart'} ›</small>`:'<span>＋ Shopping list</span><small>›</small>';
+  $('lTitle').textContent=S.list.length?'Shopping list':'Make your shopping list';
+  $('lEst').textContent=!S.list.length?'Write what you need at home. In the store, items tick themselves off as you scan them.'
+    :!P.open?'Everything on the list is in the cart.':[`${P.open} to buy`,P.est>0.5?`estimate ${inr(P.est)}`:'',P.unk&&P.est>0.5?`${P.unk} with no price yet`:'',S.budget>0?`budget ${inr(S.budget)}`:''].filter(Boolean).join(' · ');
+  const xs=S.list.map(e=>[e,entryInfo(e)]),ord=[...xs.filter(a=>!a[1].d),...xs.filter(a=>a[1].d)];
+  const html=ord.map(([e,x])=>entryHTML(e,x)).join('');if($('lItems').innerHTML!==html)$('lItems').innerHTML=html;
+  $('lClear').hidden=!S.list.length;$('lAdd').placeholder=S.list.length?'Add more, one per line':'Type or paste your list, one item per line:\nButter - 500gm\nWheat - 10kg\nShampoo - 2';
+  return P;
+}
+// a scanned or typed item: tick its list entry when sure, ask when unsure, else it's an extra
+function bestEntry(name){let b=null,bs=0;for(const e of S.list){let s=ShopList.score(e.name,name);if(eDone(e)){if(s<ShopList.SURE)continue;s-=.01}if(s>bs){bs=s;b=e}}return{e:b,s:bs}}
+function autoMatch(it,quiet){
+  if(!S.list.length||it.li!==undefined||it.ask||!it.name||it.status)return;
+  const {e,s}=bestEntry(it.name);if(!e||s<ShopList.ASK)return;
+  if(s<ShopList.SURE){it.ask=e.id;return}
+  const was=eDone(e);it.li=e.id;
+  const x=entryInfo(e),msg=x.d&&!was?`✓ ${e.name} ticked on your list`:`${e.name}: ${progTxt(e,x)||'on your list'}`;
+  if(!quiet){buzz(12);toast(msg,()=>{it.li='x'})}
+  return msg;
+}
+function addToList(text){
+  const es=ShopList.parseLines(text);let n=0;
+  for(const v of es){const same=S.list.find(e=>e.name.toLowerCase()===v.name.toLowerCase());if(same){same.q=v.q;same.u=v.u}else{S.list.push({id:uid(),...v,at:Date.now()});n++}}
+  for(const it of S.items)if(it.li===undefined&&!it.ask)autoMatch(it,true);   // already in the cart: link it now
+  return es.length;
+}
 const ROWS=new Map();
 function render(){
   findDups();
@@ -424,9 +514,12 @@ function render(){
   else{
     if(L.querySelector('.empty'))L.innerHTML='';
     const keep=new Set();let prev=null;
-    for(const it of S.items){
-      const h=rowHTML(it);keep.add(it.id);let r=ROWS.get(it.id);
-      if(!r||r.h!==h){const t=document.createElement('template');t.innerHTML=h.trim();const el=t.content.firstChild;if(r)r.el.replaceWith(el);r={el,h};ROWS.set(it.id,r)}
+    // items not on the shopping list go last, under "Extras"
+    const main=[],ex=[];for(const it of S.items)(isExtra(it)?ex:main).push(it);
+    for(const it of ex.length?[...main,'X',...ex]:main){
+      const id=it==='X'?'__x':it.id,h=it==='X'?`<div class="xhead num"><span>Extras: ${ex.length} item${ex.length===1?'':'s'} not on your list</span><span>${inr(ex.reduce((a,i)=>a+line(i).cost,0))}</span></div>`:rowHTML(it);
+      keep.add(id);let r=ROWS.get(id);
+      if(!r||r.h!==h){const t=document.createElement('template');t.innerHTML=h.trim();const el=t.content.firstChild;if(r)r.el.replaceWith(el);r={el,h};ROWS.set(id,r)}
       const want=prev?prev.nextSibling:L.firstChild;if(want!==r.el)L.insertBefore(r.el,want);prev=r.el;
     }
     for(const [id,r] of ROWS)if(!keep.has(id)){r.el.remove();ROWS.delete(id)}
@@ -437,14 +530,16 @@ function render(){
   $('cnt').textContent=S.items.length?`${n%1?n.toFixed(1):n} item${n===1?'':'s'}${wait?` · ${wait} reading`:''}${fix?` · ${fix} to fix`:''}`:'Cart is empty';
   $('saved').textContent=save>0.5?`Saving ${inr(save)} vs MRP`:'';
   const h=$('hdr');h.classList.remove('warn','over');
+  const P=renderPlan(),rest=P.est;   // what's still on the list, going by past prices
   if(S.budget>0){
-    const left=S.budget-total,p=total/S.budget;
-    $('meter').hidden=false;$('fill').style.width=Math.min(100,p*100)+'%';
-    $('left').textContent=left>=0?`${inr(left)} left of ${inr(S.budget)}`:`${inr(-left)} over budget`;
-    if(p>1)h.classList.add('over');else if(p>=.85)h.classList.add('warn');
+    const left=S.budget-total,p=total/S.budget,pp=(total+rest)/S.budget;
+    $('meter').hidden=false;$('fill').style.width=Math.min(100,p*100)+'%';$('proj').style.width=Math.max(0,Math.min(100,pp*100)-Math.min(100,p*100))+'%';
+    $('left').textContent=rest>0.5?(total>0?`${inr(total)} in cart + about ${inr(rest)} to buy = ${inr(total+rest)} of ${inr(S.budget)}`:`List estimate ${inr(rest)} · Budget ${inr(S.budget)}`)
+      :left>=0?`${inr(left)} left of ${inr(S.budget)}`:`${inr(-left)} over budget`;
+    if(p>1)h.classList.add('over');else if(p>=.85||pp>1)h.classList.add('warn');
     const over=p>1;if(over&&!wasOver)buzz([80,60,80]);wasOver=over;
     $('budgetBtn').textContent='Budget '+inr(S.budget);
-  }else{$('meter').hidden=true;$('left').textContent='No budget set';$('budgetBtn').textContent='Set budget';wasOver=false}
+  }else{$('meter').hidden=true;$('left').textContent=rest>0.5?`About ${inr(rest)} still to buy · no budget set`:'No budget set';$('budgetBtn').textContent='Set budget';wasOver=false}
   $('sTot').textContent=inr(total)+(S.budget>0?` / ${inr(S.budget)}`:'');
 }
 const save=()=>{stamp();persist();render()};
@@ -468,6 +563,8 @@ $('list').addEventListener('click',e=>{
   const it=S.items.find(i=>i.id===row.dataset.id);if(!it)return;
   if(e.target.closest('[data-ai]')){it.price=it.ai.price;if(it.ai.mrp)it.mrp=it.ai.mrp;if(it.ai.unit&&it.ai.unit!==(it.unit||'pc')){it.unit=it.ai.unit;it.qu=it.ai.unit}if(it.ai.offer&&it.ai.offer!=='0')it.offer=it.ai.offer;delete it.ai;delete it.check;save();buzz(10);return}
   if(e.target.closest('[data-aix]')){delete it.ai;save();return}
+  if(e.target.closest('[data-ly]')){it.li=it.ask;delete it.ask;save();buzz(10);return}
+  if(e.target.closest('[data-ln]')){it.li='x';delete it.ask;save();return}
   if(e.target.closest('[data-dupdel]')){removeItem(it);return}
   if(e.target.closest('[data-dupok]')){for(const o of [it,...(DUP.get(it.id)||[])])o.dupOk=true;save();return}
   if(e.target.closest('[data-retake]')){openScanner({retake:it.id});return}
@@ -481,7 +578,7 @@ $('list').addEventListener('click',e=>{
 });
 
 /* ---------- item sheet (add / edit; works while a label is still being read) ---------- */
-let editing=null,dirty=new Set();
+let editing=null,dirty=new Set(),listDirty=false;
 function setUnitUI(qu){const u=basisOf(qu);$('fPriceL').textContent=`Price ₹ ${u==='pc'?'each':u==='kg'?'per kg':'per litre'}`;$('fOfferL').hidden=u!=='pc'}
 function fillSheet(it){
   const g=it||{};
@@ -492,6 +589,8 @@ function fillSheet(it){
   if(!dirty.has('fQu'))$('fQu').value=g.qu||g.unit||'pc';
   if(!dirty.has('fOffer'))$('fOffer').value=g.offer||'0';
   setUnitUI($('fQu').value);
+  $('fListL').hidden=!S.list.length;
+  if(S.list.length&&!listDirty){$('fList').innerHTML='<option value="">Not on the list</option>'+S.list.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');$('fList').value=(LE(g.li)||LE(g.ask)||{}).id||''}
   const reading=it&&(it.status==='reading'||it.status==='ai');
   $('sThumb').hidden=!(it&&it.thumb);if(it&&it.thumb)sheetPhoto(it);
   $('sNote').textContent=!it?'':reading?'Reading this label… Fields fill in when done; anything you type is kept.':it.status==='failed'?'Couldn\'t read this label. Zoom in, type the price, or retake the photo.':`Pinch or double-tap to zoom${it.box?' · outlined: the label that was read. Tap another label to read it instead':''}.`;
@@ -520,7 +619,7 @@ $('sPick').onclick=async()=>{
   dirty.clear();reaim(j,sPt);sPt=null;fillSheet(it);
 };
 function openSheet(it){
-  editing=it||null;dirty=new Set();sPt=null;$('sPick').hidden=true;sZoom.reset();
+  editing=it||null;dirty=new Set();listDirty=false;sPt=null;$('sPick').hidden=true;sZoom.reset();
   $('sheetTitle').textContent=it?(it.status==='reading'?'Item (reading…)':'Edit item'):'Add item';
   fillSheet(it);
   $('saveBtn').textContent=it?'Save':'Add to cart';
@@ -536,6 +635,7 @@ function readForm(){
 function prev(){const v=readForm();$('prevVal').textContent=v.price==null?'–':inr(line(v).cost)}
 ['fName','fPrice','fMrp','fQty','fQu','fOffer'].forEach(id=>$(id).addEventListener('input',()=>{dirty.add(id);if(id==='fQu')setUnitUI($('fQu').value);if(id==='fPrice')$('fPrice').classList.remove('chk');prev()}));
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;$('fPrice').value=b.dataset.p;dirty.add('fPrice');$('fPrice').classList.remove('chk');prev();buzz(10)});
+$('fList').addEventListener('change',()=>listDirty=true);
 $('cancelBtn').onclick=()=>$('sheet').close();
 $('sheet').addEventListener('close',()=>sZoom.reset());
 $('form').addEventListener('submit',e=>{
@@ -543,9 +643,10 @@ $('form').addEventListener('submit',e=>{
   const v=readForm();
   if(!editing){
     if(v.price==null){$('fPrice').focus();return}
+    let m='';
     const same=v.name&&S.items.find(i=>i.name&&i.name.toLowerCase()===v.name.toLowerCase()&&i.price===v.price&&(i.qu||'pc')===v.qu);
-    if(same){same.qty=round3(same.qty+v.qty);same.offer=v.offer}else S.items.unshift({id:uid(),...v,added:Date.now()});
-    toast(`Added ${v.name||'item'} · ${inr(line(v).cost)}`);
+    if(same){same.qty=round3(same.qty+v.qty);same.offer=v.offer}else{const it={id:uid(),...v,added:Date.now()};S.items.unshift(it);if(listDirty)it.li=$('fList').value||'x';else m=autoMatch(it,true)}
+    toast(`Added ${v.name||'item'} · ${inr(line(v).cost)}${m?` · ${m}`:''}`);
   }else{
     const it=editing,U=it.user=it.user||{};
     // fields typed while the label is read are marked, so the reader never overwrites them
@@ -558,6 +659,7 @@ $('form').addEventListener('submit',e=>{
     if(it.price!=null&&it.status==='failed')delete it.status;
     if(dirty.has('fPrice'))delete it.check;
     if(it.status!=='reading')delete it.check;
+    if(listDirty){it.li=$('fList').value||'x';delete it.ask}else autoMatch(it);
     learnFrom(it);
   }
   $('sheet').close();save();
@@ -579,6 +681,26 @@ $('delBtn').onclick=()=>{const it=editing;$('sheet').close();removeItem(it)};
 $('sRetake').onclick=()=>{const it=editing;$('sheet').close();if(it)openScanner({retake:it.id})};
 $('addBtn').onclick=()=>openSheet();
 
+/* ---------- shopping list panel ---------- */
+$('lAddBtn').onclick=()=>{const t=$('lAdd').value;if(!t.trim()){$('lAdd').focus();return}const n=addToList(t);
+  if(!n){toast('Write one item per line, like "Butter - 500gm"');return}$('lAdd').value='';save();toast(`Added ${n} item${n===1?'':'s'} to your list`)};
+$('lItems').addEventListener('click',ev=>{
+  const row=ev.target.closest('.li');if(!row)return;const e=LE(row.dataset.e);if(!e)return;
+  if(ev.target.closest('[data-tick]')){const auto=linked(e).length>0&&ShopList.remain(e,linked(e))===0;if(eDone(e))e.done=auto?false:undefined;else e.done=true;if(e.done===undefined)delete e.done;buzz(10);save();return}
+  if(ev.target.closest('[data-eedit]')){
+    const txt=e.name+(e.u==='pc'?(e.q>1?` - ${e.q}`:''):` - ${ShopList.fmt(e.q,e.u)}`);
+    modal('List item',`<div class="f"><label class="w">Item and amount<input id="eTxt" value="${esc(txt)}" autocomplete="off"></label></div>`,
+      [['Remove','sec',()=>{const i=S.list.indexOf(e);S.list.splice(i,1);for(const it of S.items){if(it.li===e.id)delete it.li;if(it.ask===e.id)delete it.ask}save();toast(`Removed ${e.name} from the list`,()=>S.list.splice(i,0,e))}],
+       ['Save','pri',()=>{const v=ShopList.parseLine($('eTxt').value);if(v){Object.assign(e,v);save()}}]]);
+    setTimeout(()=>$('eTxt').focus(),60);
+  }
+});
+$('lClear').onclick=()=>modal('Clear the shopping list?','<p>All list items are removed. The cart stays as it is.</p>',[['Cancel','sec'],['Clear list','pri',()=>{
+  const old=S.list;S.list=[];for(const it of S.items){delete it.li;delete it.ask}save();toast('List cleared',()=>{S.list=old})}]]);
+$('planBar').onclick=()=>{$('lHost').prepend($('plan'));$('lSheet').showModal();render()};
+$('lDone').onclick=()=>$('lSheet').close();
+$('lSheet').addEventListener('close',()=>{$('list').before($('plan'));render()});
+
 /* ---------- budget ---------- */
 $('budgetBtn').onclick=()=>{$('bVal').value=S.budget||'';$('bSheet').showModal();setTimeout(()=>$('bVal').select(),60)};
 $('bForm').addEventListener('submit',e=>{e.preventDefault();S.budget=Math.max(0,parseFloat($('bVal').value)||0);S.budgetAt=Date.now();$('bSheet').close();save()});
@@ -594,16 +716,23 @@ function modal(title,bodyHTML,buttons,onDismiss){
   const last=$('mRow').lastElementChild;if(last)last.focus();   // the safe / primary choice gets the focus
 }
 // close the trip: save it to history and start an empty cart
+// the list after a trip: what was bought goes; the rest (or what's left of it) stays for next time
+function carryList(){
+  let n=0;S.list=S.list.filter(e=>{const x=entryInfo(e);if(x.d)return false;if(x.its.length&&x.need>0&&x.need<e.q)e.q=Math.round(x.need*1000)/1000;delete e.done;n++;return true});
+  return n;
+}
 function archiveTrip(){
   let tot=0,sv=0;const its=S.items.filter(i=>i.price!=null).map(i=>{const l=line(i);tot+=l.cost;sv+=l.save;return{name:i.name,price:i.price,mrp:i.mrp,qty:i.qty,qu:i.qu||'pc',unit:i.unit||'pc',offer:i.offer,cost:Math.round(l.cost*100)/100}});
   if(its.length)S.trips.unshift({id:uid(),at:Date.now(),start:S.session&&S.session.at||null,total:Math.round(tot*100)/100,saved:Math.round(sv*100)/100,budget:S.budget||0,items:its});
+  const moved=carryList();
   cancelAllJobs();S.items=[];S.session={at:Date.now()};save();prunePhotos();
+  if(moved)setTimeout(()=>toast(`${moved} item${moved===1?'':'s'} not bought moved to your next list`),3400);
   return tot;
 }
 function finish(){
   if(!S.items.length){toast('Cart is empty');return}
   const {total,wait,fix}=totals();
-  modal('Done shopping?',`<p>Final estimate <b>${inr(total)}</b>.${wait?` ${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?` ${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} The trip is saved to your history and the cart is cleared.</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const t=archiveTrip();toast(`Trip saved: ${inr(t)}`)}]]);
+  modal('Done shopping?',`<p>Final estimate <b>${inr(total)}</b>.${wait?` ${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?` ${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} The trip is saved to your history and the cart is cleared.${(()=>{const o=S.list.filter(e=>!eDone(e)).length;return o?` ${o} list item${o===1?'':'s'} not bought move${o===1?'s':''} to your next list.`:''})()}</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const t=archiveTrip();toast(`Trip saved: ${inr(t)}`)}]]);
 }
 $('doneBtn').onclick=finish;$('finBtn').onclick=finish;
 $('clearBtn').onclick=()=>modal('Clear the cart?','<p>All items are removed without saving the trip to history.</p>',[['Cancel','sec'],['Clear cart','pri',()=>{
@@ -876,6 +1005,7 @@ function applyRead(it,j,quiet){
   delete it.err;it.box=j.box||null;
   if(j.aiWait)it.status='ai';else delete it.status;
   READS.set(it.id,r);
+  autoMatch(it,quiet);
   save();
   if(editing===it&&$('sheet').open)fillSheet(it);
 }

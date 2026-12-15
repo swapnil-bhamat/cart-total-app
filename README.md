@@ -48,6 +48,19 @@ If both readers agree, the price counts as confirmed. The key is stored only on 
 only to the chosen service. Use a key with a monthly spending limit. Every AI-assisted scan is saved as a labelled
 tuning sample, so the offline reader can be improved from real labels.
 
+## Shopping list
+- **At home:** with an empty cart the home screen is the list. Type or paste it, one item per line
+  ("Butter - 500gm", "Wheat - 10kg", "Shampoo - 2", "दूध 1 लीटर"); the app splits each line into item and amount.
+  After a few trips it estimates the list from past prices: "List estimate ₹990 · Budget ₹3,000".
+- **In the store:** a scanned label ticks its list item by itself ("✓ Butter"), also across languages
+  (butter = मक्खन = लोणी, wheat = atta = गेहूं = पीठ…, see `list.js`) and with OCR typos. Amounts count up: "Soap - 5"
+  shows 3/5, "Wheat - 10kg" is done after two 5 kg bags. Unsure matches ask on the cart row ("For *Milk* on your list?
+  Yes / No"); items not on the list are grouped under **Extras** with their total. Tap **List 4/12** above the cart to
+  see or edit the list; tap a circle to tick an item by hand.
+- **Budget:** the header shows "₹1,210 in cart + about ₹1,770 to buy = ₹2,980 of ₹3,000" and turns amber when the
+  projected total goes over budget.
+- **Done shopping:** what wasn't bought (or what's left of it) stays on the list for next time.
+
 ## Your data stays on your phone
 No account, no sign-in, no server: the cart, budget, trip history, what the reader learned and the label photos are
 stored only on the phone (localStorage + IndexedDB). Nothing is sent anywhere unless you turn on the AI double-check,
@@ -115,7 +128,7 @@ on the phone (IndexedDB, removed with the trip they belong to).
 - Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas)
 
 ## Browser tests (mocked services, no keys needed)
-`tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
+`tools/e2e/list-flow.py` checks the shopping list (no camera needed). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
 flow with pass/fail and an exit code (the two-labels / tap-to-pick / photo zoom part runs only when the private sheet
 photo in `ocr/test-images/` is present). The other `tools/e2e/*.py` (Playwright, serve this folder on :8765) play real label videos from `/tmp/<name>.y4m`: offline English and Hindi/Marathi scans, every AI vendor's
 request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint).
