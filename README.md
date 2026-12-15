@@ -82,6 +82,17 @@ Tap an item's thumbnail in the cart to open it with the full photo you took: pin
 ⤢ for full screen. Check the label against what was read and fix the name, price or MRP right there. Full photos stay
 on the phone (IndexedDB, removed with the trip they belong to).
 
+## Family sync relay (setup once, by whoever hosts the app)
+Paired phones sync through a tiny Cloudflare Worker in `relay/`. It passes sealed (end-to-end encrypted) messages
+between phones paired with each other and stores nothing: no database, request logs off. Free plan is plenty.
+1. Create a free account at https://dash.cloudflare.com/sign-up (no card needed for the free plan).
+2. In a terminal: `cd relay && npx wrangler@4 login` → the browser opens → **Allow**.
+3. `npx wrangler@4 deploy`. The first time it asks for a `workers.dev` subdomain (any free name). It prints the relay
+   address, e.g. `https://shelfscan-relay.<name>.workers.dev`.
+4. Put that address in the app (relay setting in `index.html`, added with family sync).
+Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add your site there if you host elsewhere.
+Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
+
 ## How it works
 - `ocr/`: PaddleOCR PP-OCRv4 (text detection + recognition, ONNX) run by onnxruntime-web (WASM).
 - `ocr-worker.js`: runs that reader in a Web Worker (with small shims for the page-only APIs the bundle uses), so the

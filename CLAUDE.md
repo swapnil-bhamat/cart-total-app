@@ -22,6 +22,8 @@ only as an opt-in power-user extra) before adding features.
 | `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
 | `sw.js` | Service worker. Two caches: `SHELL` (`cart-shell-v${VERSION}`) for app files, `OCR` (`cart-ocr-v1`) for the ~48 MB models. Updates wait for the user to tap Reload. |
 | `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `tess/` (Tesseract.js + hin/mar traineddata). Don't hand-edit. |
+| `relay/` | Cloudflare Worker + one Durable Object per room (`worker.js`, `wrangler.toml`): forwards sealed binary messages between paired phones, stores nothing, sends `{"peers":n}`. Not served by Pages (not in `dist.sh`). Local: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`; test `tools/e2e/relay.py`. |
+| `tools/pair-test/` | Dev page: QR-paired WebRTC over a hotspot with a walk-away log (vendored qrcode-generator MIT, jsQR Apache-2.0). Not deployed. |
 | `tools/` | Node/Python dev tooling: tests, eval, label generator, OCR bundle build. Not served to users (not in SW caches). |
 
 ## Commands
