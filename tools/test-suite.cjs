@@ -112,4 +112,50 @@ ok('count up: loose 500 g by weight', L.remain({ q: 500, u: 'g' }, [{ name: 'But
 ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200 && L.pack('Maggi 4 x 70 g').q === 280);
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
 ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40, unit: 'kg' }, 10000) === 400);
-console.log(`\n${pass}/${total} passed`);
+(async () => {
+  console.log('--- family sync ---');
+  const F = require('../family.js');
+  const key = F.newKey(), other = F.newKey();
+  const url = F.link('https://x.github.io/shelf-scan/', key, 'Asha आई');
+  const pl = F.parseLink(url);
+  ok('pairing link round-trips key and name (incl. Devanagari)', pl && pl.key === key && pl.name === 'Asha आई', pl);
+  ok('random text is not a pairing link', F.parseLink('https://example.com/#x=1') === null);
+  const r1 = await F.room(key);
+  ok('room is a 64-hex hash, not the key', /^[0-9a-f]{64}$/.test(r1) && !r1.includes(key) && r1 !== await F.room(other));
+  const box = await F.seal(key, { t: 'put', items: [{ id: 'a', name: 'Amul Butter' }] });
+  ok('sealed message hides the content', !Buffer.from(box).toString('latin1').includes('Butter'));
+  ok('sealed message opens with the family key', (await F.open(key, box)).items[0].name === 'Amul Butter');
+  let bad = false; try { await F.open(other, box); } catch (e) { bad = true; }
+  ok('another family key cannot open it', bad);
+  const now = Date.now(), A = { items: [{ id: 'i1', name: 'Butter', u: now - 5000, added: 1 }, { id: 'i2', name: 'Soap', u: now - 4000, added: 2 }], deleted: {},
+    list: [{ id: 'l1', name: 'Butter', q: 500, u: 'g', ut: now - 9000, at: 1 }], listDel: {}, budget: 3000, budgetAt: now - 1000, trips: [{ id: 't1', at: 1 }] };
+  const B = { items: [{ id: 'i1', name: 'Amul Butter', u: now - 1000, added: 1 }, { id: 'i3', name: 'Atta', u: now - 3000, added: 3 }], deleted: { i2: now - 2000 },
+    list: [{ id: 'l2', name: 'Wheat', q: 10000, u: 'g', ut: now - 8000, at: 2 }], listDel: {}, budget: 5000, budgetAt: now - 9000, trips: [{ id: 't2', at: 2 }] };
+  const M = F.merge(A, B);
+  ok('merge: newer edit wins, deletion is kept, new item arrives', M.items.map(i => i.name).join('|') === 'Atta|Amul Butter', M.items);
+  ok('merge: list entries from both phones, units intact', M.list.map(e => e.name + e.u).join('|') === 'Butterg|Wheatg', M.list);
+  const L2 = F.merge(M, { list: [{ id: 'l1', name: 'Butter', q: 250, u: 'g', ut: now }] });
+  ok('merge: newer list edit wins', L2.list.find(e => e.id === 'l1').q === 250, L2.list);
+  ok('merge: newest budget wins (local was set later)', M.budget === 3000);
+  ok('merge: trips combined', M.trips.length === 2);
+  const M2 = F.merge(B, A);
+  ok('merge is the same from both sides', JSON.stringify(M2.items.map(i => i.id + i.name)) === JSON.stringify(M.items.map(i => i.id + i.name)) && M2.budget === 3000);
+  const M3 = F.merge(M, { items: [{ id: 'i1', name: 'old', u: now - 99999 }] });
+  ok('merge: an older copy never overwrites a newer edit', M3.items.find(i => i.id === 'i1').name === 'Amul Butter');
+  const big = { items: Array.from({ length: 50 }, (_, i) => ({ id: 'x' + i, thumb: 'data:image/jpeg;base64,' + 'A'.repeat(8000) })), list: [{ id: 'l' }] };
+  const ps = F.parts(big);
+  ok('a big cart is split into parts under the relay limit', ps.length > 1 && ps.every(p => JSON.stringify(p).length < 160000) && ps.reduce((n, p) => n + p.items.length, 0) === 50 && ps[0].list.length === 1, ps.map(p => JSON.stringify(p).length));
+  // Devanagari line reader (devarec.js) + ₹ fix-up (hybrid.js)
+  const D = require('../devarec.js'), HY = require('../hybrid.js');
+  ok('devarec: width keeps the aspect at 48 px high, capped', D.WIDTH(200, 40) === 240 && D.WIDTH(100000, 10) === 3200);
+  const px = new Uint8ClampedArray(2 * 48 * 4); px[0] = 255; px[2] = 0;   // pixel 0: red
+  const t = D.input(px, 2);
+  ok('devarec: input is BGR, scaled to -1..1, padded to 320 wide', t.dims.join() === '1,3,48,320' && t.data[0] === -1 && t.data[2 * 48 * 320] === 1 && t.data[319] === 0, t.dims);
+  const dict = D.dictOf('क\nम\n₹\n1'), C = dict.length + 1, row = j => Array.from({ length: C }, (_, i) => i === j ? 0.9 : 0.01);
+  const probs = [1, 1, 0, 1, 2, 3, 0, 4].flatMap(row);   // क क _ क म ₹ _ 1 → repeats merge, a blank splits them
+  const dec = D.decode(probs, [1, 8, C], dict);
+  ok('devarec: CTC decode merges repeats, blanks split them', dec.text === 'ककम₹1' && Math.round(dec.confidence) === 90, dec);
+  ok('fixRupee: "३ 45" before a number → ₹45', HY.fixRupee('एमआरपी ३ 45', 'MRP 45') === 'एमआरपी ₹45');
+  ok('fixRupee: "२84" → ₹84 only when the main model read 84', HY.fixRupee('मूल्य २84', 'R84') === 'मूल्य ₹84' && HY.fixRupee('मूल्य २84', '284') === 'मूल्य २84');
+  console.log(`\n${pass}/${total} passed`);
+})();

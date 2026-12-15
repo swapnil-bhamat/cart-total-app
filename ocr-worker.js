@@ -3,7 +3,13 @@
 // things it touches: `new Image()` (→ createImageBitmap) and `document.createElement('canvas')` (→ OffscreenCanvas).
 //   → {type:'init', base, minMean}                 ← {type:'ready'} | {type:'error', message}
 //   → {type:'detect', id, blob}                     ← {type:'result', id, lines, rw, rh} | {type:'error', id, message}
-let ocr = null;
+//   → {type:'rec', id, px, w}  (one text line, 48 px high RGBA)  ← {type:'text', id, text, confidence}   Hindi/Marathi, see devarec.js
+let ocr = null, base = '', deva = null;
+const devaRec = () => deva || (deva = (async () => {   // PP-OCRv5 Devanagari line reader, loaded the first time it's needed
+  importScripts(base + '../devarec.js');
+  const [sess, dict] = await Promise.all([ort.InferenceSession.create(base + 'devanagari_PP-OCRv5_mobile_rec.onnx'), fetch(base + 'devanagari_dict.txt').then(r => r.text())]);
+  return { sess, dict: DevaRec.dictOf(dict) };
+})().catch(e => { deva = null; throw e; }));
 
 function shim() {
   self.document = self.document || { createElement: () => new OffscreenCanvas(1, 1), body: { append() {} } };
@@ -22,7 +28,7 @@ self.onmessage = async (e) => {
   const m = e.data || {};
   if (m.type === 'init') {
     try {
-      importScripts(m.base + 'ocr.bundle.js');
+      base = m.base; importScripts(m.base + 'ocr.bundle.js');
       shim();
       ort.env.wasm.wasmPaths = m.base;
       ort.env.wasm.numThreads = 1;
@@ -37,5 +43,11 @@ self.onmessage = async (e) => {
       postMessage({ type: 'result', id: m.id, lines: (res.texts || res).map(l => ({ text: l.text, mean: l.mean, box: l.box })), rw: res.resizedImageWidth, rh: res.resizedImageHeight });
     } catch (err) { postMessage({ type: 'error', id: m.id, message: String((err && err.message) || err) }); }
     finally { URL.revokeObjectURL(url); }
+  } else if (m.type === 'rec') {
+    try {
+      const { sess, dict } = await devaRec(), t = DevaRec.input(m.px, m.w);
+      const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor('float32', t.data, t.dims) }), r = out[sess.outputNames[0]];
+      postMessage({ type: 'text', id: m.id, ...DevaRec.decode(r.data, r.dims, dict) });
+    } catch (err) { postMessage({ type: 'error', id: m.id, message: String((err && err.message) || err) }); }
   }
 };

@@ -1,0 +1,127 @@
+# Family sync regression test: two phones (separate browsers) pair once by QR (phone B's fake camera films phone A's
+# code), then share list, cart, budget and trips through the relay; app closed / offline / back; stop sharing.
+# Needs: app on :8765 (python3 -m http.server 8765) and a relay: cd relay && npx wrangler@4 dev --port 8787 --ip 127.0.0.1
+# (or RELAY=https://… for the deployed one). Needs ffmpeg. Exit code 0 = all passed.
+import asyncio, sys, os, subprocess, tempfile
+from playwright.async_api import async_playwright
+
+URL = 'http://localhost:8765/'
+RELAY = os.environ.get('RELAY', 'http://127.0.0.1:8787')
+D = tempfile.mkdtemp(prefix='shelfscan-family-')
+fails = []
+def ok(c, n, g=''):
+    print(('PASS ' if c else 'FAIL ') + n + ('' if c else f'  (got: {g})'))
+    if not c: fails.append(n)
+
+async def fresh(pg):
+    await pg.goto(URL); await pg.evaluate(f"localStorage.clear();localStorage.setItem('cartTotal.relay','{RELAY}')"); await pg.reload()
+    await pg.wait_for_timeout(500)
+    if await pg.evaluate('mSheet.open'): await pg.click('#mRow .pri')
+
+async def add(pg, name, price, qty=1):
+    await pg.click('#addBtn'); await pg.fill('#fName', name); await pg.fill('#fPrice', str(price)); await pg.fill('#fQty', str(qty))
+    await pg.click('#saveBtn'); await pg.wait_for_timeout(200)
+
+async def until(pg, js, what, t=10000):
+    try: await pg.wait_for_function(js, timeout=t); return True
+    except Exception: ok(False, 'timed out waiting: ' + what); return False
+
+S = "__shelfscan.S"
+async def main():
+    async with async_playwright() as p:
+        # ---- phone A: own list and cart, then "Share with family" ----
+        ba = await p.chromium.launch(); A = await (await ba.new_context(viewport={'width': 390, 'height': 844})).new_page()
+        errs = []; A.on('pageerror', lambda e: errs.append('A: ' + str(e)))
+        await fresh(A)
+        await A.fill('#lAdd', 'Butter - 500gm\nShampoo - 2'); await A.click('#lAddBtn')
+        await add(A, 'Lux Soap 100 g', 40)
+        await A.click('#setBtn'); await A.click('#famShare')
+        await A.fill('#nmIn', 'Asha'); await A.click('#mRow .pri'); await A.wait_for_selector('#qrSheet[open]')
+        ok(await A.is_visible('#famChip'), 'A: family chip shows after sharing')
+        await A.locator('#qrCv').screenshot(path=f'{D}/qr.png'); await A.screenshot(path=f'{D}/f1_share.png')
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-loop', '1', '-i', f'{D}/qr.png', '-vf',
+                        'scale=640:640:force_original_aspect_ratio=decrease,pad=960:720:(ow-iw)/2:(oh-ih)/2:white',
+                        '-t', '2', '-pix_fmt', 'yuv420p', f'{D}/qr.y4m'], check=True)
+
+        # ---- phone B: own list, then "Join a family" and scan A's code with the camera ----
+        bb = await p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', f'--use-file-for-fake-video-capture={D}/qr.y4m'])
+        ctxB = await bb.new_context(viewport={'width': 390, 'height': 844}, permissions=['camera'])
+        B = await ctxB.new_page(); B.on('pageerror', lambda e: errs.append('B: ' + str(e)))
+        await fresh(B)
+        await B.fill('#lAdd', 'Sugar 1 kg'); await B.click('#lAddBtn')
+        await B.click('#setBtn'); await B.click('#famJoin')
+        await B.fill('#nmIn', 'Ravi'); await B.click('#mRow .pri')
+        await until(B, f"!!{S} && __shelfscan.fam.state().fam", 'B scans the code and joins', 20000)
+        ok(True, 'B: camera read A\'s QR code and joined')
+        await until(B, "__shelfscan.fam.state().peers===1", 'B sees A online')
+        await until(A, "__shelfscan.fam.state().peers===1", 'A sees B online')
+        await A.wait_for_timeout(800)
+        ok('Connected to Ravi' in (await A.inner_text('#qrWho')) or not await A.evaluate('qrSheet.open'), 'A: code sheet says "Connected to Ravi" and closes')
+        await until(B, f"{S}.list.length===3 && {S}.items.length===1", 'B gets A\'s list and cart')
+        await until(A, f"{S}.list.length===3", 'A gets B\'s list item')
+        lb = await B.evaluate(f"{S}.list.map(e=>e.name).sort().join()")
+        ok(lb == 'Butter,Shampoo,Sugar', 'lists from both phones merged on both', lb)
+        bu = await B.evaluate(f"(e=>e&&e.q+e.u)({S}.list.find(e=>e.name==='Butter'))")
+        ok(bu == '500g', 'amounts arrive intact (Butter 500 g)', bu)
+        await A.click('#qrDone') if await A.evaluate('qrSheet.open') else None
+        await A.keyboard.press('Escape'); await B.keyboard.press('Escape')
+        chip = await A.inner_text('#famChip'); ok('Ravi' in chip, 'A: chip shows "👥 Ravi"', chip)
+        await B.screenshot(path=f'{D}/f2_joined_B.png')
+        meta = await B.locator('.item', has_text='Lux Soap').inner_text(); ok('Asha' in meta, 'B: A\'s item shows "Asha"', meta)
+
+        # ---- B picks the shampoo: A's list ticks, with B's name ----
+        await add(B, 'Clinic Plus Shampoo 340 ml', 199, 2)
+        await until(A, f"{S}.items.some(i=>/Clinic/.test(i.name))", 'A gets B\'s shampoo')
+        await A.wait_for_timeout(300)
+        ok('Shampoo picked by Ravi' in await A.inner_text('#toastMsg'), 'A: toast "✓ Shampoo picked by Ravi"', await A.inner_text('#toastMsg'))
+        await A.click('#planBar'); ent = await A.locator('.li', has_text='Shampoo').inner_text(); await A.click('#lDone')
+        ok('by Ravi' in ent, 'A: list shows Shampoo "by Ravi"', ent)
+
+        # ---- budget and removal sync ----
+        await A.click('#budgetBtn'); await A.fill('#bVal', '3000'); await A.click('#bForm .pri')
+        await until(B, f"{S}.budget===3000", 'B gets A\'s budget')
+        ok('3,000' in await B.inner_text('#budgetBtn'), 'B: budget ₹3,000 from A')
+        await A.locator('.item', has_text='Lux Soap').locator('[data-d="-1"]').click()
+        await until(B, f"!{S}.items.some(i=>/Lux/.test(i.name))", 'removal reaches B')
+        ok(True, 'A removes Lux Soap → gone on B')
+
+        # ---- B's app closed: A shows "not connected"; A keeps working; B comes back and catches up ----
+        await B.close()
+        await until(A, "__shelfscan.fam.state().peers===0", 'A notices B gone')
+        await A.wait_for_timeout(200)
+        await A.screenshot(path=f'{D}/f3_A_bar.png')
+        ok(await A.is_visible('#famBar') and 'Not connected to Ravi' in await A.inner_text('#famBarMsg'), 'A: bar "Not connected to Ravi"', await A.inner_text('#famBarMsg'))
+        await A.fill('#lAdd', 'Eggs - 12') if await A.is_visible('#lAdd') else None
+        await A.click('#planBar'); await A.fill('#lAdd', 'Eggs - 12'); await A.click('#lAddBtn'); await A.click('#lDone')
+        B = await ctxB.new_page(); B.on('pageerror', lambda e: errs.append('B: ' + str(e)))
+        await B.goto(URL); await B.wait_for_timeout(400)
+        if await B.evaluate('mSheet.open'): await B.click('#mRow .pri')
+        await until(B, f"{S}.list.some(e=>e.name==='Eggs')", 'B catches up after reopening, without scanning')
+        ok(True, 'B reopened: gets "Eggs" added while it was closed, no scanning')
+        await until(A, "__shelfscan.fam.state().peers===1", 'A sees B back')
+        ok(await A.is_hidden('#famBar'), 'A: bar gone when B is back')
+
+        # ---- B offline (no network), edits, back online ----
+        await ctxB.set_offline(True); await B.wait_for_timeout(300)
+        await add(B, 'Amul Butter 500 g', 275)
+        await ctxB.set_offline(False); await B.evaluate("__shelfscan.fam.kick&&0"); await B.evaluate("dispatchEvent(new Event('online'))")
+        got = await A.wait_for_function(f"{S}.items.some(i=>/Amul/.test(i.name))", timeout=40000) and True
+        ok(got, 'B\'s offline edit reaches A when B is back online')
+
+        # ---- Done shopping on A: trip on both, carts empty on both, list carries over ----
+        await A.click('#finBtn'); body = await A.inner_text('#mBody'); await A.click('#mRow .pri')
+        ok('every family phone' in body, 'Finish says the cart clears on every family phone', body)
+        await until(B, f"{S}.items.length===0 && {S}.trips.length===1", 'B: cart cleared and trip in history')
+        lb = await B.evaluate(f"{S}.list.map(e=>e.name).sort().join()")
+        ok(lb == 'Eggs,Sugar', 'B: next list = what wasn\'t bought (Eggs, Sugar)', lb)
+
+        # ---- B stops sharing ----
+        await B.click('#setBtn'); await B.click('#famLeave'); await B.click('#mRow .pri'); await B.keyboard.press('Escape')
+        await until(A, "__shelfscan.fam.state().peers===0", 'A sees B leave')
+        ok(await B.is_hidden('#famChip') and await B.evaluate(f"{S}.list.length") == 2, 'B: sharing off, keeps its own copy')
+        ok(not errs, 'no page errors', errs)
+        await ba.close(); await bb.close()
+    print('screenshots in', D)
+    print('\nALL PASSED' if not fails else f'\n{len(fails)} FAILED'); sys.exit(1 if fails else 0)
+
+asyncio.run(main())

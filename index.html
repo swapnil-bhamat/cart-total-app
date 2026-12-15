@@ -80,6 +80,9 @@ main{max-width:720px;margin:0 auto;padding:12px}
 .fix button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--card);border:1.5px solid var(--bad);color:var(--bad);font-weight:700;font-size:14px}
 .aiflag{display:inline-block;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650;min-height:32px}
 .dupflag{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650}
+.pchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;font-weight:650;color:#7a4b00}
+.pchips button{background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 10px;min-height:36px;font-size:14px;font-weight:700;display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
+.pchips button.on{outline:2px solid #e0a43a}.pchips small{font-size:10px;font-weight:600;opacity:.8}
 .dupflag span{flex-basis:100%}.dupflag button{font-size:13px;font-weight:700;color:var(--gt);padding:2px 0;min-height:32px}
 .aiflag+.aix{font-size:13px;color:var(--mute);padding:4px 8px;min-height:32px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
@@ -138,6 +141,12 @@ dialog[open]{animation:up .18s ease-out}
 .zhint{font-size:13px;color:var(--mute);margin:6px 2px 0}
 .pickbtn{width:100%;margin-top:8px;min-height:46px}
 .sthumb{margin:-4px 0 12px}
+/* family sync */
+.famchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;background:rgba(255,255,255,.16);color:#fff;border-radius:99px;padding:3px 10px;min-height:28px;margin-left:8px;vertical-align:2px}
+.famchip.off{background:var(--y);color:#141a16}
+.fambar{background:#fff1d6;color:#7a4b00}
+#qrCv{display:block;width:100%;max-width:420px;margin:8px auto;image-rendering:pixelated;background:#fff;border-radius:12px}
+#fsVid{width:100%;border-radius:14px;background:#000;max-height:50vh;object-fit:cover}
 /* shopping list */
 .plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--sh)}
 .sheet .plan{border:0;box-shadow:none;padding:0;margin:0}
@@ -166,12 +175,13 @@ dialog[open]{animation:up .18s ease-out}
 </head>
 <body>
 <header id="hdr"><div class="hin">
-  <div class="hrow"><h1>ShelfScan <span class="offchip" id="offChip" hidden>Offline</span></h1><button class="budget num" id="budgetBtn">Budget</button></div>
+  <div class="hrow"><h1>ShelfScan <span class="offchip" id="offChip" hidden>Offline</span><button class="famchip" id="famChip" hidden></button></h1><button class="budget num" id="budgetBtn">Budget</button></div>
   <div class="tot"><span class="val num" id="total">₹0</span><span class="lbl num" id="cnt">Cart is empty</span></div>
   <div class="meter" id="meter"><i id="fill"></i><i id="proj"></i></div>
   <div class="sub num"><span id="left"></span><span id="saved"></span></div>
 </div></header>
 
+<div class="pwabar fambar" id="famBar" hidden><span id="famBarMsg"></span></div>
 <div class="pwabar" id="pwaBar" hidden><span id="pwaMsg"></span><button id="pwaGo"></button><button id="pwaX" aria-label="Dismiss">Not now</button></div>
 <main>
 <p class="note"><span id="ocrStatus">Preparing label reader…</span> <span id="offStatus"></span> <button class="tlink" id="tuneBtn" hidden></button></p>
@@ -229,6 +239,15 @@ dialog[open]{animation:up .18s ease-out}
 <!-- Shopping list while shopping (the #plan section moves in here) -->
 <dialog id="lSheet"><div class="sheet" id="lHost"><div class="row"><button type="button" class="big pri" id="lDone">Done</button></div></div></dialog>
 
+<!-- Family: show the pairing code / scan it -->
+<dialog id="qrSheet"><div class="sheet"><h2>Share with family</h2>
+  <p class="note">On the other phone: open ShelfScan → Settings → <b>Join a family</b>, and scan this code. You only do this once.</p>
+  <canvas id="qrCv"></canvas><p class="code" id="qrWho" aria-live="polite"></p>
+  <div class="row"><button type="button" class="big pri" id="qrDone">Done</button></div></div></dialog>
+<dialog id="famScan"><div class="sheet"><h2>Scan the family code</h2>
+  <video id="fsVid" playsinline muted></video><p class="note" id="fsMsg" aria-live="polite"></p>
+  <div class="row"><button type="button" class="big sec" id="fsCancel">Cancel</button></div></div></dialog>
+
 <!-- Budget sheet -->
 <dialog id="bSheet"><form class="sheet" id="bForm" method="dialog">
   <h2>Shopping budget</h2>
@@ -242,6 +261,11 @@ dialog[open]{animation:up .18s ease-out}
 <!-- Settings -->
 <dialog id="setSheet"><form class="sheet" id="setForm" method="dialog">
   <h2>Settings</h2>
+  <h3>Family sharing</h3>
+  <p class="note" id="famNote"></p>
+  <div class="f"><label class="w">Your name (shown to your family)<input id="famName" maxlength="24" autocomplete="off" placeholder="Asha"></label></div>
+  <div class="row"><button type="button" class="big sec" id="famShare">Share with family</button><button type="button" class="big sec" id="famJoin">Join a family</button></div>
+  <button type="button" class="del" id="famLeave" hidden>Stop family sharing on this phone</button>
   <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI double-check below.</p>
   <h3>For power users: AI double-check (your own key)</h3>
   <p class="note">The offline reader always works. With a key, an AI service also reads the label when online. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
@@ -281,8 +305,9 @@ dialog[open]{animation:up .18s ease-out}
 @keyframes fl{from{opacity:.7}}
 .stop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:10px}
 .stop .x{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;color:#fff;font-size:24px}
-.qchip{margin-left:auto;background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
-.stot{background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
+.stop .tool{font-size:16px;font-weight:700}.stop .tool[aria-pressed="true"]{background:var(--y);color:#141a16}
+.qchip{background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.stot{margin-right:auto;background:rgba(0,0,0,.55);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
 .shint{position:absolute;left:0;right:0;top:calc(20% - 40px);text-align:center;font-weight:600;padding:0 20px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sstat{position:absolute;left:16px;right:16px;top:calc(58% + 14px);text-align:center;font-weight:600;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sbtns{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 84px 1fr;gap:16px;align-items:center}
@@ -317,7 +342,7 @@ dialog[open]{animation:up .18s ease-out}
   <video id="video" playsinline muted></video>
   <div class="frame" id="frame"><i class="aimdot"></i></div>
   <div class="flash" id="flash"></div>
-  <div class="stop"><button class="x" id="closeScan" aria-label="Close camera">×</button><span class="stot num" id="sTot"></span><span class="qchip" id="qChip" hidden><i class="spin"></i><span id="qTxt"></span></span></div>
+  <div class="stop"><button class="x" id="closeScan" aria-label="Close camera">×</button><span class="stot num" id="sTot"></span><span class="qchip" id="qChip" hidden><i class="spin"></i><span id="qTxt"></span></span><button class="x tool" id="zoomBtn" hidden aria-label="Zoom">1×</button><button class="x tool" id="torchBtn" hidden aria-label="Torch" aria-pressed="false">🔦</button></div>
   <div class="shint" id="shint">Put the dot on the label you want</div>
   <div class="sstat" id="sstat"></div>
   <div class="sbtns" id="sBtns">
@@ -344,6 +369,7 @@ dialog[open]{animation:up .18s ease-out}
 <script src="aim.js"></script>
 <script src="ai.js"></script>
 <script src="list.js"></script>
+<script src="family.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -357,16 +383,33 @@ let S={budget:0,items:[],catalog:{},deleted:{},budgetAt:0,trips:[],session:null}
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 S.deleted=S.deleted||{};S.trips=S.trips||[];S.list=S.list||[];
 if(!S.budget&&!S.budgetAt)S.budget=DEFAULT_BUDGET;               // default 5k until the shopper sets one
+S.listDel=S.listDel||{};
+// this phone (labels it is reading are its own) and the family it shares with
+const DEV=(()=>{try{let d=localStorage.getItem('cartTotal.device');if(!d){d=uid();localStorage.setItem('cartTotal.device',d)}return d}catch(e){return 'x'}})();
+const FAMKEY='cartTotal.family.v1',NAMEKEY='cartTotal.name';let FAM=null;
+try{FAM=JSON.parse(localStorage.getItem(FAMKEY)||'null')}catch(e){}
+const saveFam=()=>{try{FAM?localStorage.setItem(FAMKEY,JSON.stringify(FAM)):localStorage.removeItem(FAMKEY)}catch(e){}};
+const myName=()=>{try{return localStorage.getItem(NAMEKEY)||''}catch(e){return ''}};
+const byMe=()=>FAM&&myName()?{by:myName()}:{};
 // a reload while labels were being read: those photos are gone, so ask for a retake
-for(const it of S.items){delete it.dev;delete it.by;if(it.status==='reading'){it.status='failed';it.err='interrupted'}else if(it.status==='ai')delete it.status}
+// (in a family, labels another phone is reading stay as they are: that phone finishes them)
+for(const it of S.items){if(it.dev&&it.dev!==DEV)continue;if(it.status==='reading'){it.status='failed';it.err='interrupted'}else if(it.status==='ai')delete it.status}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-/* stamp changed items / record deletions, so paired phones can merge their copies */
-const SNAP=new Map();const snapKey=i=>JSON.stringify({...i,u:0,ai:0});
-S.items.forEach(i=>SNAP.set(i.id,snapKey(i)));
+/* stamp changed items and list entries / record deletions, so paired phones can merge their copies;
+   OUT collects what changed here, to send to the family */
+const SNAP=new Map(),LSNAP=new Map();const snapKey=i=>JSON.stringify({...i,u:0,ai:0}),lsnapKey=e=>JSON.stringify({...e,ut:0});
+const OUT={items:new Map(),deleted:{},list:new Map(),listDel:{},budget:false,trips:false};
+let BAT=S.budgetAt,TOP=S.trips[0]&&S.trips[0].id;
+function resnap(){SNAP.clear();LSNAP.clear();S.items.forEach(i=>SNAP.set(i.id,snapKey(i)));S.list.forEach(e=>LSNAP.set(e.id,lsnapKey(e)));BAT=S.budgetAt;TOP=S.trips[0]&&S.trips[0].id}
+resnap();
 function stamp(){
-  const now=Date.now(),ids=new Set();
-  for(const i of S.items){ids.add(i.id);const k=snapKey(i);if(SNAP.get(i.id)!==k){i.u=now;i.added=i.added||now;SNAP.set(i.id,k)}}
-  for(const id of [...SNAP.keys()])if(!ids.has(id)){S.deleted[id]=now;SNAP.delete(id)}
+  const now=Date.now(),ids=new Set(),lids=new Set();
+  for(const i of S.items){ids.add(i.id);const k=snapKey(i);if(SNAP.get(i.id)!==k){i.u=now;i.added=i.added||now;SNAP.set(i.id,k);OUT.items.set(i.id,i)}}
+  for(const id of [...SNAP.keys()])if(!ids.has(id)){S.deleted[id]=OUT.deleted[id]=now;SNAP.delete(id);OUT.items.delete(id)}
+  for(const e of S.list){lids.add(e.id);const k=lsnapKey(e);if(LSNAP.get(e.id)!==k){e.ut=now;LSNAP.set(e.id,k);OUT.list.set(e.id,e)}}
+  for(const id of [...LSNAP.keys()])if(!lids.has(id)){S.listDel[id]=OUT.listDel[id]=now;LSNAP.delete(id);OUT.list.delete(id)}
+  if(S.budgetAt!==BAT){BAT=S.budgetAt;OUT.budget=true}
+  const top=S.trips[0]&&S.trips[0].id;if(top!==TOP){TOP=top;OUT.trips=true}
 }
 const MKEY='cartTotal.memory.v1';let MEM={};
 try{MEM=JSON.parse(localStorage.getItem(MKEY)||'{}')||{}}catch(e){}
@@ -414,24 +457,50 @@ const SPIN='<i class="spin"></i>';
 function rowHTML(it){
   const l=line(it),u=it.unit||'pc',qu=it.qu||u;
   const tag=u==='pc'&&it.offer&&it.offer!=='0'?`<span class="tag">B${it.offer.replace(':','G')}</span>`:'';
-  const chk=it.check&&!it.status?'<span class="tag chk">Check</span>':'';
+  const pc=it.check&&!it.status&&it.price!=null?priceChoices(it):[];
+  const chk=it.check&&!it.status&&!pc.length?'<span class="tag chk">Check</span>':'';
   const free=u==='pc'&&l.paid<it.qty?` · ${it.qty-l.paid} free`:'';
   const thumb=it.thumb?`<img class="th" data-edit src="${it.thumb}" alt="Label photo">`:`<span class="th" data-edit aria-hidden="true">${esc((it.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
   let st='',meta='';
-  if(it.status==='reading')st=`<div class="st">${SPIN}Reading label…</div>`;
+  const by=it.by&&it.by!==myName()?it.by:'';
+  if(it.status==='reading')st=`<div class="st">${SPIN}${it.dev&&it.dev!==DEV?`Being read on ${esc(by||'another')}'s phone…`:'Reading label…'}</div>`;
   else if(it.status==='ai')st=`<div class="st">${SPIN}Checking with ${esc(aiSrc())}…</div>`;
   else if(it.status==='failed')st=`<div class="st">${it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
-  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}`;
+  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}${by?` · ${esc(by)}`:''}`;
+  else if(by)meta=esc(by);
   const name=it.name||(it.status==='reading'?'New item':'Item');
   const le=LE(it.li),ask=!le&&LE(it.ask),lt=le?`<span class="tag lst">✓ ${esc(le.name)}</span>`:'';
   const q=`<div class="qty"><button data-d="-1" aria-label="Less">−</button><span class="num">${esc(u==='pc'?it.qty:fmtQty(it.qty,qu))}</span><button data-d="1" aria-label="More">+</button></div>`;
   return `<div class="item ${it.status||''}" data-id="${it.id}">${thumb}
     <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}${lt}</div>${meta?`<div class="meta num">${meta}</div>`:''}${st}
     ${ask?`<div class="dupflag"><span>For <b>${esc(ask.name)}</b> on your list?</span><button data-ly>Yes</button><button data-ln>No</button></div>`:''}
+    ${pc.length?`<div class="pchips"><span>Check the price:</span>${pc.map(a=>`<button data-pp="${a.price}"${a.price===it.price?' class="on"':''}>${inr(a.price)}${a.why?`<small>${esc(a.why)}</small>`:''}</button>`).join('')}</div>`:''}
     ${DUP.has(it.id)?`<div class="dupflag">${dupTxt(it)}<button data-dupdel>Remove</button><button data-dupok>Keep both</button></div>`:''}
     ${it.ai?`<button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}${perTxt(it.ai.unit||u).trim()==='each'?'':perTxt(it.ai.unit||u)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
     <div class="right"><div class="lt num">${it.price==null?(it.status==='failed'?'–':SPIN):inr(l.cost)}</div>${q}</div></div>`;
 }
+// an unsure price: the read price first, then the label's other prices and last trip's price (one tap picks)
+function priceChoices(it){
+  const o=[{price:it.price,why:'read'}],add=(price,why)=>{if(price>0&&!o.some(x=>x.price===price))o.push({price,why})};
+  if(it.mrp>it.price)add(it.mrp,'MRP');
+  for(const a of it.alts||[])add(a.price,a.why==='MRP'||a.why==='last time'?a.why:'');
+  return o.length>1?o.slice(0,4):[];
+}
+// the same product (same pack size) bought on an earlier trip, newest first
+function pastFor(it){
+  const x=normName(it.name),u=it.unit||'pc';if(!x)return null;
+  const A=new Set(x.split(' ')),pk=ShopList.pack(it.name);
+  for(const t of S.trips)for(const i of t.items||[]){
+    if(i.price==null||(i.unit||'pc')!==u)continue;
+    const y=normName(i.name);if(!y)continue;
+    const B=new Set(y.split(' '));let n=0;for(const w of A)if(B.has(w))n++;
+    if(n/Math.max(A.size,B.size)<.75)continue;
+    const pk2=ShopList.pack(i.name);if(pk&&pk2&&(pk.q!==pk2.q||pk.u!==pk2.u)||!pk!==!pk2)continue;
+    return{price:i.price,at:t.at};
+  }
+  return null;
+}
+const PAST_OFF=1.5;   // a read price this far from last trip's (×1.5 or ÷1.5) is flagged: misread digit, or a real change worth a look
 /* the same product added twice (a label scanned again): same price and
    (nearly) the same name. Flagged on both rows until removed or "Keep both"; never merged automatically */
 const normName=n=>String(n||'').toLowerCase().replace(/(\d)\s+(?=[a-z])/g,'$1').replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim();
@@ -447,11 +516,11 @@ function findDups(){
   for(let i=0;i<done.length;i++)for(let j=i+1;j<done.length;j++){const a=done[i],b=done[j];
     if((a.dupOk&&b.dupOk)||!sameItem(a,b))continue;
     (m.get(a.id)||m.set(a.id,[]).get(a.id)).push(b);(m.get(b.id)||m.set(b.id,[]).get(b.id)).push(a);
-    const k=[a.id,b.id].sort().join();if(!DUPSEEN.has(k)){DUPSEEN.add(k);if(dupReady)toast(`${a.name} is in the cart twice`)}}
+    const k=[a.id,b.id].sort().join();if(!DUPSEEN.has(k)){DUPSEEN.add(k);if(dupReady){const o=[a,b].find(x=>x.by&&x.by!==myName());toast(o?`${o.by} already added ${a.name}`:`${a.name} is in the cart twice`)}}}
   DUP=m;
 }
 let dupReady=false;setTimeout(()=>dupReady=true,1500);   // no message for duplicates already there at start
-const dupTxt=()=>'<span>In the cart twice</span>';
+const dupTxt=it=>{const o=[it,...DUP.get(it.id)].find(x=>x.by&&x.by!==myName());return `<span>${o?`Also added by ${esc(o.by)}`:'In the cart twice'}</span>`};
 /* ---------- shopping list: entries {id, name, q, u: pc|g|ml, done?}; a cart item points at its entry with `li`
    (or 'x': not on the list) and `ask` (unsure match waiting for Yes / No). Progress is counted from the cart. ---------- */
 const LE=id=>id&&id!=='x'&&S.list.find(e=>e.id===id)||null;
@@ -473,7 +542,8 @@ const progTxt=(e,x)=>!x.its.length||x.d&&e.q===1?'':e.u==='pc'?`${Math.min(x.g,e
 function planInfo(){let est=0,unk=0,open=0,done=0;for(const e of S.list){const x=entryInfo(e);if(x.d){done++;continue}open++;if(x.est>0)est+=x.est;else unk++}return{est,unk,open,done,n:S.list.length}}
 function entryHTML(e,x){
   const amt=e.u==='pc'?(e.q>1?`${e.q} pcs`:''):ShopList.fmt(e.q,e.u);
-  const meta=[amt,x.d&&x.its.length?'in cart':'',!x.d&&x.est>0?`about ${inr(Math.round(x.est))}`:''].filter(Boolean).join(' · ');
+  const who=(x.its.find(i=>i.by&&i.by!==myName())||{}).by||(e.done&&e.by&&e.by!==myName()?e.by:'');
+  const meta=[amt,x.d?(who?`by ${who}`:x.its.length?'in cart':''):who?`${who} is getting it`:'',!x.d&&x.est>0?`about ${inr(Math.round(x.est))}`:''].filter(Boolean).join(' · ');
   return `<div class="li${x.d?' done':''}" data-e="${e.id}"><button type="button" class="ck" data-tick aria-label="${x.d?'Untick':'Tick'} ${esc(e.name)}">${x.d?'✓':''}</button>
     <button type="button" class="ln" data-eedit><span class="lnm">${esc(e.name)}</span>${meta?`<span class="lm num">${esc(meta)}</span>`:''}</button><span class="lp num">${esc(progTxt(e,x))}</span></div>`;
 }
@@ -542,7 +612,7 @@ function render(){
   }else{$('meter').hidden=true;$('left').textContent=rest>0.5?`About ${inr(rest)} still to buy · no budget set`:'No budget set';$('budgetBtn').textContent='Set budget';wasOver=false}
   $('sTot').textContent=inr(total)+(S.budget>0?` / ${inr(S.budget)}`:'');
 }
-const save=()=>{stamp();persist();render()};
+const save=()=>{stamp();persist();render();famPush()};
 
 /* ---------- feedback ---------- */
 let ac;
@@ -563,6 +633,7 @@ $('list').addEventListener('click',e=>{
   const it=S.items.find(i=>i.id===row.dataset.id);if(!it)return;
   if(e.target.closest('[data-ai]')){it.price=it.ai.price;if(it.ai.mrp)it.mrp=it.ai.mrp;if(it.ai.unit&&it.ai.unit!==(it.unit||'pc')){it.unit=it.ai.unit;it.qu=it.ai.unit}if(it.ai.offer&&it.ai.offer!=='0')it.offer=it.ai.offer;delete it.ai;delete it.check;save();buzz(10);return}
   if(e.target.closest('[data-aix]')){delete it.ai;save();return}
+  const pp=e.target.closest('[data-pp]');if(pp){it.price=Number(pp.dataset.pp);it.user=Object.assign({},it.user,{price:1});delete it.check;save();buzz(10);return}
   if(e.target.closest('[data-ly]')){it.li=it.ask;delete it.ask;save();buzz(10);return}
   if(e.target.closest('[data-ln]')){it.li='x';delete it.ask;save();return}
   if(e.target.closest('[data-dupdel]')){removeItem(it);return}
@@ -645,7 +716,7 @@ $('form').addEventListener('submit',e=>{
     if(v.price==null){$('fPrice').focus();return}
     let m='';
     const same=v.name&&S.items.find(i=>i.name&&i.name.toLowerCase()===v.name.toLowerCase()&&i.price===v.price&&(i.qu||'pc')===v.qu);
-    if(same){same.qty=round3(same.qty+v.qty);same.offer=v.offer}else{const it={id:uid(),...v,added:Date.now()};S.items.unshift(it);if(listDirty)it.li=$('fList').value||'x';else m=autoMatch(it,true)}
+    if(same){same.qty=round3(same.qty+v.qty);same.offer=v.offer}else{const it={id:uid(),...v,...byMe(),added:Date.now()};S.items.unshift(it);if(listDirty)it.li=$('fList').value||'x';else m=autoMatch(it,true)}
     toast(`Added ${v.name||'item'} · ${inr(line(v).cost)}${m?` · ${m}`:''}`);
   }else{
     const it=editing,U=it.user=it.user||{};
@@ -681,12 +752,111 @@ $('delBtn').onclick=()=>{const it=editing;$('sheet').close();removeItem(it)};
 $('sRetake').onclick=()=>{const it=editing;$('sheet').close();if(it)openScanner({retake:it.id})};
 $('addBtn').onclick=()=>openSheet();
 
+/* ---------- family sync (pair once by QR; sealed sync through the relay, see family.js) ---------- */
+const RELAY=(()=>{try{return localStorage.getItem('cartTotal.relay')}catch(e){}})()||'https://shelfscan-relay.shelfscan-app.workers.dev';
+let FC=null,famPeers=0,famNet='offline',famWas=false,famT=null;
+const famNames=()=>Object.values(FAM&&FAM.members||{}).filter(n=>n&&n!==myName()).join(', ')||'your family';
+const shared=()=>({items:S.items,deleted:S.deleted,list:S.list,listDel:S.listDel,budget:S.budget,budgetAt:S.budgetAt||0,trips:S.trips});
+function famPush(){if(FC){clearTimeout(famT);famT=setTimeout(famFlush,200)}}
+function famFlush(){
+  const m={};
+  if(OUT.items.size||Object.keys(OUT.deleted).length){m.items=[...OUT.items.values()];m.deleted=OUT.deleted}
+  if(OUT.list.size||Object.keys(OUT.listDel).length){m.list=[...OUT.list.values()];m.listDel=OUT.listDel}
+  if(OUT.budget){m.budget=S.budget;m.budgetAt=S.budgetAt}
+  if(OUT.trips)m.trips=S.trips.slice(0,3);
+  OUT.items.clear();OUT.list.clear();OUT.deleted={};OUT.listDel={};OUT.budget=OUT.trips=false;
+  // nobody else online: nothing to send now; the whole state goes out when they come back ('hi')
+  if(!FC||!famPeers||!Object.keys(m).length)return;
+  const ps=Family.parts({items:m.items||[]});ps[0]={...m,items:ps[0].items};if(!m.items)delete ps[0].items;
+  for(const p of ps)FC.send({t:'put',...p});
+}
+function famSendState(){for(const p of Family.parts(shared()))FC.send({t:'state',...p})}
+function famMsg(m){
+  if(!FAM)return;
+  if(m.t==='hi'){if(m.dev&&m.name){FAM.members=FAM.members||{};if(FAM.members[m.dev]!==m.name){FAM.members[m.dev]=m.name;saveFam()}}
+    famSendState();if($('qrSheet').open){$('qrWho').textContent=`Connected to ${m.name||'the other phone'} ✓`;setTimeout(()=>$('qrSheet').close(),1200)}showFam();return}
+  if(m.t!=='state'&&m.t!=='put')return;
+  const was=new Map(S.items.map(i=>[i.id,i])),open=new Map(S.list.map(e=>[e.id,eDone(e)]));
+  const st=Family.merge(shared(),m);
+  for(const id of was.keys())if(!st.items.some(i=>i.id===id))cancelJobFor(id);
+  Object.assign(S,st);resnap();
+  if(editing&&!S.items.includes(editing))editing=S.items.find(i=>i.id===editing.id)||editing;
+  persist();render();
+  // someone else picked something on the list: say so, so nobody buys it twice
+  for(const e of S.list)if(open.get(e.id)===false&&eDone(e)){const by=(linked(e).find(i=>i.by)||e).by;if(by&&by!==myName()){toast(`✓ ${e.name} picked by ${by}`);buzz(12)}}
+}
+function famStart(){
+  if(FC)FC.close();FC=null;famPeers=0;if(!FAM){showFam();return}
+  FC=Family.connect({relay:RELAY,key:FAM.key,onMsg:famMsg,
+    onPeers:n=>{const more=n>famPeers;famPeers=n;if(n)famWas=true;if(more)FC.send({t:'hi',dev:DEV,name:myName()});showFam()},
+    onState:s=>{famNet=s;showFam()}});
+  showFam();
+}
+function showFam(){
+  const c=$('famChip'),on=FAM&&famNet==='online'&&famPeers>0;
+  const anyone=!!FAM&&Object.keys(FAM.members||{}).length>0;   // nobody joined yet: waiting, not a problem
+  c.hidden=!FAM;c.classList.toggle('off',anyone&&!on);
+  c.textContent=!FAM?'':on?`👥 ${famNames()}`:anyone?'👥 Not connected':'👥 Waiting for family';
+  const bar=!!FAM&&famWas&&!on;$('famBar').hidden=!bar;
+  if(bar)$('famBarMsg').textContent=famNet!=='online'?`You're offline. Your changes are kept and sync with ${famNames()} when you're back online.`:`Not connected to ${famNames()}. Changes sync when they're back online.`;
+  $('famNote').textContent=!FAM?'Share the list, cart and budget with your family. Pair two phones once by scanning a code; after that they sync by themselves whenever they are online. Nothing can be read by anyone else.'
+    :!anyone?'Waiting for the other phone to scan the code (Add a family member).':`Sharing with ${famNames()}. ${on?'Connected now.':famNet==='online'?'They are not online right now; changes sync when they are.':'This phone is offline; changes sync when it is back online.'}`;
+  $('famLeave').hidden=!FAM;$('famShare').textContent=FAM?'Add a family member':'Share with family';$('famJoin').hidden=!!FAM;
+  if(!$('famName').matches(':focus'))$('famName').value=myName();
+}
+// items already in the cart / list when this phone starts sharing are its own: show who added them
+function tagMine(){const b=myName();if(b)for(const i of S.items)if(!i.by&&(!i.dev||i.dev===DEV))i.by=b;save()}
+function askName(then){
+  if(myName()){then();return}
+  modal('Your name','<p>Your family sees it next to what you add, like "✓ Shampoo picked by Asha".</p><div class="f"><label class="w">Your name<input id="nmIn" maxlength="24" autocomplete="given-name"></label></div>',
+    [['Cancel','sec'],['Continue','pri',()=>{const n=$('nmIn').value.trim();if(!n){toast('Please type your name');return}try{localStorage.setItem(NAMEKEY,n)}catch(e){}then()}]]);
+  setTimeout(()=>$('nmIn').focus(),60);
+}
+$('famName').addEventListener('change',()=>{const n=$('famName').value.trim();try{n?localStorage.setItem(NAMEKEY,n):localStorage.removeItem(NAMEKEY)}catch(e){}if(FC&&famPeers)FC.send({t:'hi',dev:DEV,name:n});showFam()});
+$('famShare').onclick=()=>askName(async()=>{
+  if(!FAM){FAM={key:Family.newKey(),members:{},since:Date.now()};saveFam();tagMine();famStart()}
+  try{if(!window.qrcode)await loadScript('vendor/qrcode.js')}catch(e){toast('Could not load the code maker. Reload the app and try again.');return}
+  const q=qrcode(0,'M');q.addData(Family.link(location.origin+location.pathname,FAM.key,myName()));q.make();
+  const n=q.getModuleCount(),m=4,px=8,c=$('qrCv');c.width=c.height=(n+2*m)*px;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*px,(r+m)*px,px,px);
+  $('qrWho').textContent=`Code for ${myName()}'s family list`;$('qrSheet').showModal();
+});
+$('qrDone').onclick=()=>$('qrSheet').close();
+$('famJoin').onclick=()=>askName(async()=>{const p=await famScanCode();if(p)famJoin(p)});
+function famJoin(p){
+  if(FAM&&FAM.key===p.key){toast('This phone is already in that family');return}
+  const go=()=>askName(()=>{FAM={key:p.key,members:{},since:Date.now()};saveFam();tagMine();famStart();toast(`Joined ${p.name?p.name+'’s':'the'} family list. Syncing…`);if($('setSheet').open)showFam()});
+  if(FAM)modal('Switch family?',`<p>This phone already shares with ${esc(famNames())}. Switch to ${esc(p.name||'the new')} family list instead?</p>`,[['Cancel','sec'],['Switch','pri',go]]);else go();
+}
+$('famLeave').onclick=()=>modal('Stop family sharing?',`<p>This phone stops syncing with ${esc(famNames())}. Your list, cart and history stay on this phone, and the others keep theirs.</p>`,
+  [['Cancel','sec'],['Stop sharing','pri',()=>{FAM=null;saveFam();famWas=false;famStart();toast('Family sharing stopped on this phone')}]]);
+$('famChip').onclick=()=>{$('setBtn').click()};
+// scan the family code with the camera (BarcodeDetector where the phone has it, jsQR otherwise)
+async function famScanCode(){
+  const d=$('famScan'),v=$('fsVid');$('fsMsg').textContent='Point the camera at the code on the other phone.';d.showModal();
+  let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}catch(e){$('fsMsg').textContent='Camera not available. Allow camera access for ShelfScan and try again.';return null}
+  v.srcObject=st;try{await v.play()}catch(e){}
+  let det=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  if(!det&&!window.jsQR)try{await loadScript('vendor/jsQR.js')}catch(e){}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  return new Promise(ok=>{let done=false;
+    const fin=r=>{if(done)return;done=true;st.getTracks().forEach(t=>t.stop());v.srcObject=null;if(d.open)d.close();ok(r)};
+    $('fsCancel').onclick=()=>fin(null);d.onclose=()=>fin(null);
+    const step=async()=>{if(done)return;let txt=null;
+      try{if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+        else if(window.jsQR&&v.videoWidth){const k=Math.min(1,900/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}catch(e){}
+      const p=Family.parseLink(txt);if(p){buzz(30);fin(p);return}
+      if(txt)$('fsMsg').textContent='That is not a ShelfScan family code.';
+      setTimeout(step,150)};
+    step()});
+}
+
 /* ---------- shopping list panel ---------- */
 $('lAddBtn').onclick=()=>{const t=$('lAdd').value;if(!t.trim()){$('lAdd').focus();return}const n=addToList(t);
   if(!n){toast('Write one item per line, like "Butter - 500gm"');return}$('lAdd').value='';save();toast(`Added ${n} item${n===1?'':'s'} to your list`)};
 $('lItems').addEventListener('click',ev=>{
   const row=ev.target.closest('.li');if(!row)return;const e=LE(row.dataset.e);if(!e)return;
-  if(ev.target.closest('[data-tick]')){const auto=linked(e).length>0&&ShopList.remain(e,linked(e))===0;if(eDone(e))e.done=auto?false:undefined;else e.done=true;if(e.done===undefined)delete e.done;buzz(10);save();return}
+  if(ev.target.closest('[data-tick]')){const auto=linked(e).length>0&&ShopList.remain(e,linked(e))===0;if(eDone(e))e.done=auto?false:undefined;else{e.done=true;if(myName())e.by=myName()}if(e.done===undefined)delete e.done;buzz(10);save();return}
   if(ev.target.closest('[data-eedit]')){
     const txt=e.name+(e.u==='pc'?(e.q>1?` - ${e.q}`:''):` - ${ShopList.fmt(e.q,e.u)}`);
     modal('List item',`<div class="f"><label class="w">Item and amount<input id="eTxt" value="${esc(txt)}" autocomplete="off"></label></div>`,
@@ -732,7 +902,7 @@ function archiveTrip(){
 function finish(){
   if(!S.items.length){toast('Cart is empty');return}
   const {total,wait,fix}=totals();
-  modal('Done shopping?',`<p>Final estimate <b>${inr(total)}</b>.${wait?` ${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?` ${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} The trip is saved to your history and the cart is cleared.${(()=>{const o=S.list.filter(e=>!eDone(e)).length;return o?` ${o} list item${o===1?'':'s'} not bought move${o===1?'s':''} to your next list.`:''})()}</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const t=archiveTrip();toast(`Trip saved: ${inr(t)}`)}]]);
+  modal('Done shopping?',`<p>Final estimate <b>${inr(total)}</b>.${wait?` ${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?` ${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} The trip is saved to ${FAM?'everyone’s history and the cart is cleared on every family phone':'your history and the cart is cleared'}.${(()=>{const o=S.list.filter(e=>!eDone(e)).length;return o?` ${o} list item${o===1?'':'s'} not bought move${o===1?'s':''} to your next list.`:''})()}</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const t=archiveTrip();toast(`Trip saved: ${inr(t)}`)}]]);
 }
 $('doneBtn').onclick=finish;$('finBtn').onclick=finish;
 $('clearBtn').onclick=()=>modal('Clear the cart?','<p>All items are removed without saving the trip to history.</p>',[['Cancel','sec'],['Clear cart','pri',()=>{
@@ -798,7 +968,7 @@ $('aiLoad').onclick=async()=>{readAI();$('aiMsg').textContent='Loading models…
   try{const ms=await AI.listModels(AIC);$('aiModels').innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join('');$('aiMsg').textContent=ms.length?`${ms.length} models. Tap the Model field to pick one that reads images.`:'No models returned.'}
   catch(e){$('aiMsg').textContent=e.message||String(e)}};
 $('aiTest').onclick=async()=>{readAI();$('aiMsg').textContent='Testing…';const r=await AI.test(AIC);$('aiMsg').textContent=r.message};
-$('setBtn').onclick=()=>{showAI();$('setSheet').showModal()};
+$('setBtn').onclick=()=>{showAI();showFam();$('setSheet').showModal()};
 $('setForm').addEventListener('submit',e=>{e.preventDefault();readAI();$('setSheet').close()});
 
 /* ---------- on-device label reader (PaddleOCR via onnxruntime-web, no network) ---------- */
@@ -814,7 +984,7 @@ function loadOCR(){
     try{ocr=await workerOCR();ocrMode='worker'}
     catch(e){ocr=await pageOCR();ocrMode='page'}    // older browsers: read on the page (works, but the UI pauses while reading)
     $('ocrStatus').textContent='Label reader ready · English, हिन्दी, मराठी · works offline';
-    setTimeout(()=>loadTess().catch(()=>{}),1500);
+    setTimeout(()=>devaLine(document.createElement('canvas')).catch(()=>{}),1500);   // warm up the Hindi/Marathi reader
     return ocr;
   })().catch(e=>{ocrLoading=null;$('ocrStatus').textContent='Label reader could not load. You can still add items by typing.';throw e});
   return ocrLoading;
@@ -826,7 +996,9 @@ function workerOCR(){return new Promise((ok,no)=>{
   const pend=new Map();let n=0;
   w.onerror=e=>{no(new Error(e.message||'worker failed'));for(const [,p] of pend)p[1](new Error('worker failed'));pend.clear()};
   w.onmessage=e=>{const m=e.data||{};
-    if(m.type==='ready')ok({detect:blob=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({type:'detect',id,blob})})});
+    const ask=(msg,tr)=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({...msg,id},tr||[])});
+    if(m.type==='ready')ok({detect:blob=>ask({type:'detect',blob}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
+    else if(m.type==='text'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({text:m.text,confidence:m.confidence})}
     else if(m.type==='result'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({texts:m.lines,resizedImageWidth:m.rw,resizedImageHeight:m.rh})}
     else if(m.type==='error'){if(m.id){const p=pend.get(m.id);pend.delete(m.id);p&&p[1](new Error(m.message))}else{w.terminate();no(new Error(m.message))}}};
   w.postMessage({type:'init',base:new URL('ocr/',location.href).href,minMean:0.2});
@@ -837,20 +1009,15 @@ async function pageOCR(){
   ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
   self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
   const o=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
-  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}}};
+  let dv=null;const deva=()=>dv||(dv=(async()=>{await loadScript('devarec.js');const [sess,d]=await Promise.all([ort.InferenceSession.create('ocr/devanagari_PP-OCRv5_mobile_rec.onnx'),fetch('ocr/devanagari_dict.txt').then(r=>r.text())]);return{sess,dict:DevaRec.dictOf(d)}})().catch(e=>{dv=null;throw e}));
+  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}},
+    rec:async(px,w)=>{const {sess,dict}=await deva(),t=DevaRec.input(px,w),r=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t.data,t.dims)}))[sess.outputNames[0]];return DevaRec.decode(r.data,r.dims,dict)}};
 }
-/* Hindi/Marathi: Tesseract re-reads only the lines Paddle can't (see hybrid.js) */
-let tess=null,tessLoading=null;
-function loadTess(){
-  if(tessLoading)return tessLoading;
-  tessLoading=(async()=>{
-    await loadScript('ocr/tess/tesseract.min.js');
-    const base=new URL('ocr/tess/',location.href).href;
-    const w=await Tesseract.createWorker(['hin','mar'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',cacheMethod:'none',gzip:true});
-    await w.setParameters(hybridOCR.TESS_PARAMS);
-    tess=w;return w;
-  })().catch(e=>{tessLoading=null;throw e});
-  return tessLoading;
+/* Hindi/Marathi: PaddleOCR's Devanagari model (PP-OCRv5, devarec.js) re-reads only the lines the main model can't (see hybrid.js) */
+function devaLine(c){   // a line crop → 48 px high RGBA → reader (worker) → {text, confidence}
+  const h=48,w=Math.max(1,Math.min(3200,Math.ceil(h*(c.width||1)/(c.height||1)))),k=document.createElement('canvas');k.width=w;k.height=h;
+  const x=k.getContext('2d',{willReadFrequently:true});if(c.width&&c.height)x.drawImage(c,0,0,w,h);
+  return ocr.rec(x.getImageData(0,0,w,h).data,w);
 }
 async function readCanvas(cv,blob){
   const res=await ocr.detect(blob);
@@ -858,9 +1025,7 @@ async function readCanvas(cv,blob){
   const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
   if(hybridOCR.needs(lines)){
     try{
-      const w=tess||await loadTess();
-      await hybridOCR.run(lines,cv,sx,sy,(a,b)=>{const k=document.createElement('canvas');k.width=a;k.height=b;return k},
-        async c=>{const r=await w.recognize(c);return{text:r.data.text,confidence:r.data.confidence}});
+      await hybridOCR.run(lines,cv,sx,sy,(a,b)=>{const k=document.createElement('canvas');k.width=a;k.height=b;return k},devaLine,{paddle:true});
     }catch(e){}
   }
   if(sx!==1||sy!==1)for(const l of lines)l.box=l.box.map(([x,y])=>[x*sx,y*sy]);   // → canvas pixels
@@ -959,10 +1124,18 @@ async function runJob(j){
   await loadOCR();await tick();
   if(j.cancelled)return;
   const t=performance.now();
+  if(j.f2){const c2=await j.f2;j.f2=null;if(c2){if(j.blurry&&sharpness(c2)>=BLUR_MIN)await useFrame(j,c2);else if(!j.blurry)j.cv2=c2}}
+  if(j.cancelled)return;
   if(!j.cv){const bm=await createImageBitmap(j.photo),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);j.cv=c}
   const at=j.aim?[j.aim[0]*j.cv.width,j.aim[1]*j.cv.height]:[j.cv.width/2,j.cv.height/2];
-  const o=await readAt(j.cv,at[0],at[1]);
+  let o=await readAt(j.cv,at[0],at[1]);
   if(j.cancelled)return;
+  if(j.cv2&&!j.aim&&!o.read.sure){   // unsure: try the second frame; keep it only if it does better
+    const c2=j.cv2,o2=await readAt(c2,c2.width/2,c2.height/2);
+    if(j.cancelled)return;
+    if(o2.read.price!=null&&(o2.read.sure||o.read.price==null)){o=o2;await useFrame(j,c2)}
+  }
+  j.cv2=null;
   const r=o.read;r.ms=performance.now()-t;j.box=o.box;j.aiBlob=o.aiBlob;
   j.cv=null;   // free the pixels (the photo blob stays for re-reading)
   // AI: confident offline read → use it now and verify in the background ("always");
@@ -1002,6 +1175,11 @@ function applyRead(it,j,quiet){
   if(!U.offer&&r.offer&&(it.unit||'pc')==='pc')it.offer=r.offer;
   it.why=r.why;it.alts=(r.alts||[]).slice(0,4).map(a=>({price:a.price,why:a.why}));
   it.check=!r.sure&&!U.price;
+  const past=!U.price&&it.price!=null&&pastFor(it);
+  if(past&&past.price!==it.price){
+    if(!it.alts.some(a=>a.price===past.price))it.alts.push({price:past.price,why:'last time'});
+    if(it.price>past.price*PAST_OFF||it.price*PAST_OFF<past.price){it.check=true;it.why=`${it.why||''} · last time ${inr(past.price)}`}
+  }
   delete it.err;it.box=j.box||null;
   if(j.aiWait)it.status='ai';else delete it.status;
   READS.set(it.id,r);
@@ -1052,7 +1230,7 @@ async function startScan(){
     if(!scanning){stream.getTracks().forEach(t=>t.stop());stream=null;return}
     try{localStorage.setItem(camKey,'1')}catch(e){}
     const v=$('video');v.srcObject=stream;await v.play();
-    try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+    try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]});camTools(t,c)}catch(e){}
     $('sstat').textContent='';
     loadOCR().catch(()=>{});
   }catch(e){
@@ -1061,8 +1239,17 @@ async function startScan(){
     else toast('Camera not available. You can add items by typing.');
   }
 }
+// torch and zoom buttons, only when the phone's camera offers them (Chrome on Android; not iOS Safari)
+let camTrack=null,zoomI=0,ZOOMS=[];
+function camTools(t,c){
+  camTrack=t;$('torchBtn').hidden=!c?.torch;$('torchBtn').setAttribute('aria-pressed','false');
+  const z=c?.zoom;ZOOMS=z&&z.max>=1.5?[Math.max(1,z.min),2,3].filter(v=>v<=z.max):[];zoomI=0;
+  $('zoomBtn').hidden=ZOOMS.length<2;$('zoomBtn').textContent='1×';
+}
+$('torchBtn').onclick=async()=>{const b=$('torchBtn'),on=b.getAttribute('aria-pressed')!=='true';try{await camTrack.applyConstraints({advanced:[{torch:on}]});b.setAttribute('aria-pressed',String(on));buzz(8)}catch(e){b.hidden=true}};
+$('zoomBtn').onclick=async()=>{if(!ZOOMS.length)return;zoomI=(zoomI+1)%ZOOMS.length;const z=ZOOMS[zoomI];try{await camTrack.applyConstraints({advanced:[{zoom:z}]});$('zoomBtn').textContent=`${+z.toFixed(1)}×`;buzz(8)}catch(e){$('zoomBtn').hidden=true}};
 function stopScan(){
-  scanning=false;$('scanner').classList.remove('on');
+  scanning=false;camTrack=null;$('torchBtn').hidden=$('zoomBtn').hidden=true;$('scanner').classList.remove('on');
   if(capJob&&!capJob.itemId){capJob.cancelled=true}hideCap();
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   $('video').srcObject=null;retakeId=null;
@@ -1095,16 +1282,26 @@ async function shoot(){
   const v=$('video');if(!stream||v.readyState<2||!$('cap').hidden)return;
   const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');beep();buzz(30);
   const cv=grab(1600);
-  newJob(cv);
+  // a second frame a moment later: used if this one is blurry, or if it reads unsure and the second reads sure
+  const f2=new Promise(r=>setTimeout(()=>{try{r(stream&&v.readyState>=2?grab(1600):null)}catch(e){r(null)}},150));
+  newJob(cv,{f2});
 }
-async function newJob(cv){
-  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,thumb:thumbOf(cv),state:'queued'};
+async function newJob(cv,more){
+  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,thumb:thumbOf(cv),state:'queued',...more};
   capJob=j;showCap();
   j.photo=await toBlob(cv,.85);j.url=URL.createObjectURL(j.photo);
   if(capJob===j)capZoom.set(j.url,null);
   if(j.cancelled)return j;
   enqueue(j);                       // start reading now: often done before the shopper taps Add
   return j;
+}
+// switch a job to its second frame: photo, preview and (if already added) the cart row's thumbnail and stored photo
+async function useFrame(j,c){
+  j.cv=c;j.blurry=false;j.thumb=thumbOf(c);j.photo=await toBlob(c,.85);
+  const old=j.url;j.url=URL.createObjectURL(j.photo);
+  if(capJob===j){capZoom.set(j.url,null);$('capWarn').hidden=true;$('confirmBtn').textContent=retakeId?'Use this photo':'Add to cart'}
+  if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
+  const it=j.itemId&&S.items.find(i=>i.id===j.itemId);if(it){it.thumb=j.thumb;PH.put(it.id,j.photo)}
 }
 function showCap(){
   const j=capJob,old=retakeId&&S.items.find(i=>i.id===retakeId);
@@ -1148,9 +1345,9 @@ function confirmCap(){
   const qty=Math.max(0,round3(parseFloat($('qVal').value)||0))||1,qu=capQu,typed=$('capPrice').value;
   const user={};if(capQuSet){user.qu=1;user.unit=1}if(typed!==''){user.price=1}
   let it=retakeId&&S.items.find(i=>i.id===retakeId);
-  if(it){cancelJobFor(it.id);READS.delete(it.id);Object.assign(it,{qty,qu,unit:basisOf(qu),thumb:j.thumb,status:'reading'});delete it.err;delete it.ai;
+  if(it){cancelJobFor(it.id);READS.delete(it.id);Object.assign(it,{qty,qu,unit:basisOf(qu),thumb:j.thumb,status:'reading',dev:DEV});delete it.err;delete it.ai;
     it.user=Object.assign({},it.user,user);if(!it.user.price)it.price=null;if(!it.user.name)it.name='';}
-  else{it={id:uid(),name:'',price:null,mrp:0,qty,qu,unit:basisOf(qu),offer:'0',thumb:j.thumb,status:'reading',user,added:Date.now()};S.items.unshift(it)}
+  else{it={id:uid(),name:'',price:null,mrp:0,qty,qu,unit:basisOf(qu),offer:'0',thumb:j.thumb,status:'reading',dev:DEV,user,...byMe(),added:Date.now()};S.items.unshift(it)}
   if(typed!=='')it.price=Math.max(0,parseFloat(typed)||0);
   j.itemId=it.id;updQ();
   if(j.photo){PH.put(it.id,j.photo);JOB_OF.set(it.id,j)}
@@ -1186,7 +1383,7 @@ function startPrompt(then){
   if(!S.items.length){if(!S.session)S.session={at:Date.now()};then&&then();return}
   const {total}=totals(),at=S.session&&S.session.at||Math.max(...S.items.map(i=>i.added||0));
   const when=at?new Date(at).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
-  modal('Continue shopping?',`<p>Your cart has <b>${S.items.length} item${S.items.length===1?'':'s'} · ${inr(total)}</b>${when?` from ${esc(when)}`:''}.</p><p class="note">Start new saves that trip to your history and empties the cart.</p>`,
+  modal('Continue shopping?',`<p>Your cart has <b>${S.items.length} item${S.items.length===1?'':'s'} · ${inr(total)}</b>${when?` from ${esc(when)}`:''}.</p><p class="note">Start new saves that trip to ${FAM?'everyone’s history and empties the cart for the whole family':'your history and empties the cart'}.</p>`,
     [['Start new','sec',()=>{archiveTrip();then&&then()}],['Continue','pri',()=>then&&then()]],()=>then&&then());
 }
 
@@ -1212,8 +1409,8 @@ addEventListener('online',net);addEventListener('offline',net);net();
 
 // service worker: offline files, one-time download of the reader, safe updates
 async function offlineReady(){
-  try{const c=await caches.open('cart-ocr-v1');const need=['ocr/ocr.bundle.js','ocr/ort-wasm-simd-threaded.wasm','ocr/ch_PP-OCRv4_det_infer.onnx','ocr/ch_PP-OCRv4_rec_infer.onnx','ocr/tess/lang/hin.traineddata.gz','ocr/tess/lang/mar.traineddata.gz','ocr/tess/tesseract-core-simd-lstm.wasm.js'];
-    for(const u of need)if(!await c.match(new URL(u,location.href).href))return false;return true}catch(e){return false}
+  try{const need=['ocr/ocr.bundle.js','ocr/ort-wasm-simd-threaded.wasm','ocr/ch_PP-OCRv4_det_infer.onnx','ocr/ch_PP-OCRv4_rec_infer.onnx','ocr/devanagari_PP-OCRv5_mobile_rec.onnx','ocr/devanagari_dict.txt'];
+    for(const u of need)if(!await caches.match(new URL(u,location.href).href))return false;return true}catch(e){return false}   // any cache: sw.js names it
 }
 if(canSW){
   navigator.serviceWorker.addEventListener('message',e=>{
@@ -1242,14 +1439,18 @@ if(canSW){
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={S,JOBS,mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:c=>newJob(c),sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)
 const act=new URLSearchParams(location.search).get('action');
 if(act)history.replaceState(null,'',location.pathname);
-if(/[#&]join=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);   // old shared-cart invite links
-startPrompt(()=>{
+// a family code opened with the phone's own camera app: …/#family=<key>.<name>
+const FLINK=Family.parseLink(location.hash);
+if(/[#&](join|family)=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+famStart();
+if(FLINK)modal('Join a family list?',`<p>Share the shopping list, cart and budget with ${esc(FLINK.name||'this family')}? Items already on this phone are shared too.</p>`,[['Not now','sec'],['Join','pri',()=>famJoin(FLINK)]]);
+else startPrompt(()=>{
   if(act==='scan')openScanner();
   else if(act==='add')openSheet();
   else if(act==='history')$('histBtn').click();

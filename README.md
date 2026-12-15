@@ -61,6 +61,16 @@ tuning sample, so the offline reader can be improved from real labels.
   projected total goes over budget.
 - **Done shopping:** what wasn't bought (or what's left of it) stays on the list for next time.
 
+## Family sharing
+- **Pair once:** Settings → **Share with family** shows a code; on the other phone Settings → **Join a family** and
+  scan it (the phone's own camera app works too). Both phones ask for a first name, shown next to what each person adds.
+- After that the phones sync by themselves whenever both are online: list, cart, budget and finished trips. "✓ Shampoo
+  picked by Ravi" pops up so nobody buys it twice. A phone that was offline or closed catches up when it's back.
+  The header chip shows who you're connected to; a bar says when you're not.
+- **Private:** the family key is only in the code on the phones. Everything is encrypted on the phone before it goes
+  to the relay (see below), which can't read it and stores nothing. Settings → **Stop family sharing** any time; each
+  phone keeps its own copy. Not shared: learned names, tuning samples, AI key, full-size photos.
+
 ## Your data stays on your phone
 No account, no sign-in, no server: the cart, budget, trip history, what the reader learned and the label photos are
 stored only on the phone (localStorage + IndexedDB). Nothing is sent anywhere unless you turn on the AI double-check,
@@ -89,7 +99,7 @@ between phones paired with each other and stores nothing: no database, request l
 2. In a terminal: `cd relay && npx wrangler@4 login` → the browser opens → **Allow**.
 3. `npx wrangler@4 deploy`. The first time it asks for a `workers.dev` subdomain (any free name). It prints the relay
    address, e.g. `https://shelfscan-relay.<name>.workers.dev`.
-4. Put that address in the app (relay setting in `index.html`, added with family sync).
+4. Put that address in `RELAY` in `index.html` (for testing, `localStorage['cartTotal.relay']` overrides it).
 Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add your site there if you host elsewhere.
 Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
 
@@ -105,7 +115,11 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
   3. Name = most product-like text anywhere (sizes like "200 ml", proper words); wrapped lines are joined.
   4. Learns from your corrections: garbled OCR name → your name; new price words ("Smart Buy ₹89").
   5. Offers: Buy X Get Y, BxGy, 1+1, N for ₹X.
-- `tools/test-suite.cjs`: 51 tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
+- Fewer typed prices: the shutter keeps a second frame a moment later and reads it when the first is blurry, or when the
+  first read is unsure and the second is sure. A read price more than 1.5× away from what the same product (same pack
+  size) cost on an earlier trip is flagged, and an unsure row shows its price choices (read, MRP, last time) for one tap.
+  Torch and zoom buttons appear in the camera when the phone offers them (Android Chrome).
+- `tools/test-suite.cjs`: unit tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
 - `tools/gen-labels.py`: renders photo-like shelf labels in 14 Indian retail formats (DMart Off/Only cards, Buy X Get Y,
   shelf strips with You Save / % OFF, Our/Special/Deal Price, multi-buy, combo, kirana rate cards, selling-price stickers)
   with glare, tilt, blur and JPEG noise, plus ground truth. `tools/fixtures/syn_train` (tuning) and `syn_hold` (never tuned on)
@@ -130,16 +144,19 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
 
 ## Hindi / Marathi (hybrid OCR)
 - PaddleOCR finds every text line and reads English + numbers. Lines it can't read (Devanagari) are straightened,
-  cropped and re-read by Tesseract with Hindi + Marathi data (`ocr/tess/`, ~11 MB incl. engine), see `hybrid.js`:
-  phase 1 re-reads suspect lines; only if Devanagari is found does phase 2 re-read the rest, the words next to the
-  headline number, and cross-check English price rows. English labels rarely touch Tesseract.
+  cropped and re-read by PaddleOCR's PP-OCRv5 Devanagari model (`ocr/devanagari_PP-OCRv5_mobile_rec.onnx`, 8 MB,
+  Apache-2.0, run by `devarec.js` in the OCR worker), see `hybrid.js`: phase 1 re-reads suspect lines; only if
+  Devanagari is found does phase 2 re-read the rest, the words next to the headline number, and cross-check English
+  price rows. The model reads ₹ as ३/२/र now and then; `hybridOCR.fixRupee` repairs that from the main model's text.
+  It replaced Tesseract (Dec 2026): on the Devanagari hold-out set price 77→83 %, name 72→74 %, half the re-read time.
 - `parser.js` knows एमआरपी / एम.आर.पी., डीमार्ट मूल्य/किंमत, हमारा मूल्य, आमची किंमत, विक्री किंमत, केवल/सिर्फ/फक्त,
   छूट/सूट/बचत, 1 पर 1 मुफ्त / 1 वर 1 मोफत / खरीदें 1 पाएं 1, कोई भी 2 ₹199 में, Devanagari digits ०-९.
-- Test sets: `tools/fixtures/deva_train`, `deva_hold` (Hindi, Marathi, bilingual). Score: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`
-- Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas)
+- Test sets: `tools/fixtures/deva5_train`, `deva5_hold` (Hindi, Marathi, bilingual; OCR from the current reader). Score: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold`.
+  `deva_train`/`deva_hold` are older sets read with Tesseract.
+- Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `REC=dir node tools/hybrid-run.mjs out`, where dir holds the model as `inference.onnx` + `dict.txt` (needs ocr-node, onnxruntime-node, sharp, @napi-rs/canvas; without REC it uses Tesseract via tesseract.js, for comparison)
 
 ## Browser tests (mocked services, no keys needed)
-`tools/e2e/list-flow.py` checks the shopping list (no camera needed). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
+`tools/e2e/list-flow.py` checks the shopping list and `tools/e2e/reader-flow.py` the reader helpers (past-price flag, one-tap prices, second frame, torch/zoom); no camera needed. `tools/e2e/family-flow.py` pairs two browsers by QR (fake camera) and checks sync through a relay (local `wrangler dev` or `RELAY=https://…`). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
 flow with pass/fail and an exit code (the two-labels / tap-to-pick / photo zoom part runs only when the private sheet
 photo in `ocr/test-images/` is present). The other `tools/e2e/*.py` (Playwright, serve this folder on :8765) play real label videos from `/tmp/<name>.y4m`: offline English and Hindi/Marathi scans, every AI vendor's
 request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint).
