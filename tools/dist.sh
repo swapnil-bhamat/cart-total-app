@@ -7,3 +7,4 @@ cp index.html ocr-worker.js parser.js hybrid.js aim.js ai.js list.js sw.js manif
    icon.svg icon-maskable.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png favicon-32.png dist/
 cp -r ocr screens dist/
 rm -rf dist/ocr/test-images   # local test photos: never publish
+mkdir -p dist/pair-test && cp -r tools/pair-test/. dist/pair-test/   # phone pairing test page (dev tool): /pair-test/

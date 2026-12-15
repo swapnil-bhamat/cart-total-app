@@ -1,8 +1,9 @@
 # Relay test: start the relay locally first (cd relay && npx wrangler@4 dev --port 8787 --ip 127.0.0.1) and serve the app on :8765.
 # Checks forwarding, room isolation, peer counts, ping, size/room limits and origin refusal. Exit code 0 = all passed.
-import asyncio, sys
+import asyncio, sys, os
 from playwright.async_api import async_playwright
-R='ws://127.0.0.1:8787/r/'; A='a'*64; B='b'*64
+HTTP=os.environ.get('RELAY','http://127.0.0.1:8787').rstrip('/')   # RELAY=https://… to check the deployed one
+R=HTTP.replace('http','ws',1)+'/r/'; A='a'*64; B='b'*64
 fails=[]
 def ok(c,n,g=''):
     print(('PASS ' if c else 'FAIL ')+n+('' if c else f'  (got {g})'));
@@ -38,7 +39,7 @@ async def main():
         ok(ks[:8]==list(range(1,9)) and ks[8]==-1,'9th phone in one room is refused',ks)
         bad=await pgs[3].evaluate(JS,'not-a-room');ok(bad==-1,'invalid room name refused',bad)
         # other site
-        o=await ctx.new_page();await o.goto('http://127.0.0.1:8787/')
+        o=await ctx.new_page();await o.goto(HTTP+'/')
         r=await o.evaluate(JS,A);ok(r==-1,'page from another site is refused',r)
         await b.close()
     print('\nALL PASSED' if not fails else f'\n{len(fails)} FAILED');sys.exit(1 if fails else 0)
