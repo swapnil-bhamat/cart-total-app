@@ -82,7 +82,7 @@ main{max-width:720px;margin:0 auto;padding:12px}
 .dupflag{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650}
 .pchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;font-weight:650;color:#7a4b00}
 .pchips button{background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 10px;min-height:36px;font-size:14px;font-weight:700;display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
-.pchips button.on{outline:2px solid #e0a43a}.pchips small{font-size:10px;font-weight:600;opacity:.8}
+.pchips button.on{outline:2px solid #e0a43a}.pchips button.ty{background:none;text-decoration:underline;font-weight:650}.pchips small{font-size:10px;font-weight:600;opacity:.8}
 .dupflag span{flex-basis:100%}.dupflag button{font-size:13px;font-weight:700;color:var(--gt);padding:2px 0;min-height:32px}
 .aiflag+.aix{font-size:13px;color:var(--mute);padding:4px 8px;min-height:32px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
@@ -465,7 +465,7 @@ function rowHTML(it){
   const by=it.by&&it.by!==myName()?it.by:'';
   if(it.status==='reading')st=`<div class="st">${SPIN}${it.dev&&it.dev!==DEV?`Being read on ${esc(by||'another')}'s phone…`:'Reading label…'}</div>`;
   else if(it.status==='ai')st=`<div class="st">${SPIN}Checking with ${esc(aiSrc())}…</div>`;
-  else if(it.status==='failed')st=`<div class="st">${it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
+  else if(it.status==='failed')st=`<div class="st">${it.err==='dark'?'Too dark to read, retake with the torch or more light':it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
   if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}${by?` · ${esc(by)}`:''}`;
   else if(by)meta=esc(by);
   const name=it.name||(it.status==='reading'?'New item':'Item');
@@ -474,7 +474,7 @@ function rowHTML(it){
   return `<div class="item ${it.status||''}" data-id="${it.id}">${thumb}
     <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}${lt}</div>${meta?`<div class="meta num">${meta}</div>`:''}${st}
     ${ask?`<div class="dupflag"><span>For <b>${esc(ask.name)}</b> on your list?</span><button data-ly>Yes</button><button data-ln>No</button></div>`:''}
-    ${pc.length?`<div class="pchips"><span>Check the price:</span>${pc.map(a=>`<button data-pp="${a.price}"${a.price===it.price?' class="on"':''}>${inr(a.price)}${a.why?`<small>${esc(a.why)}</small>`:''}</button>`).join('')}</div>`:''}
+    ${pc.length?`<div class="pchips"><span>Check the price:</span>${pc.map(a=>`<button data-pp="${a.price}"${a.price===it.price?' class="on"':''}>${inr(a.price)}${a.why?`<small>${esc(a.why)}</small>`:''}</button>`).join('')}<button data-edit class="ty">Type it</button></div>`:''}
     ${DUP.has(it.id)?`<div class="dupflag">${dupTxt(it)}<button data-dupdel>Remove</button><button data-dupok>Keep both</button></div>`:''}
     ${it.ai?`<button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}${perTxt(it.ai.unit||u).trim()==='each'?'':perTxt(it.ai.unit||u)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
     <div class="right"><div class="lt num">${it.price==null?(it.status==='failed'?'–':SPIN):inr(l.cost)}</div>${q}</div></div>`;
@@ -1162,7 +1162,7 @@ function applyRead(it,j,quiet){
   const U=it.user||{};
   if(!r||(r.price==null&&!U.price&&it.price==null)){
     if(j.aiWait){it.status='ai';save();return}
-    it.status='failed';it.err=j.blurry||!r||!r.nLines?'blurry':'noprice';
+    it.status='failed';it.err=j.dark?'dark':j.blurry||!r||!r.nLines?'blurry':'noprice';
     if(r&&r.name&&!U.name)it.name=r.name;
     save();if(!quiet)toast(`Couldn't read a label. Retake or type it.`);return;
   }
@@ -1231,7 +1231,7 @@ async function startScan(){
     try{localStorage.setItem(camKey,'1')}catch(e){}
     const v=$('video');v.srcObject=stream;await v.play();
     try{const [t]=stream.getVideoTracks(),c=t.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]});camTools(t,c)}catch(e){}
-    $('sstat').textContent='';
+    $('sstat').textContent='';darkWatch(true);
     loadOCR().catch(()=>{});
   }catch(e){
     stopScan();
@@ -1249,7 +1249,7 @@ function camTools(t,c){
 $('torchBtn').onclick=async()=>{const b=$('torchBtn'),on=b.getAttribute('aria-pressed')!=='true';try{await camTrack.applyConstraints({advanced:[{torch:on}]});b.setAttribute('aria-pressed',String(on));buzz(8)}catch(e){b.hidden=true}};
 $('zoomBtn').onclick=async()=>{if(!ZOOMS.length)return;zoomI=(zoomI+1)%ZOOMS.length;const z=ZOOMS[zoomI];try{await camTrack.applyConstraints({advanced:[{zoom:z}]});$('zoomBtn').textContent=`${+z.toFixed(1)}×`;buzz(8)}catch(e){$('zoomBtn').hidden=true}};
 function stopScan(){
-  scanning=false;camTrack=null;$('torchBtn').hidden=$('zoomBtn').hidden=true;$('scanner').classList.remove('on');
+  scanning=false;camTrack=null;darkWatch(false);$('sstat').dataset.dark='';$('torchBtn').hidden=$('zoomBtn').hidden=true;$('scanner').classList.remove('on');
   if(capJob&&!capJob.itemId){capJob.cancelled=true}hideCap();
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   $('video').srcObject=null;retakeId=null;
@@ -1277,6 +1277,21 @@ function sharpness(src){
   for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];s+=l;s2+=l*l;n++}
   const m=s/n;return s2/n-m*m;
 }
+// brightness: mean grey level 0..255 of a small copy. Below DARK_MIN the label is too dark to read well.
+const DARK_MIN=60;
+function brightness(src,w=48){
+  const h=Math.max(4,Math.round((src.videoHeight||src.height)*w/(src.videoWidth||src.width))),k=document.createElement('canvas');k.width=w;k.height=h;
+  const x=k.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let s=0;
+  for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];return s/(w*h);
+}
+const darkTip=()=>`Too dark: ${$('torchBtn').hidden?'move into better light':'turn on the torch 🔦'}`;
+// the capture warning; dark first, because darkness also lowers the blur score
+function capWarnFor(j){const w=$('capWarn');w.textContent=j.dark?`${darkTip()}, then retake`:'Image not clear, please retake photo';w.hidden=!(j.blurry||j.dark)}
+// while aiming: a hint when the shelf is too dark (checked once a second on a tiny copy of the video)
+let darkT=0;
+function darkWatch(on){clearInterval(darkT);if(!on)return;darkT=setInterval(()=>{const v=$('video'),st=$('sstat');
+  if(!scanning||v.readyState<2||!$('cap').hidden)return;let b=255;try{b=brightness(v,32)}catch(e){}
+  const tip=b<DARK_MIN,mine=st.dataset.dark==='1';if(tip){st.textContent=darkTip();st.dataset.dark='1'}else if(mine){st.textContent='';st.dataset.dark=''}},1000)}
 function thumbOf(src){const k=document.createElement('canvas'),s=Math.min(1,160/Math.max(src.width,src.height));k.width=Math.round(src.width*s);k.height=Math.round(src.height*s);k.getContext('2d').drawImage(src,0,0,k.width,k.height);return k.toDataURL('image/jpeg',.6)}
 async function shoot(){
   const v=$('video');if(!stream||v.readyState<2||!$('cap').hidden)return;
@@ -1287,7 +1302,7 @@ async function shoot(){
   newJob(cv,{f2});
 }
 async function newJob(cv,more){
-  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,thumb:thumbOf(cv),state:'queued',...more};
+  const j={id:uid(),cv,blurry:sharpness(cv)<BLUR_MIN,dark:brightness(cv)<DARK_MIN,thumb:thumbOf(cv),state:'queued',...more};
   capJob=j;showCap();
   j.photo=await toBlob(cv,.85);j.url=URL.createObjectURL(j.photo);
   if(capJob===j)capZoom.set(j.url,null);
@@ -1299,14 +1314,15 @@ async function newJob(cv,more){
 async function useFrame(j,c){
   j.cv=c;j.blurry=false;j.thumb=thumbOf(c);j.photo=await toBlob(c,.85);
   const old=j.url;j.url=URL.createObjectURL(j.photo);
-  if(capJob===j){capZoom.set(j.url,null);$('capWarn').hidden=true;$('confirmBtn').textContent=retakeId?'Use this photo':'Add to cart'}
+  j.dark=brightness(c)<DARK_MIN;
+  if(capJob===j){capZoom.set(j.url,null);capWarnFor(j);$('confirmBtn').textContent=retakeId?'Use this photo':'Add to cart'}
   if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
   const it=j.itemId&&S.items.find(i=>i.id===j.itemId);if(it){it.thumb=j.thumb;PH.put(it.id,j.photo)}
 }
 function showCap(){
   const j=capJob,old=retakeId&&S.items.find(i=>i.id===retakeId);
   capZoom.set(j.url||j.thumb,null);capZoom.reset();capPick=null;$('capPick').hidden=true;
-  $('capWarn').hidden=!j.blurry;
+  capWarnFor(j);
   $('confirmBtn').textContent=j.blurry?'Add anyway':retakeId?'Use this photo':'Add to cart';
   capQuSet=false;capQu=old?(old.qu||old.unit||'pc'):'pc';
   $('qVal').value=old?old.qty:1;$('capPrice').value='';$('capPrice').dataset.dirty='';
@@ -1439,7 +1455,7 @@ if(canSW){
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)

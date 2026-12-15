@@ -118,7 +118,10 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
 - Fewer typed prices: the shutter keeps a second frame a moment later and reads it when the first is blurry, or when the
   first read is unsure and the second is sure. A read price more than 1.5× away from what the same product (same pack
   size) cost on an earlier trip is flagged, and an unsure row shows its price choices (read, MRP, last time) for one tap.
-  Torch and zoom buttons appear in the camera when the phone offers them (Android Chrome).
+  Torch and zoom buttons appear in the camera when the phone offers them (Android Chrome); a dark shelf gets a
+  "turn on the torch" hint.
+- WebGPU (graphics chip) isn't used yet: same quality, and only partly faster (text finding and Hindi lines ~2× on a
+  laptop, English lines slower). `/gpu-test/` (`tools/gpu-test/`) measures it on a real phone before we decide.
 - `tools/test-suite.cjs`: unit tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
 - `tools/gen-labels.py`: renders photo-like shelf labels in 14 Indian retail formats (DMart Off/Only cards, Buy X Get Y,
   shelf strips with You Save / % OFF, Our/Special/Deal Price, multi-buy, combo, kirana rate cards, selling-price stickers)
