@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ShelfScan pairing test</title>
+<!--
+  Pairing test (dev tool, never deployed): can two phones on one phone's hotspot talk directly, with no server?
+  A makes a WebRTC offer (no STUN/TURN: local addresses only) and shows it as a QR code; B scans it and shows its
+  answer; A scans that. Then both ping every second and log every connection state change, so a walk-away test
+  shows when the link drops and whether it comes back by itself. "Copy report" puts the log on the clipboard.
+  The camera is opened before the offer is made, as in the app (with camera access the browser lists the phone's
+  real local address instead of a hidden .local name).
+-->
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:#f3f5f2;color:#141a16;padding:14px 14px 40px}
+h1{font-size:20px;margin:4px 0 10px}button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:54px;padding:0 16px;width:100%;margin:6px 0;background:#e3f1e8;color:#0b6b3a}
+.pri{background:#0b6b3a;color:#fff}.card{background:#fff;border-radius:16px;padding:12px 14px;margin:10px 0;border:1px solid #e3e7e2}
+#qr{display:block;width:100%;max-width:520px;margin:6px auto;image-rendering:pixelated;background:#fff}video{width:100%;border-radius:12px;background:#000}
+.big{font-size:22px;font-weight:800}.ok{color:#0b6b3a}.bad{color:#d1301f}.warn{color:#b26b00}.mute{color:#5f6b63;font-size:13px}
+#log{font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;max-height:40vh;overflow:auto;background:#141a16;color:#cfe;padding:10px;border-radius:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>ShelfScan pairing test</h1>
+<div id="start" class="card">
+  <p>Both phones on the <b>same hotspot</b> (one phone's hotspot, the other phone joined to it). Keep this page open on both; don't reload it.</p>
+  <button class="pri" id="bA">Phone A: show my code</button>
+  <button id="bB">Phone B: scan a code</button>
+</div>
+<div id="show" class="card" hidden><p class="big" id="showT"></p><canvas id="qr"></canvas><p class="mute" id="cands"></p><button class="pri" id="bScan" hidden>Scan their code</button></div>
+<div id="scan" class="card" hidden><p class="big">Point at the other phone's code</p><video id="vid" playsinline muted></video><p class="mute" id="scanMsg"></p><button id="bStop">Cancel</button></div>
+<div id="live" class="card" hidden>
+  <p class="big" id="state">Connecting…</p>
+  <p id="heard" class="big"></p>
+  <p id="pair" class="mute"></p>
+  <p class="mute">Walk-away test: one person walks out of hotspot range, waits, and comes back. This page records when the link dropped and whether it recovered by itself.</p>
+</div>
+<div class="card"><button id="bCopy">Copy report</button><div id="log"></div></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script>
+const $=id=>document.getElementById(id),T0=Date.now();
+const LOG=[];const ts=()=>new Date().toLocaleTimeString('en-IN',{hour12:false})+'.'+String(Date.now()%1000).padStart(3,'0');
+function log(m){LOG.push(`${ts()}  ${m}`);$('log').textContent=LOG.slice().reverse().join('\n')}
+log(`start · ${navigator.userAgent.replace(/\s*\(KHTML.*?\)\s*/,' ').slice(0,140)}`);
+let pc,dc,role,camStream=null;
+
+// ---- code <-> text: deflate + base64url when the browser can, else plain ----
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+// smaller QR: TCP addresses (unused on a hotspot) and lines a data channel doesn't need are left out
+const slim=sdp=>sdp.split('\r\n').filter(l=>!/^a=candidate:\S+ \d+ tcp /i.test(l)&&!/^a=(extmap-allow-mixed|msid-semantic|ice-options)/.test(l)).join('\r\n');
+async function pack(obj){obj={...obj,s:slim(obj.s)};const t=JSON.stringify(obj);
+  if(window.CompressionStream){const z=await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return 'Z'+b64(new Uint8Array(z))}
+  return 'R'+t}
+async function unpack(s){if(s[0]==='R')return JSON.parse(s.slice(1));if(s[0]!=='Z')throw new Error('not a pairing code');
+  return JSON.parse(await new Response(new Blob([unb64(s.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}
+
+function drawQR(text){
+  const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),m=4,px=Math.max(3,Math.floor(Math.min(innerWidth-40,520)/(n+2*m)));
+  const c=$('qr');c.width=c.height=(n+2*m)*px;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*px,(r+m)*px,px,px);
+  window.__code=text;log(`QR: ${text.length} chars, ${n}×${n} modules`);
+}
+
+// ---- camera: BarcodeDetector where the phone has it, jsQR otherwise ----
+async function camera(){if(camStream)return camStream;camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});return camStream}
+function stopCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+let scanning=false;
+async function scanCode(){
+  $('scan').hidden=false;$('show').hidden=true;$('scanMsg').textContent='';
+  const v=$('vid');v.srcObject=await camera();await v.play();scanning=true;
+  let det=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  log(`scanner: ${det?'BarcodeDetector':'jsQR'}`);
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  return new Promise((ok,no)=>{
+    $('bStop').onclick=()=>{scanning=false;no(new Error('cancelled'))};
+    const step=async()=>{if(!scanning)return;let txt=null;
+      try{if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+        else if(v.videoWidth){const k=Math.min(1,900/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}catch(e){}
+      if(txt&&/^[ZR]/.test(txt)){scanning=false;$('scan').hidden=true;navigator.vibrate&&navigator.vibrate(30);ok(txt);return}
+      setTimeout(step,120)};
+    step();
+  });
+}
+
+// ---- WebRTC: no ICE servers, so only local (hotspot) addresses are used ----
+function newPC(){
+  pc=new RTCPeerConnection({iceServers:[]});
+  pc.oniceconnectionstatechange=()=>{log(`ice: ${pc.iceConnectionState}`);showState()};
+  pc.onconnectionstatechange=()=>{log(`connection: ${pc.connectionState}`);showState();if(pc.connectionState==='connected')pairInfo()};
+  pc.ondatachannel=e=>wire(e.channel);
+}
+async function gathered(){
+  if(pc.iceGatheringState!=='complete')await new Promise(ok=>{const t=setTimeout(ok,4000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok()}})});
+  const c=(pc.localDescription.sdp.match(/a=candidate:.*/g)||[]).map(l=>{const p=l.split(' ');return `${p[7]} ${p[4]}:${p[5]}`});
+  log(`my addresses: ${c.join(' | ')||'none'}`);$('cands').textContent='My addresses: '+(c.join(' · ')||'none found');
+  if(c.length&&c.every(x=>/\.local:/.test(x)))log('WARNING: only hidden .local addresses (camera permission not granted?)');
+  return pc.localDescription;
+}
+let connectedAt=0,lastHeard=0,downAt=0,drops=[],rtts=[],seq=0;
+function wire(ch){dc=ch;
+  ch.onopen=()=>{connectedAt=Date.now();lastHeard=Date.now();log(`CONNECTED (${((connectedAt-T0)/1000).toFixed(1)} s after page start)`);$('show').hidden=true;$('live').hidden=false;stopCam();showState()};
+  ch.onclose=()=>{log('data channel closed');showState()};
+  ch.onmessage=e=>{const m=JSON.parse(e.data);lastHeard=Date.now();
+    if(downAt){const s=(Date.now()-downAt)/1000;log(`BACK after ${s.toFixed(1)} s, recovered by itself`);drops.push(s);downAt=0}
+    if(m.t==='ping')ch.send(JSON.stringify({t:'pong',at:m.at}));else if(m.t==='pong'){rtts.push(Date.now()-m.at);if(rtts.length>50)rtts.shift()}};
+}
+setInterval(()=>{
+  if(dc&&dc.readyState==='open'){try{dc.send(JSON.stringify({t:'ping',at:Date.now(),n:++seq}))}catch(e){}}
+  if(!lastHeard)return;const gap=(Date.now()-lastHeard)/1000;
+  if(gap>3&&!downAt){downAt=lastHeard;log('not heard from the other phone for 3 s (out of range?)')}
+  $('heard').innerHTML=gap<3?`<span class="ok">Last heard ${gap.toFixed(0)} s ago</span>`:`<span class="${gap<30?'warn':'bad'}">Not heard for ${gap.toFixed(0)} s</span>`;
+  showState();
+},1000);
+function showState(){
+  if(!pc)return;const s=pc.connectionState,open=dc&&dc.readyState==='open';
+  $('state').innerHTML=s==='failed'||s==='closed'||(dc&&dc.readyState==='closed')?'<span class="bad">Connection gone (needs pairing again)</span>'
+    :s==='connected'&&open?`<span class="ok">Connected ✓</span>${rtts.length?` <span class="mute">round trip ${Math.round(rtts.reduce((a,b)=>a+b,0)/rtts.length)} ms</span>`:''}`
+    :s==='disconnected'?'<span class="warn">Link lost, waiting for it to come back…</span>':'Connecting…';
+}
+async function pairInfo(){try{const st=await pc.getStats();let pair;st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||!pair))pair=r});
+  if(!pair)return;const l=st.get(pair.localCandidateId),r=st.get(pair.remoteCandidateId);
+  const t=`direct link: ${l.candidateType} ${l.address||l.ip}:${l.port} ⇄ ${r.candidateType} ${r.address||r.ip}:${r.port} (${l.protocol})`;log(t);$('pair').textContent=t}catch(e){log('stats: '+e.message)}}
+
+// ---- the two roles ----
+$('bA').onclick=async()=>{role='A';$('start').hidden=true;
+  try{await camera();log('camera allowed')}catch(e){log('camera refused: '+e.message)}stopCam();
+  newPC();wire(pc.createDataChannel('test',{ordered:true}));
+  await pc.setLocalDescription(await pc.createOffer());const d=await gathered();
+  drawQR(await pack({r:'A',s:d.sdp}));$('showT').textContent='1. Phone B: scan this code';$('show').hidden=false;$('bScan').hidden=false;
+};
+$('bScan').onclick=async()=>{try{const m=await unpack(await scanCode());if(m.r!=='B')throw new Error('That is phone A\'s code; scan phone B\'s');
+  await pc.setRemoteDescription({type:'answer',sdp:m.s});log('answer from B applied, connecting…');$('live').hidden=false}catch(e){log('scan: '+e.message);$('show').hidden=false;$('scan').hidden=true;stopCam()}};
+$('bB').onclick=async()=>{role='B';$('start').hidden=true;
+  try{const m=await unpack(await scanCode());if(m.r!=='A')throw new Error('scan phone A\'s code');
+    newPC();await pc.setRemoteDescription({type:'offer',sdp:m.s});await pc.setLocalDescription(await pc.createAnswer());const d=await gathered();
+    stopCam();drawQR(await pack({r:'B',s:d.sdp}));$('showT').textContent='2. Phone A: tap "Scan their code" and scan this';$('show').hidden=false;
+  }catch(e){log('B: '+e.message);$('start').hidden=false;$('scan').hidden=true;stopCam()}};
+$('bCopy').onclick=async()=>{const sum=`role ${role||'-'} · drops recovered: ${drops.map(s=>s.toFixed(0)+'s').join(', ')||'none'} · state ${pc?pc.connectionState:'-'}`;
+  const t=sum+'\n'+LOG.join('\n');try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Copied ✓'}catch(e){prompt('Copy this',t)}setTimeout(()=>$('bCopy').textContent='Copy report',2000)};
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# ShelfScan relay (Cloudflare Worker). Deploy: cd relay && npx wrangler@4 deploy   (setup: README.md → "Family sync relay")
+name = "shelfscan-relay"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# no request logs: the relay keeps nothing
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]   # the free plan needs SQLite-backed Durable Objects (no storage is used)
+
+[vars]
+# pages allowed to connect (space separated): the live site + local testing
+ORIGINS = "https://swapnil-bhamat.github.io http://localhost:8765 http://127.0.0.1:8765"

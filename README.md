@@ -44,38 +44,31 @@ service's current model list (OpenRouter's list is filtered to models that read 
 
 Modes: **Off** (offline only) · **Only when the offline reader is unsure** (default) · **Double-check every scan**
 (item is added at once; if the AI reads a different price the cart row shows "Gemini reads ₹129: use it").
-If both readers agree, the price counts as confirmed. The key is stored only on that phone (never synced) and is sent
+If both readers agree, the price counts as confirmed. The key is stored only on that phone and is sent
 only to the chosen service. Use a key with a monthly spending limit. Every AI-assisted scan is saved as a labelled
 tuning sample, so the offline reader can be improved from real labels.
 
-## Optional: Google Drive backup & sync
-Saves cart, budget, trip history, learned names/price words and tuning samples to a hidden app folder
-(`drive.appdata` scope: the app cannot see any other file). Works offline; syncs when back online; two phones merge
-(newest edit per item wins, deletions are remembered).
+## Shopping list
+- **At home:** with an empty cart the home screen is the list. Type or paste it, one item per line
+  ("Butter - 500gm", "Wheat - 10kg", "Shampoo - 2", "दूध 1 लीटर"); the app splits each line into item and amount.
+  After a few trips it estimates the list from past prices: "List estimate ₹990 · Budget ₹3,000".
+- **In the store:** a scanned label ticks its list item by itself ("✓ Butter"), also across languages
+  (butter = मक्खन = लोणी, wheat = atta = गेहूं = पीठ…, see `list.js`) and with OCR typos. Amounts count up: "Soap - 5"
+  shows 3/5, "Wheat - 10kg" is done after two 5 kg bags. Unsure matches ask on the cart row ("For *Milk* on your list?
+  Yes / No"); items not on the list are grouped under **Extras** with their total. Tap **List 4/12** above the cart to
+  see or edit the list; tap a circle to tick an item by hand.
+- **Budget:** the header shows "₹1,210 in cart + about ₹1,770 to buy = ₹2,980 of ₹3,000" and turns amber when the
+  projected total goes over budget.
+- **Done shopping:** what wasn't bought (or what's left of it) stays on the list for next time.
 
-One-time setup (free) for your copy of the app:
-1. console.cloud.google.com → create a project → APIs & Services → enable **Google Drive API** and **Google Picker API**.
-2. OAuth consent screen → External → app name, your email → scopes `.../auth/drive.appdata` and `.../auth/drive.file`
-   (both non-sensitive) → add test users: every family member's Google account (up to 100 while in "Testing";
-   publishing for everyone needs Google's brand review).
-3. Credentials → Create credentials → OAuth client ID → **Web application** → Authorized JavaScript origins:
-   your site's origin, e.g. `https://swapnil-bhamat.github.io` (no path). Copy the client ID.
-4. Credentials → Create credentials → **API key** → restrict it to your site's address (HTTP referrers) and the Picker API.
-5. Put both in `config.js` (`googleClientId`, `googleApiKey`); the client ID can also be pasted in Settings. Then **Connect Drive**.
+## Your data stays on your phone
+No account, no sign-in, no server: the cart, budget, trip history, what the reader learned and the label photos are
+stored only on the phone (localStorage + IndexedDB). Nothing is sent anywhere unless you turn on the AI double-check,
+which sends the label photo to the AI service you chose. (Google Drive sync and the Drive shared cart were removed;
+the app forgets their settings on first start.)
 
-## Shared cart (family or team)
-Several people add to one cart from their own phones and see each other's items within a few seconds.
-- Settings → Shared cart → **Create shared cart** (name it, e.g. "Family"). The cart becomes a file in your Google Drive
-  ("ShelfScan shared cart: Family.json"), shared only with the people you invite.
-- **Invite** by Google account email: Google emails them a link. They open it, tap **Join** and sign in; the first time,
-  Google's file picker shows just that cart, they tap it and **Select** (Google's rule for apps that only see their own files).
-- Each row shows who added it. The same product added by two people (same price, nearly the same name) is flagged on
-  both rows with **Remove this** / **Keep both**; nothing is merged without asking.
-- **Done shopping** on any phone saves the trip to everyone's history and empties the cart for everyone.
-- No signal? Keep scanning: your items are kept and shared when the phone is back online (header chip: "Shared: offline").
-  Changes merge per item, so nobody's items are lost; the newest edit of the same item wins.
-- Shared: the cart, budget and trips finished in it. Not shared: your learned names, tuning samples, AI key, full-size photos
-  (others see the thumbnail). Leave any time (Settings → Leave shared cart); your items stay on your phone.
+The same product scanned twice (same price, nearly the same name) is flagged on both rows with **Remove** /
+**Keep both**; nothing is merged without asking.
 
 Shopping history: "Done shopping" saves the trip; the clock icon shows monthly totals and each trip's items.
 
@@ -87,7 +80,18 @@ want on the preview, then **Read this label** (works later from the cart too).
 ### Photo of each item
 Tap an item's thumbnail in the cart to open it with the full photo you took: pinch or double-tap to zoom, drag to pan,
 ⤢ for full screen. Check the label against what was read and fix the name, price or MRP right there. Full photos stay
-on the phone that took them (IndexedDB, removed with the trip they belong to); other synced phones see the thumbnail.
+on the phone (IndexedDB, removed with the trip they belong to).
+
+## Family sync relay (setup once, by whoever hosts the app)
+Paired phones sync through a tiny Cloudflare Worker in `relay/`. It passes sealed (end-to-end encrypted) messages
+between phones paired with each other and stores nothing: no database, request logs off. Free plan is plenty.
+1. Create a free account at https://dash.cloudflare.com/sign-up (no card needed for the free plan).
+2. In a terminal: `cd relay && npx wrangler@4 login` → the browser opens → **Allow**.
+3. `npx wrangler@4 deploy`. The first time it asks for a `workers.dev` subdomain (any free name). It prints the relay
+   address, e.g. `https://shelfscan-relay.<name>.workers.dev`.
+4. Put that address in the app (relay setting in `index.html`, added with family sync).
+Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add your site there if you host elsewhere.
+Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
 
 ## How it works
 - `ocr/`: PaddleOCR PP-OCRv4 (text detection + recognition, ONNX) run by onnxruntime-web (WASM).
@@ -135,11 +139,10 @@ on the phone that took them (IndexedDB, removed with the trip they belong to); o
 - Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas)
 
 ## Browser tests (mocked services, no keys needed)
-`tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
+`tools/e2e/list-flow.py` checks the shopping list (no camera needed). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
 flow with pass/fail and an exit code (the two-labels / tap-to-pick / photo zoom part runs only when the private sheet
 photo in `ocr/test-images/` is present). The other `tools/e2e/*.py` (Playwright, serve this folder on :8765) play real label videos from `/tmp/<name>.y4m`: offline English and Hindi/Marathi scans, every AI vendor's
-request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint), and two-phone
-Drive sync against a fake Drive.
+request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint).
 
 ## Rebuild the OCR bundle
 cd tools && npm i @gutenye/ocr-browser onnxruntime-web esbuild && node build.mjs

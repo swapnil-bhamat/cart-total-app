@@ -84,4 +84,32 @@ const surfR = parse(br.surf, mem); learn(mem, surfR, { name: 'Surf Excel Matic T
 const surf2 = parse(pad['surf.jpg'], mem);
 total++; if (surf2.name === 'Surf Excel Matic Top Load Liquid 4 kg') pass++;
 console.log((surf2.name === 'Surf Excel Matic Top Load Liquid 4 kg' ? 'OK ' : 'XX ') + 'learned name: different garbled read →', surf2.name);
+
+console.log('--- shopping list ---');
+const L = require('../list.js');
+const ok = (name, cond, got) => { total++; if (cond) pass++; console.log((cond ? 'OK ' : 'XX ') + name + (cond ? '' : '  got ' + JSON.stringify(got))); };
+const PL = [['Butter - 500gm', 'Butter', 500, 'g'], ['Wheat - 10kg', 'Wheat', 10000, 'g'], ['Shampoo - 2', 'Shampoo', 2, 'pc'],
+  ['दूध 1 लीटर', 'दूध', 1000, 'ml'], ['Maggi 70g x 4', 'Maggi 70g', 4, 'pc'], ['2 x Dove soap', 'Dove soap', 2, 'pc'],
+  ['1. Sugar 2 kg', 'Sugar', 2000, 'g'], ['• Eggs - 1 dozen', 'Eggs', 12, 'pc'], ['आधा किलो तूप', 'तूप', 500, 'g'],
+  ['Toor dal ½ kg', 'Toor dal', 500, 'g'], ['शैम्पू (२)', 'शैम्पू', 2, 'pc'], ['Coconut oil', 'Coconut oil', 1, 'pc']];
+for (const [t, n, q, u] of PL) { const e = L.parseLine(t); ok(`list line "${t}"`, e && e.name === n && e.q === q && e.u === u, e); }
+const many = L.parseLines('Onions 2kg, Tomatoes 1kg\n\n- Milk\n5');
+ok('list paste: commas + lines, junk skipped', many.map(e => e.name).join('|') === 'Onions|Tomatoes|Milk', many);
+const SURE = [['Butter', 'Amul Butter 500 g'], ['Butter', 'Amu Buttr 500g'], ['मक्खन', 'Amul Butter'], ['लोणी', 'Amul Butter 100 g'],
+  ['Wheat', 'Aashirvaad Shudh Chakki Atta 5 kg'], ['पीठ', 'Chakki Atta 10 kg'], ['साखर', 'Madhur Sugar 1kg'], ['चहा', 'Red Label Tea'],
+  ['Toothpaste', 'Colgate Strong Teeth Tooth Paste 200g'], ['Soap', 'Dove Cream Beauty Bathing Bar'], ['Detergent', 'Surf Excel Matic 4 kg'],
+  ['Eggs', 'Farm Fresh Anda 6 pcs'], ['Coconut oil', 'Parachute Coconut Oil 200 ml']];
+for (const [e, i] of SURE) { const sc = L.score(e, i); ok(`match "${e}" ← "${i}"`, sc >= L.SURE, sc); }
+const ASK = [['Butter', 'Peanut Butter Crunchy'], ['Milk', 'Milk Bikis Biscuit'], ['Coconut oil', 'Fortune Soya Oil']];
+for (const [e, i] of ASK) { const sc = L.score(e, i); ok(`ask "${e}" ← "${i}"`, sc >= L.ASK && sc < L.SURE, sc); }
+const NO = [['Butter', 'Fortune Soya Oil'], ['Salt', 'Colgate Strong Teeth'], ['Shampoo', 'Lux Soap 100 g']];
+for (const [e, i] of NO) { const sc = L.score(e, i); ok(`no match "${e}" ← "${i}"`, sc < L.ASK, sc); }
+const wheat = { name: 'Wheat', q: 10000, u: 'g' }, bag = { name: 'Aashirvaad Atta 5 kg', qty: 1, unit: 'pc', qu: 'pc' };
+ok('count up: one 5 kg bag of 10 kg', L.remain(wheat, [bag]) === 5000, L.remain(wheat, [bag]));
+ok('count up: two 5 kg bags tick 10 kg', L.remain(wheat, [bag, bag]) === 0);
+ok('count up: soap 3 of 5', L.got({ q: 5, u: 'pc' }, [{ name: 'Lux', qty: 2, unit: 'pc' }, { name: 'Dove', qty: 1, unit: 'pc' }]) === 3);
+ok('count up: loose 500 g by weight', L.remain({ q: 500, u: 'g' }, [{ name: 'Butter', qty: 0.5, qu: 'kg', unit: 'kg' }]) === 0);
+ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200 && L.pack('Maggi 4 x 70 g').q === 280);
+ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
+ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40, unit: 'kg' }, 10000) === 400);
 console.log(`\n${pass}/${total} passed`);
