@@ -42,7 +42,8 @@ HINDI = ['पैराशूट खोबरेल तेल', 'सर्फ ए
 
 
 def F(name, size):
-    f = ImageFont.truetype(FONTS[name], int(size), layout_engine=ImageFont.Layout.RAQM)
+    path = FONTS[name] if os.path.exists(FONTS[name]) else next(p for p in (FONTS['freeB'], FONTS['dejavuB']) if os.path.exists(p))  # font not installed here
+    f = ImageFont.truetype(path, int(size), layout_engine=ImageFont.Layout.RAQM)
     if name == 'roboto':
         try: f.set_variation_by_axes([75, 800])
         except Exception: pass

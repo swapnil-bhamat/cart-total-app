@@ -17,21 +17,23 @@ only as an opt-in power-user extra) before adding features.
 | `aim.js` | `Aim.cell(imageData, ax, ay)`: finds the printed cell (label frame / dividers) around the aim point *before* OCR, because PaddleOCR merges text across neighbouring labels. Then `parser.split`/`pick` choose the label inside the cell. Browser + Node. |
 | `ocr-worker.js` | Runs `ocr/ocr.bundle.js` in a Web Worker so the UI never blocks during OCR; shims `Image` (→ createImageBitmap) and `document.createElement('canvas')` (→ OffscreenCanvas). `index.html` falls back to page-thread OCR if it fails. Tesseract (Hindi/Marathi) already runs in its own worker. |
 | `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
-| `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, Tesseract (hin+mar) re-reads suspect/Devanagari lines in two phases. Runs in browser and Node. |
+| `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, a second reader re-reads suspect/Devanagari lines in two phases (`run(..., {paddle:true})` + `fixRupee` for the Paddle Devanagari model). Runs in browser and Node. |
+| `devarec.js` | PP-OCRv5 Devanagari line reader (pre/post-processing only: 48 px BGR input, CTC decode). Used in `ocr-worker.js` (`rec` message), the page fallback and `tools/hybrid-run.mjs` (`REC=dir`). Browser + Node. |
 | `list.js` | Shopping list engine `ShopList`: `parseLines` ("Wheat - 10kg" → {name, q:10000, u:'g'}), `score` (list entry vs scanned name: EN/Hinglish/HI/MR word groups + OCR-typo tolerance; ≥`SURE` ticks, ≥`ASK` asks), `pack`/`got`/`remain`/`cost`. Browser + Node. |
 | `family.js` | Family sync `Family`: pairing link/key (`newKey`, `link`, `parseLink`), relay room = SHA-256 of key, `seal`/`open` (deflate + AES-GCM, HKDF from key), pure `merge` (newest `u` per item, `ut` per list entry, tombstones), `parts` (split under relay limit), `connect` (WebSocket, back-off reconnect). Browser + Node. |
 | `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
 | `sw.js` | Service worker. Two caches: `SHELL` (`cart-shell-v${VERSION}`) for app files, `OCR` (`cart-ocr-v1`) for the ~48 MB models. Updates wait for the user to tap Reload. |
-| `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `tess/` (Tesseract.js + hin/mar traineddata). Don't hand-edit. |
+| `ocr/` | Vendored binaries: `ocr.bundle.js` (PaddleOCR PP-OCRv4 via @gutenye/ocr-browser + onnxruntime-web), ONNX det/rec models, `ppocr_keys_v1.txt` (recognizer charset), `devanagari_PP-OCRv5_mobile_rec.onnx` + `devanagari_dict.txt` (Hindi/Marathi lines). Don't hand-edit. |
 | `relay/` | Cloudflare Worker + one Durable Object per room (`worker.js`, `wrangler.toml`): forwards sealed binary messages between paired phones, stores nothing, sends `{"peers":n}`. Not served by Pages (not in `dist.sh`). Local: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`; test `tools/e2e/relay.py`. |
 | `tools/pair-test/` | Dev page: QR-paired WebRTC over a hotspot with a walk-away log (vendored qrcode-generator MIT, jsQR Apache-2.0). Not deployed. |
 | `tools/` | Node/Python dev tooling: tests, eval, label generator, OCR bundle build. Not served to users (not in SW caches). |
 
 ## Commands
 
-- Unit tests (must stay green, currently 104/104): `node tools/test-suite.cjs`
+- Unit tests (must stay green, currently 109/109): `node tools/test-suite.cjs`
 - Parser accuracy on a fixture set: `node tools/evalset.cjs tools/fixtures/syn_hold` (add `all` or a format name as 2nd arg for verbose misses).
-  Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`.
+  Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold` (OCR from the app's reader: PaddleOCR + the
+  Devanagari model; tune on `deva5_train`). `deva_hold`/`deva_train` hold older Tesseract-era OCR output, kept for comparison.
   Watch the `!! SURE-WRONG` lines: a confident wrong price is the worst failure.
 - Local serve: `python3 -m http.server` (localhost counts as secure for camera/SW). E2E scripts expect port **8765**.
 - Browser E2E (Playwright, mocked services): `python3 tools/e2e/scan-flow.py` is the self-contained regression test for the scan flow (asserts, exit code, needs pillow/numpy/ffmpeg).
@@ -41,7 +43,8 @@ only as an opt-in power-user extra) before adding features.
 - Multi-label accuracy: `node tools/multi-eval.cjs DIR [verbose]` (DIR/ocr.json `{key:{aim|wide:{W,H,target,lines}}}` + truth.json);
   `SPLIT=1 node tools/evalset.cjs …` runs single-label sets through split+pick to check they don't regress.
 - Field data: `node tools/import-tuning.cjs export.json field/` then `node tools/evalset.cjs field/`.
-- Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas installed ad hoc).
+- Generate synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]`, then `REC=dir node tools/hybrid-run.mjs out` (dir = `inference.onnx` + `dict.txt` of the Devanagari model; needs ocr-node, onnxruntime-node, sharp, @napi-rs/canvas installed ad hoc; without REC: Tesseract, for comparison).
+- Compare OCR model sets on real photos: `node tools/ocr-compare.mjs` (see its header).
 
 ## Deploy (GitHub Pages)
 

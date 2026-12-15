@@ -145,5 +145,17 @@ ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40
   const big = { items: Array.from({ length: 50 }, (_, i) => ({ id: 'x' + i, thumb: 'data:image/jpeg;base64,' + 'A'.repeat(8000) })), list: [{ id: 'l' }] };
   const ps = F.parts(big);
   ok('a big cart is split into parts under the relay limit', ps.length > 1 && ps.every(p => JSON.stringify(p).length < 160000) && ps.reduce((n, p) => n + p.items.length, 0) === 50 && ps[0].list.length === 1, ps.map(p => JSON.stringify(p).length));
+  // Devanagari line reader (devarec.js) + ₹ fix-up (hybrid.js)
+  const D = require('../devarec.js'), HY = require('../hybrid.js');
+  ok('devarec: width keeps the aspect at 48 px high, capped', D.WIDTH(200, 40) === 240 && D.WIDTH(100000, 10) === 3200);
+  const px = new Uint8ClampedArray(2 * 48 * 4); px[0] = 255; px[2] = 0;   // pixel 0: red
+  const t = D.input(px, 2);
+  ok('devarec: input is BGR, scaled to -1..1, padded to 320 wide', t.dims.join() === '1,3,48,320' && t.data[0] === -1 && t.data[2 * 48 * 320] === 1 && t.data[319] === 0, t.dims);
+  const dict = D.dictOf('क\nम\n₹\n1'), C = dict.length + 1, row = j => Array.from({ length: C }, (_, i) => i === j ? 0.9 : 0.01);
+  const probs = [1, 1, 0, 1, 2, 3, 0, 4].flatMap(row);   // क क _ क म ₹ _ 1 → repeats merge, a blank splits them
+  const dec = D.decode(probs, [1, 8, C], dict);
+  ok('devarec: CTC decode merges repeats, blanks split them', dec.text === 'ककम₹1' && Math.round(dec.confidence) === 90, dec);
+  ok('fixRupee: "३ 45" before a number → ₹45', HY.fixRupee('एमआरपी ३ 45', 'MRP 45') === 'एमआरपी ₹45');
+  ok('fixRupee: "२84" → ₹84 only when the main model read 84', HY.fixRupee('मूल्य २84', 'R84') === 'मूल्य ₹84' && HY.fixRupee('मूल्य २84', '284') === 'मूल्य २84');
   console.log(`\n${pass}/${total} passed`);
 })();

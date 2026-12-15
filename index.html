@@ -955,7 +955,7 @@ function loadOCR(){
     try{ocr=await workerOCR();ocrMode='worker'}
     catch(e){ocr=await pageOCR();ocrMode='page'}    // older browsers: read on the page (works, but the UI pauses while reading)
     $('ocrStatus').textContent='Label reader ready · English, हिन्दी, मराठी · works offline';
-    setTimeout(()=>loadTess().catch(()=>{}),1500);
+    setTimeout(()=>devaLine(document.createElement('canvas')).catch(()=>{}),1500);   // warm up the Hindi/Marathi reader
     return ocr;
   })().catch(e=>{ocrLoading=null;$('ocrStatus').textContent='Label reader could not load. You can still add items by typing.';throw e});
   return ocrLoading;
@@ -967,7 +967,9 @@ function workerOCR(){return new Promise((ok,no)=>{
   const pend=new Map();let n=0;
   w.onerror=e=>{no(new Error(e.message||'worker failed'));for(const [,p] of pend)p[1](new Error('worker failed'));pend.clear()};
   w.onmessage=e=>{const m=e.data||{};
-    if(m.type==='ready')ok({detect:blob=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({type:'detect',id,blob})})});
+    const ask=(msg,tr)=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({...msg,id},tr||[])});
+    if(m.type==='ready')ok({detect:blob=>ask({type:'detect',blob}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
+    else if(m.type==='text'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({text:m.text,confidence:m.confidence})}
     else if(m.type==='result'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({texts:m.lines,resizedImageWidth:m.rw,resizedImageHeight:m.rh})}
     else if(m.type==='error'){if(m.id){const p=pend.get(m.id);pend.delete(m.id);p&&p[1](new Error(m.message))}else{w.terminate();no(new Error(m.message))}}};
   w.postMessage({type:'init',base:new URL('ocr/',location.href).href,minMean:0.2});
@@ -978,20 +980,15 @@ async function pageOCR(){
   ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
   self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
   const o=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
-  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}}};
+  let dv=null;const deva=()=>dv||(dv=(async()=>{await loadScript('devarec.js');const [sess,d]=await Promise.all([ort.InferenceSession.create('ocr/devanagari_PP-OCRv5_mobile_rec.onnx'),fetch('ocr/devanagari_dict.txt').then(r=>r.text())]);return{sess,dict:DevaRec.dictOf(d)}})().catch(e=>{dv=null;throw e}));
+  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}},
+    rec:async(px,w)=>{const {sess,dict}=await deva(),t=DevaRec.input(px,w),r=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t.data,t.dims)}))[sess.outputNames[0]];return DevaRec.decode(r.data,r.dims,dict)}};
 }
-/* Hindi/Marathi: Tesseract re-reads only the lines Paddle can't (see hybrid.js) */
-let tess=null,tessLoading=null;
-function loadTess(){
-  if(tessLoading)return tessLoading;
-  tessLoading=(async()=>{
-    await loadScript('ocr/tess/tesseract.min.js');
-    const base=new URL('ocr/tess/',location.href).href;
-    const w=await Tesseract.createWorker(['hin','mar'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',cacheMethod:'none',gzip:true});
-    await w.setParameters(hybridOCR.TESS_PARAMS);
-    tess=w;return w;
-  })().catch(e=>{tessLoading=null;throw e});
-  return tessLoading;
+/* Hindi/Marathi: PaddleOCR's Devanagari model (PP-OCRv5, devarec.js) re-reads only the lines the main model can't (see hybrid.js) */
+function devaLine(c){   // a line crop → 48 px high RGBA → reader (worker) → {text, confidence}
+  const h=48,w=Math.max(1,Math.min(3200,Math.ceil(h*(c.width||1)/(c.height||1)))),k=document.createElement('canvas');k.width=w;k.height=h;
+  const x=k.getContext('2d',{willReadFrequently:true});if(c.width&&c.height)x.drawImage(c,0,0,w,h);
+  return ocr.rec(x.getImageData(0,0,w,h).data,w);
 }
 async function readCanvas(cv,blob){
   const res=await ocr.detect(blob);
@@ -999,9 +996,7 @@ async function readCanvas(cv,blob){
   const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
   if(hybridOCR.needs(lines)){
     try{
-      const w=tess||await loadTess();
-      await hybridOCR.run(lines,cv,sx,sy,(a,b)=>{const k=document.createElement('canvas');k.width=a;k.height=b;return k},
-        async c=>{const r=await w.recognize(c);return{text:r.data.text,confidence:r.data.confidence}});
+      await hybridOCR.run(lines,cv,sx,sy,(a,b)=>{const k=document.createElement('canvas');k.width=a;k.height=b;return k},devaLine,{paddle:true});
     }catch(e){}
   }
   if(sx!==1||sy!==1)for(const l of lines)l.box=l.box.map(([x,y])=>[x*sx,y*sy]);   // → canvas pixels
@@ -1353,8 +1348,8 @@ addEventListener('online',net);addEventListener('offline',net);net();
 
 // service worker: offline files, one-time download of the reader, safe updates
 async function offlineReady(){
-  try{const c=await caches.open('cart-ocr-v1');const need=['ocr/ocr.bundle.js','ocr/ort-wasm-simd-threaded.wasm','ocr/ch_PP-OCRv4_det_infer.onnx','ocr/ch_PP-OCRv4_rec_infer.onnx','ocr/tess/lang/hin.traineddata.gz','ocr/tess/lang/mar.traineddata.gz','ocr/tess/tesseract-core-simd-lstm.wasm.js'];
-    for(const u of need)if(!await c.match(new URL(u,location.href).href))return false;return true}catch(e){return false}
+  try{const need=['ocr/ocr.bundle.js','ocr/ort-wasm-simd-threaded.wasm','ocr/ch_PP-OCRv4_det_infer.onnx','ocr/ch_PP-OCRv4_rec_infer.onnx','ocr/devanagari_PP-OCRv5_mobile_rec.onnx','ocr/devanagari_dict.txt'];
+    for(const u of need)if(!await caches.match(new URL(u,location.href).href))return false;return true}catch(e){return false}   // any cache: sw.js names it
 }
 if(canSW){
   navigator.serviceWorker.addEventListener('message',e=>{
@@ -1383,7 +1378,7 @@ if(canSW){
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:c=>newJob(c),sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},shootCanvas:c=>newJob(c),devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)

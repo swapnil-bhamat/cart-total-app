@@ -140,13 +140,16 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
 
 ## Hindi / Marathi (hybrid OCR)
 - PaddleOCR finds every text line and reads English + numbers. Lines it can't read (Devanagari) are straightened,
-  cropped and re-read by Tesseract with Hindi + Marathi data (`ocr/tess/`, ~11 MB incl. engine), see `hybrid.js`:
-  phase 1 re-reads suspect lines; only if Devanagari is found does phase 2 re-read the rest, the words next to the
-  headline number, and cross-check English price rows. English labels rarely touch Tesseract.
+  cropped and re-read by PaddleOCR's PP-OCRv5 Devanagari model (`ocr/devanagari_PP-OCRv5_mobile_rec.onnx`, 8 MB,
+  Apache-2.0, run by `devarec.js` in the OCR worker), see `hybrid.js`: phase 1 re-reads suspect lines; only if
+  Devanagari is found does phase 2 re-read the rest, the words next to the headline number, and cross-check English
+  price rows. The model reads ₹ as ३/२/र now and then; `hybridOCR.fixRupee` repairs that from the main model's text.
+  It replaced Tesseract (Dec 2026): on the Devanagari hold-out set price 77→83 %, name 72→74 %, half the re-read time.
 - `parser.js` knows एमआरपी / एम.आर.पी., डीमार्ट मूल्य/किंमत, हमारा मूल्य, आमची किंमत, विक्री किंमत, केवल/सिर्फ/फक्त,
   छूट/सूट/बचत, 1 पर 1 मुफ्त / 1 वर 1 मोफत / खरीदें 1 पाएं 1, कोई भी 2 ₹199 में, Devanagari digits ०-९.
-- Test sets: `tools/fixtures/deva_train`, `deva_hold` (Hindi, Marathi, bilingual). Score: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva_hold`
-- Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `node tools/hybrid-run.mjs out` (needs ocr-node, tesseract.js, sharp, @napi-rs/canvas)
+- Test sets: `tools/fixtures/deva5_train`, `deva5_hold` (Hindi, Marathi, bilingual; OCR from the current reader). Score: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold`.
+  `deva_train`/`deva_hold` are older sets read with Tesseract.
+- Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `REC=dir node tools/hybrid-run.mjs out`, where dir holds the model as `inference.onnx` + `dict.txt` (needs ocr-node, onnxruntime-node, sharp, @napi-rs/canvas; without REC it uses Tesseract via tesseract.js, for comparison)
 
 ## Browser tests (mocked services, no keys needed)
 `tools/e2e/list-flow.py` checks the shopping list (no camera needed). `tools/e2e/family-flow.py` pairs two browsers by QR (fake camera) and checks sync through a relay (local `wrangler dev` or `RELAY=https://…`). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan

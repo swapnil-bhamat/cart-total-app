@@ -1,4 +1,4 @@
-# Usage: python3 tools/e2e/scan-hindi-marathi.py <name> …   (plays /tmp/<name>.y4m; Tesseract re-reads Devanagari lines)
+# Usage: python3 tools/e2e/scan-hindi-marathi.py <name> …   (plays /tmp/<name>.y4m; Paddle's Devanagari model re-reads Devanagari lines)
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from playwright.async_api import async_playwright
@@ -9,7 +9,7 @@ async def run(p, k):
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text[:150]) if m.type == 'error' else None)
     await pg.goto('http://localhost:8765/index.html'); await pg.evaluate("localStorage.clear()"); await pg.reload()
     await pg.wait_for_function("document.getElementById('ocrStatus').textContent.includes('ready')", timeout=120000)
-    await pg.wait_for_timeout(6000)  # let Tesseract pre-load
+    await pg.wait_for_timeout(6000)  # let the Devanagari reader warm up
     it = await scan_one(pg)
     print(k, f"{it.pop('ms') / 1000:.1f}s", it, '| errors', errs[:3])
     await pg.screenshot(path=f'/tmp/e2e_{k}.png'); await b.close()

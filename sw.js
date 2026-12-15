@@ -5,16 +5,15 @@
 //  · The page asks for {type:'precache'} once; progress is posted back so the user sees
 //    "Downloading for offline use… 42%". After that the app works with no network at all.
 //  · Updates wait for the user ("Update ready · Reload"), so a shopping trip is never interrupted.
-const VERSION = '13';
+const VERSION = '14';
 const SHELL = 'cart-shell-v' + VERSION;
-const OCR = 'cart-ocr-v1';
-const SHELL_FILES = ['./', './index.html', './parser.js', './ocr-worker.js', './hybrid.js', './aim.js', './ai.js', './list.js', './family.js', './vendor/qrcode.js', './vendor/jsQR.js',
+const OCR = 'cart-ocr-v2';
+const SHELL_FILES = ['./', './index.html', './parser.js', './ocr-worker.js', './hybrid.js', './devarec.js', './aim.js', './ai.js', './list.js', './family.js', './vendor/qrcode.js', './vendor/jsQR.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png'];
 const OCR_FILES = [
   ['ocr/ocr.bundle.js', 10354524], ['ocr/ort-wasm-simd-threaded.mjs', 24738], ['ocr/ort-wasm-simd-threaded.wasm', 14848852],
   ['ocr/ch_PP-OCRv4_det_infer.onnx', 4745517], ['ocr/ch_PP-OCRv4_rec_infer.onnx', 10822323], ['ocr/ppocr_keys_v1.txt', 26249],
-  ['ocr/tess/tesseract.min.js', 66695], ['ocr/tess/worker.min.js', 123724], ['ocr/tess/tesseract-core-simd-lstm.wasm.js', 3938657],
-  ['ocr/tess/lang/hin.traineddata.gz', 1389692], ['ocr/tess/lang/mar.traineddata.gz', 1966154],
+  ['ocr/devanagari_PP-OCRv5_mobile_rec.onnx', 7912311], ['ocr/devanagari_dict.txt', 1942],
 ];
 const isOCR = url => url.pathname.includes('/ocr/');
 

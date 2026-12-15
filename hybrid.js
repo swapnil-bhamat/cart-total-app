@@ -79,14 +79,24 @@
     const r = rect([x1, x1 + (y1 - y0) * 3.2], [y0 + (y1 - y0) * 0.35, y1 + (y1 - y0) * 0.1], sx, sy, W, H, 0.05);
     return r.width > 10 && r.height > 8 ? { line: hl, rect: r } : null;
   }
+  // Paddle's Devanagari model reads ₹ as ३ / २ / र ("बचत ३ २३", "एम.आर.पी. २२६३"). Paddle's main reader got the digits
+  // right (v4Text): a lone ३/२/र before a number is ₹, and so is a leading २/३ that makes a number Paddle didn't read
+  const ascii = s => s.replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x966));
+  function fixRupee(a, v4Text) {
+    const v4 = new Set(String(v4Text || '').match(/\d+/g) || []);
+    a = a.replace(/(^|\s)[२३र]\s+(?=[\d०-९])/g, '$1₹');
+    return a.replace(/(^|\s|₹)([२३2-3])([\d०-९]{1,5})(?=[\s\/-]|$)/g, (m, p, c, num) => v4.has(ascii(num)) && !v4.has(ascii(c + num)) ? `${p === '₹' ? '₹' : p + '₹'}${num}` : m);
+  }
   // run the whole thing on a drawable source (canvas/image); read(canvas) must return {text, confidence}
-  async function run(lines, src, sx, sy, makeCanvas, read) {
+  // opts.paddle: read() is Paddle's Devanagari model (₹ fix-up; its confidence runs higher than Tesseract's)
+  async function run(lines, src, sx, sy, makeCanvas, read, opts = {}) {
     const W = src.width, H = src.height;
     let found = 0, n = 0;
     const tryLine = async (l, phase2) => {
       const g = lineGeom(l.box, sx, sy); if (g.w < 8 || g.h < 6) return;
       const r = await read(drawLine(src, g, makeCanvas)); n++;
       let a = accept(r.text, r.confidence, phase2);
+      if (a && opts.paddle) a = fixRupee(a, l.text);
       if (a && goodLatin(l)) {            // replacing clear English needs real Devanagari and all of Paddle's numbers
         const loose = wide(l) || dotted(l);
         const dv = (a.match(DEVA) || []).length, nums = (String(l.text).match(/\d{2,}/g) || []);
@@ -116,6 +126,6 @@
   // does this page need Tesseract at all? (same test as phase 1)
   const needs = lines => lines.some(l => (suspect(l) && !goodLatin(l)) || wide(l) || dotted(l));
   const TESS_PARAMS = { tessedit_pageseg_mode: '7', tessedit_char_blacklist: '।॥|' };
-  root.hybridOCR = { needs, suspect, accept, cropRect, headlineTail, run, mergeKeywords, TESS_PARAMS };
+  root.hybridOCR = { needs, suspect, accept, cropRect, headlineTail, run, mergeKeywords, fixRupee, TESS_PARAMS };
   if (typeof module !== 'undefined') module.exports = root.hybridOCR;
 })(typeof self !== 'undefined' ? self : globalThis);
