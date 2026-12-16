@@ -174,7 +174,8 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
 4. **The relay never holds data, not even sealed copies** (Dec 2026). Phones swap changes only while both have
    ShelfScan open at the same moment; nothing waits on the relay while an app is closed. So a list edited on Wednesday
    reaches the other phone the next time both apps are open together (for example, both open it briefly before the
-   trip). Pairing itself lasts until the phone's data is cleared or sharing is stopped; install the app on both phones
+   trip). To make that visible, a phone opened alone says who isn't online and when it last synced with them
+   ("Last synced with Ravi Wed 6:40 pm"). Pairing itself lasts until the phone's data is cleared or sharing is stopped; install the app on both phones
    (iPhone Safari deletes a website's data after ~7 days unused unless it's on the Home Screen).
 
 ## Status (Dec 2026)

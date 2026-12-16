@@ -78,6 +78,9 @@ flowchart TD
   or ShelfScan is closed", chip "👥 Ravi · asleep"), and on unlock it checks its connection within ~3 s, reconnects if
   needed and swaps all changes. Nothing is lost while a phone sleeps. To stay live the whole trip, turn on
   Settings → **Keep the screen on while ShelfScan is open** (uses more battery).
+- **Before a trip:** the relay keeps nothing, so phones catch up only while both have ShelfScan open. Open it on both
+  phones for a moment before you go. If you open it alone, the bar says who isn't online and when you last synced
+  ("Ravi is not online. Ask them to open ShelfScan to get their latest changes. Last synced with Ravi Wed 6:40 pm").
 - **Private:** the family key exists only on the paired phones. Everything is encrypted before it leaves the phone; the
   relay that passes it on can't read it and stores nothing. Settings → **Stop family sharing** any time; each phone keeps
   its own copy. Not shared: learned names, tuning samples, AI key, full-size photos.

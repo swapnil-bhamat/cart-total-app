@@ -96,6 +96,7 @@ async def main():
         await A.screenshot(path=f'{D}/f3_A_bar.png')
         ok(await A.is_visible('#famBar') and "Ravi's phone is locked" in await A.inner_text('#famBarMsg'), 'A: bar "Ravi\'s phone is locked…" (B said so before sleeping)', await A.inner_text('#famBarMsg'))
         ok('asleep' in await A.inner_text('#famChip'), 'A: chip "👥 Ravi · asleep"', await A.inner_text('#famChip'))
+        ok('Last synced with Ravi today' in await A.inner_text('#famBarMsg'), 'A: bar says "Last synced with Ravi today …"', await A.inner_text('#famBarMsg'))
         # the next B page can have its socket silently killed, like a phone that slept: count sockets, swallow what old ones send
         await ctxB.add_init_script("""(()=>{const W=window.WebSocket;window.__ws=0;window.__deadUpTo=0;
           const F=function(u,p){const w=new W(u,p),id=++window.__ws,s=w.send.bind(w);w.send=d=>{if(id<=window.__deadUpTo)return;s(d)};return w};
@@ -136,6 +137,13 @@ async def main():
         await B.click('#setBtn'); await B.click('#famLeave'); await B.click('#mRow .pri'); await B.keyboard.press('Escape')
         await until(A, "__shelfscan.fam.state().peers===0", 'A sees B leave')
         ok(await B.is_hidden('#famChip') and await B.evaluate(f"{S}.list.length") == 2, 'B: sharing off, keeps its own copy')
+        # ---- shopping day: A opens the app alone (Ravi's phone not online) → who's missing + when they last synced ----
+        await A.reload(); await A.wait_for_timeout(400)
+        if await A.evaluate('mSheet.open'): await A.click('#mRow .pri')
+        ok(await A.is_hidden('#famBar'), 'A: no alarm in the first seconds while it connects')
+        await A.wait_for_timeout(4500)
+        msg = await A.inner_text('#famBarMsg') if await A.is_visible('#famBar') else ''
+        ok('Ravi is not online' in msg and 'open ShelfScan' in msg and 'Last synced with Ravi today' in msg, 'A opened alone: "Ravi is not online. Ask them to open ShelfScan… Last synced with Ravi today …"', msg)
         ok(not errs, 'no page errors', errs)
         await ba.close(); await bb.close()
     print('screenshots in', D)

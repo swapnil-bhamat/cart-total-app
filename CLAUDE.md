@@ -86,7 +86,7 @@ only as an opt-in power-user extra) before adding features.
 - `list.js` word groups: keep English, Hinglish, Hindi and Marathi spellings together when adding products.
 - `parser.js` matches English plus Hindi/Marathi price words and Devanagari digits (०-९); keep both when adding keywords.
 - localStorage keys (all prefixed `cartTotal.`): `v1` (cart/budget/history), `memory.v1` (learned names/price words),
-  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `family.v1` (family key + member names), `name`, `device`, `awake` (keep the screen on), `relay` (test override), `offline`, `dismiss.*`. (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
+  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `family.v1` (family key, member names, `seen`: last sync time per phone), `name`, `device`, `awake` (keep the screen on), `relay` (test override), `offline`, `dismiss.*`. (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
   removed Drive sync; the app deletes them on start.)
   Changing a stored shape needs a migration or a new versioned key.
 - AI keys stay on-device and go only to the chosen vendor. Anthropic browser calls need the

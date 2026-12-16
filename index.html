@@ -790,6 +790,19 @@ $('addBtn').onclick=()=>openSheet();
 /* ---------- family sync (pair once by QR; sealed sync through the relay, see family.js) ---------- */
 const RELAY=(()=>{try{return localStorage.getItem('cartTotal.relay')}catch(e){}})()||'https://shelfscan-relay.shelfscan-app.workers.dev';
 let FC=null,famPeers=0,famNet='offline',famWas=false,famT=null;const famAway=new Map();   // dev → time it said it's locked
+// last sync per family phone (FAM.seen: dev → time), shown when they're not connected: "Last synced with Ravi: Wed 6:40 pm"
+const famLive=new Set(),famT0=Date.now();
+function famSeen(dev){if(!dev||!FAM||dev===DEV)return;famLive.add(dev);FAM.seen=FAM.seen||{};FAM.seen[dev]=Date.now();saveFam()}
+function whenTxt(t){
+  const d=new Date(t),now=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),dd=Math.round((day(now)-day(d))/864e5);
+  const hm=d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])m/i,' $1m').toLowerCase();
+  return dd<=0?`today ${hm}`:dd===1?`yesterday ${hm}`:dd<7?`${d.toLocaleDateString('en-IN',{weekday:'short'})} ${hm}`:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+}
+function lastSync(){
+  const m=FAM&&FAM.members||{},seen=FAM&&FAM.seen||{};
+  const xs=Object.entries(m).filter(([d,n])=>d!==DEV&&n&&n!==myName()).map(([d,n])=>seen[d]?`${n} ${whenTxt(seen[d])}`:`${n}: not yet`);
+  return xs.length?`Last synced with ${xs.join(', ')}.`:'';
+}
 const famNames=()=>Object.values(FAM&&FAM.members||{}).filter(n=>n&&n!==myName()).join(', ')||'your family';
 const shared=()=>({items:S.items,deleted:S.deleted,list:S.list,listDel:S.listDel,budget:S.budget,budgetAt:S.budgetAt||0,trips:S.trips});
 function famPush(){if(FC){clearTimeout(famT);famT=setTimeout(famFlush,200)}}
@@ -803,11 +816,12 @@ function famFlush(){
   // nobody else online: nothing to send now; the whole state goes out when they come back ('hi')
   if(!FC||!famPeers||!Object.keys(m).length)return;
   const ps=Family.parts({items:m.items||[]});ps[0]={...m,items:ps[0].items};if(!m.items)delete ps[0].items;
-  for(const p of ps)FC.send({t:'put',...p});
+  for(const p of ps)FC.send({t:'put',dev:DEV,...p});
 }
-function famSendState(){for(const p of Family.parts(shared()))FC.send({t:'state',...p})}
+function famSendState(){for(const p of Family.parts(shared()))FC.send({t:'state',dev:DEV,...p})}
 function famMsg(m){
   if(!FAM)return;
+  famSeen(m.dev);
   if(m.t==='away'){if(m.dev){famAway.set(m.dev,Date.now());showFam()}return}
   if(m.t==='hi'){famAway.delete(m.dev);if(m.dev&&m.name){FAM.members=FAM.members||{};if(FAM.members[m.dev]!==m.name){FAM.members[m.dev]=m.name;saveFam()}}
     famSendState();if($('qrSheet').open){$('qrWho').textContent=`Connected to ${m.name||'the other phone'} ✓`;setTimeout(()=>$('qrSheet').close(),1200)}showFam();return}
@@ -830,7 +844,7 @@ document.addEventListener('visibilitychange',()=>{
 function famStart(){
   if(FC)FC.close();FC=null;famPeers=0;if(!FAM){showFam();return}
   FC=Family.connect({relay:RELAY,key:FAM.key,onMsg:famMsg,
-    onPeers:n=>{const more=n>famPeers;famPeers=n;if(n)famWas=true;if(more){famAway.clear();FC.send({t:'hi',dev:DEV,name:myName()})}showFam()},
+    onPeers:n=>{const more=n>famPeers;if(n<famPeers){for(const d of famLive)famSeen(d);famLive.clear()}famPeers=n;if(n)famWas=true;if(more){famAway.clear();FC.send({t:'hi',dev:DEV,name:myName()})}showFam()},
     onState:s=>{famNet=s;showFam()}});
   showFam();
 }
@@ -855,13 +869,15 @@ function showFam(){
   c.textContent=!FAM?'':on?`👥 ${famNames()}`:anyone?'👥 Not connected':'👥 Waiting for family';
   const away=[...famAway.keys()].map(d=>FAM&&FAM.members&&FAM.members[d]).filter(Boolean),asleep=!on&&famNet==='online'&&away.length>0;
   if(asleep)c.textContent=`👥 ${away.join(', ')} · asleep`;
-  const bar=!!FAM&&famWas&&!on;$('famBar').hidden=!bar;
+  const bar=!!FAM&&anyone&&!on&&(famWas||Date.now()-famT0>4000),ls=lastSync();$('famBar').hidden=!bar;
   if(bar)$('famBarMsg').textContent=navigator.onLine===false?`You're offline. Your changes are kept and sync with ${famNames()} when you're back online.`
     :famNet==='connecting'?'Reconnecting…':famNet!=='online'?`Can't reach the family relay. Your changes are kept and sync with ${famNames()} soon.`
     :asleep?`${away.join(', ')}'s phone is locked or ShelfScan is closed. Your changes reach ${away.length>1?'them':'it'} when ShelfScan is opened again.`
-    :`Not connected to ${famNames()}. Changes sync when they're back online.`;
+    :famWas?`Not connected to ${famNames()}. Changes sync when they're back online.`
+    :`${famNames()} ${Object.keys(FAM.members||{}).filter(d=>d!==DEV).length>1?'are':'is'} not online. Ask them to open ShelfScan to get their latest changes.`;
+  if(bar&&ls)$('famBarMsg').textContent+=' '+ls;
   $('famNote').textContent=!FAM?'Share the list, cart and budget with your family. Pair two phones once by scanning a code; after that they sync by themselves whenever they are online. Nothing can be read by anyone else.'
-    :!anyone?'Waiting for the other phone to scan the code (Add a family member).':`Sharing with ${famNames()}. ${on?'Connected now.':famNet==='online'?'They are not online right now; changes sync when they are.':'This phone is offline; changes sync when it is back online.'}`;
+    :!anyone?'Waiting for the other phone to scan the code (Add a family member).':`Sharing with ${famNames()}. ${on?'Connected now.':famNet==='online'?'They are not online right now; changes sync when they are.':'This phone is offline; changes sync when it is back online.'}${!on&&lastSync()?' '+lastSync():''}`;
   $('famLeave').hidden=!FAM;$('famShare').textContent=FAM?'Add a family member':'Share with family';$('famJoin').hidden=!!FAM;
   if(!$('famName').matches(':focus'))$('famName').value=myName();
 }
@@ -1517,7 +1533,7 @@ if(act)history.replaceState(null,'',location.pathname);
 // a family code opened with the phone's own camera app: …/#family=<key>.<name>
 const FLINK=Family.parseLink(location.hash);
 if(/[#&](join|family)=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
-famStart();
+famStart();setTimeout(showFam,4100);   // opened alone: after a moment, say who isn't online and when we last synced
 if(FLINK)modal('Join a family list?',`<p>Share the shopping list, cart and budget with ${esc(FLINK.name||'this family')}? Items already on this phone are shared too.</p>`,[['Not now','sec'],['Join','pri',()=>famJoin(FLINK)]]);
 else startPrompt(()=>{
   if(act==='scan')openScanner();
