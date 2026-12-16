@@ -84,6 +84,9 @@ flowchart TD
   in the same room or across town. So the list can be made together at home, even when one person is still at work.
 - Both phones see the same list, cart and budget, and either one can add or edit. A third phone joins by scanning
   the QR code on any paired phone.
+- **If a phone is locked:** phones can't stay connected while locked, so the locked phone says so first and the
+  others show "Ravi's phone is locked" (not an error). On unlock it reconnects within seconds and catches up.
+  Optional setting: keep the screen on while ShelfScan is open, so the phones stay live during the trip.
 - **If a phone goes offline:** a bar says "Not connected to Asha · will sync when back online". Both phones keep working
   on their own, and their changes are combined the moment both are online again, whether that's after 1 minute or
   1 hour. No scanning again.
@@ -168,6 +171,12 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
    "for Butter" under it.
 3. **Order of work:** remove Drive first (shown for review), then the shopping list, then QR sharing (starting with a
    quick test on two real phones over a hotspot), then the better reader.
+4. **The relay never holds data, not even sealed copies** (Dec 2026). Phones swap changes only while both have
+   ShelfScan open at the same moment; nothing waits on the relay while an app is closed. So a list edited on Wednesday
+   reaches the other phone the next time both apps are open together (for example, both open it briefly before the
+   trip). To make that visible, a phone opened alone says who isn't online and when it last synced with them
+   ("Last synced with Ravi Wed 6:40 pm"). Pairing itself lasts until the phone's data is cleared or sharing is stopped; install the app on both phones
+   (iPhone Safari deletes a website's data after ~7 days unused unless it's on the Home Screen).
 
 ## Status (Dec 2026)
 

@@ -87,12 +87,20 @@ async def main():
         await until(B, f"!{S}.items.some(i=>/Lux/.test(i.name))", 'removal reaches B')
         ok(True, 'A removes Lux Soap → gone on B')
 
-        # ---- B's app closed: A shows "not connected"; A keeps working; B comes back and catches up ----
+        # ---- B's phone locked (page hidden, then frozen / closed): A says so calmly; A keeps working; B wakes and catches up ----
+        await B.evaluate("Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'))")
+        await B.wait_for_timeout(400)
         await B.close()
         await until(A, "__shelfscan.fam.state().peers===0", 'A notices B gone')
         await A.wait_for_timeout(200)
         await A.screenshot(path=f'{D}/f3_A_bar.png')
-        ok(await A.is_visible('#famBar') and 'Not connected to Ravi' in await A.inner_text('#famBarMsg'), 'A: bar "Not connected to Ravi"', await A.inner_text('#famBarMsg'))
+        ok(await A.is_visible('#famBar') and "Ravi's phone is locked" in await A.inner_text('#famBarMsg'), 'A: bar "Ravi\'s phone is locked…" (B said so before sleeping)', await A.inner_text('#famBarMsg'))
+        ok('asleep' in await A.inner_text('#famChip'), 'A: chip "👥 Ravi · asleep"', await A.inner_text('#famChip'))
+        ok('Last synced with Ravi today' in await A.inner_text('#famBarMsg'), 'A: bar says "Last synced with Ravi today …"', await A.inner_text('#famBarMsg'))
+        # the next B page can have its socket silently killed, like a phone that slept: count sockets, swallow what old ones send
+        await ctxB.add_init_script("""(()=>{const W=window.WebSocket;window.__ws=0;window.__deadUpTo=0;
+          const F=function(u,p){const w=new W(u,p),id=++window.__ws,s=w.send.bind(w);w.send=d=>{if(id<=window.__deadUpTo)return;s(d)};return w};
+          F.prototype=W.prototype;Object.assign(F,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3});window.WebSocket=F})()""")
         await paste(A, 'Eggs - 12')
         B = await ctxB.new_page(); B.on('pageerror', lambda e: errs.append('B: ' + str(e)))
         await B.goto(URL); await B.wait_for_timeout(400)
@@ -101,6 +109,15 @@ async def main():
         ok(True, 'B reopened: gets "Eggs" added while it was closed, no scanning')
         await until(A, "__shelfscan.fam.state().peers===1", 'A sees B back')
         ok(await A.is_hidden('#famBar'), 'A: bar gone when B is back')
+
+        # ---- B wakes with a dead connection (looks open, nothing gets through): replaced within seconds, sync resumes ----
+        n0 = await B.evaluate('__ws')
+        await B.evaluate('window.__deadUpTo=__ws')   # the current socket now drops everything B sends (no pong comes back)
+        await B.evaluate("document.dispatchEvent(new Event('visibilitychange'))")   # wake up (page is visible)
+        ok(await until(B, f"__ws>{n0}", 'B replaces the dead socket', 6000), 'B: dead connection noticed on wake and replaced (≤ 3 s check)')
+        await until(B, "__shelfscan.fam.state().peers===1", 'B back online with A after the new socket')
+        await add(A, 'Tata Salt 1 kg', 28)
+        ok(await until(B, f"{S}.items.some(i=>/Tata Salt/.test(i.name))", 'A\'s change reaches B over the new socket'), 'after the reconnect A\'s new item reaches B')
 
         # ---- B offline (no network), edits, back online ----
         await ctxB.set_offline(True); await B.wait_for_timeout(300)
@@ -120,6 +137,13 @@ async def main():
         await B.click('#setBtn'); await B.click('#famLeave'); await B.click('#mRow .pri'); await B.keyboard.press('Escape')
         await until(A, "__shelfscan.fam.state().peers===0", 'A sees B leave')
         ok(await B.is_hidden('#famChip') and await B.evaluate(f"{S}.list.length") == 2, 'B: sharing off, keeps its own copy')
+        # ---- shopping day: A opens the app alone (Ravi's phone not online) → who's missing + when they last synced ----
+        await A.reload(); await A.wait_for_timeout(400)
+        if await A.evaluate('mSheet.open'): await A.click('#mRow .pri')
+        ok(await A.is_hidden('#famBar'), 'A: no alarm in the first seconds while it connects')
+        await A.wait_for_timeout(4500)
+        msg = await A.inner_text('#famBarMsg') if await A.is_visible('#famBar') else ''
+        ok('Ravi is not online' in msg and 'open ShelfScan' in msg and 'Last synced with Ravi today' in msg, 'A opened alone: "Ravi is not online. Ask them to open ShelfScan… Last synced with Ravi today …"', msg)
         ok(not errs, 'no page errors', errs)
         await ba.close(); await bb.close()
     print('screenshots in', D)

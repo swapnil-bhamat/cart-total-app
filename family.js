@@ -6,10 +6,12 @@
 //   sealed with AES-GCM (key derived from the family key by HKDF): the relay only ever sees random-looking bytes.
 // · Messages: {t:'hi', dev, name} when a phone comes online; the others answer with {t:'state', …} (their whole shared
 //   state, split into parts under the relay's size limit); after that each change goes out as {t:'put', …}.
+//   {t:'away', dev} when a phone is locked / the app hidden, so the others say "Ravi's phone is locked", not an error.
 // · merge(a, b): newest edit wins per item and per list entry (field `u`), deletions are remembered (tombstones,
 //   forgotten after 90 days; list entries keep it in `ut`), budget by `budgetAt`, trips are combined. Pure: the tests run it in Node.
 // · connect(): one WebSocket to the relay, reconnecting with back-off (and at once when the page is visible or online
-//   again). Relay text {"peers":n} tells how many other family phones are online right now.
+//   again). A locked phone leaves a dead socket behind, so a ping must get its pong (3 s on wake, 10 s every 25 s) or the
+//   socket is replaced. Relay text {"peers":n} tells how many other family phones are online right now.
 //
 // Family = {newKey, link, parseLink, room, seal, open, merge, parts, connect}
 (function (root) {
@@ -90,29 +92,52 @@
   // ---- the relay connection ----
   // opts: {relay, key, onMsg(obj), onPeers(n), onState('connecting'|'online'|'offline')}
   function connect(opts) {
-    let ws = null, closed = false, wait = 1000, timer = null, ping = null, peers = 0;
+    // A locked phone freezes the page; the socket often looks open afterwards but is dead. So on wake (visible, online,
+    // pageshow, resume) and every 25 s, a ping must get its pong in time, else the socket is dropped and replaced at once.
+    let ws = null, closed = false, wait = 1000, timer = null, ping = null, probe = null, peers = 0, pongAt = 0;
     const state = s => { try { opts.onState && opts.onState(s); } catch (e) {} };
+    const setPeers = n => { if (n === peers) return; peers = n; try { opts.onPeers && opts.onPeers(n); } catch (e) {} };
+    function drop() {   // forget a dead / stuck socket without waiting for its close, and dial again now
+      const old = ws; ws = null; clearInterval(ping); clearTimeout(probe);
+      if (old) { old.onopen = old.onclose = old.onmessage = old.onerror = null; try { old.close(); } catch (e) {} }
+      setPeers(0); state('offline'); if (!closed) { wait = 1000; go(); }
+    }
+    function check(ms) {
+      if (!ws || ws.readyState !== 1) return;
+      const t = Date.now(); try { ws.send('ping'); } catch (e) { drop(); return; }
+      clearTimeout(probe); probe = setTimeout(() => { if (pongAt < t) drop(); }, ms);
+    }
     async function go() {
       if (closed || (ws && ws.readyState <= 1)) return;
       clearTimeout(timer); state('connecting');
       let url; try { url = opts.relay.replace(/^http/, 'ws').replace(/\/$/, '') + '/r/' + await room(opts.key); } catch (e) { return; }
+      if (closed || (ws && ws.readyState <= 1)) return;
       const w = ws = new WebSocket(url); w.binaryType = 'arraybuffer';
-      w.onopen = () => { wait = 1000; state('online'); clearInterval(ping); ping = setInterval(() => { try { w.send('ping'); } catch (e) {} }, 25000); };
+      clearTimeout(probe); probe = setTimeout(() => { if (ws === w && w.readyState === 0) drop(); }, 8000);   // stuck dialling
+      w.onopen = () => { clearTimeout(probe); wait = 1000; pongAt = Date.now(); state('online'); clearInterval(ping); ping = setInterval(() => check(10000), 25000); };
       w.onmessage = async e => {
-        if (typeof e.data === 'string') { if (e.data === 'pong') return; try { const m = JSON.parse(e.data); if (m.peers != null) { peers = m.peers; opts.onPeers && opts.onPeers(peers); } } catch (x) {} return; }
+        if (typeof e.data === 'string') {
+          if (e.data === 'pong') { pongAt = Date.now(); clearTimeout(probe); return; }
+          try { const m = JSON.parse(e.data); if (m.peers != null) setPeers(m.peers); } catch (x) {} return;
+        }
+        pongAt = Date.now();
         try { opts.onMsg(await open(opts.key, e.data)); } catch (x) {}   // not ours / damaged: ignore
       };
-      w.onclose = () => { clearInterval(ping); if (ws !== w) return; ws = null; peers = 0; opts.onPeers && opts.onPeers(0); state('offline'); if (!closed) { timer = setTimeout(go, wait); wait = Math.min(wait * 2, 30000); } };
+      w.onclose = () => { clearInterval(ping); clearTimeout(probe); if (ws !== w) return; ws = null; setPeers(0); state('offline'); if (!closed) { timer = setTimeout(go, wait); wait = Math.min(wait * 2, 30000); } };
       w.onerror = () => { try { w.close(); } catch (x) {} };
     }
-    const kick = () => { if (!closed && (!ws || ws.readyState > 1)) { wait = 1000; go(); } };
-    if (root.addEventListener) { root.addEventListener('online', kick); }
-    if (root.document) root.document.addEventListener('visibilitychange', () => { if (root.document.visibilityState === 'visible') kick(); });
+    // woke up / back online: dial now if closed, else prove the socket still works (3 s)
+    const kick = () => { if (closed) return; if (!ws || ws.readyState > 1) { wait = 1000; go(); } else if (ws.readyState === 1) check(3000); };
+    if (root.addEventListener) { root.addEventListener('online', kick); root.addEventListener('pageshow', kick); root.addEventListener('focus', kick); }
+    if (root.document) {
+      root.document.addEventListener('visibilitychange', () => { if (root.document.visibilityState === 'visible') kick(); });
+      root.document.addEventListener('resume', kick);
+    }
     go();
     return {
       async send(obj) { if (!ws || ws.readyState !== 1) return false; try { ws.send(await seal(opts.key, obj)); return true; } catch (e) { return false; } },
       online: () => !!ws && ws.readyState === 1, peers: () => peers, kick,
-      close() { closed = true; clearTimeout(timer); clearInterval(ping); if (ws) try { ws.close(); } catch (e) {} ws = null; },
+      close() { closed = true; clearTimeout(timer); clearInterval(ping); clearTimeout(probe); if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} } ws = null; },
     };
   }
 

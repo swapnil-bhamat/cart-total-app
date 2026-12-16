@@ -55,6 +55,9 @@ only as an opt-in power-user extra) before adding features.
   (no tools/fixtures/docs, never `ocr/test-images/`) and publishes it. No manual deploy step.
 - **Production comes only from `main`** (owner's rule: testing must never touch the live site). The workflow refuses other
   branches. Test a branch locally (`python3 -m http.server`); never push untested work to `main`.
+- **`main` is locked: changes reach it only through a pull request** (GitHub ruleset "Protect main": PR required,
+  no direct or force pushes). Work on a branch, test locally, push the branch, open a PR; the owner merges it.
+  Never push to `main` and never merge PRs yourself.
 - The app lives under `/shelf-scan/`: keep every path relative (`sw.js`, manifest `start_url`/`scope` are `./`).
 - GitHub Pages can't set headers: every file gets `Cache-Control: max-age=600`. Fine: browsers re-check `sw.js` for
   updates regardless, and the app caches the OCR models itself (`cart-ocr-v1`).
@@ -83,7 +86,7 @@ only as an opt-in power-user extra) before adding features.
 - `list.js` word groups: keep English, Hinglish, Hindi and Marathi spellings together when adding products.
 - `parser.js` matches English plus Hindi/Marathi price words and Devanagari digits (०-९); keep both when adding keywords.
 - localStorage keys (all prefixed `cartTotal.`): `v1` (cart/budget/history), `memory.v1` (learned names/price words),
-  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `family.v1` (family key + member names), `name`, `device`, `relay` (test override), `offline`, `dismiss.*`. (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
+  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `family.v1` (family key, member names, `seen`: last sync time per phone), `name`, `device`, `awake` (keep the screen on), `relay` (test override), `offline`, `dismiss.*`. (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
   removed Drive sync; the app deletes them on start.)
   Changing a stored shape needs a migration or a new versioned key.
 - AI keys stay on-device and go only to the chosen vendor. Anthropic browser calls need the
