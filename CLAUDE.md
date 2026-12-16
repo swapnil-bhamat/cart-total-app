@@ -55,6 +55,9 @@ only as an opt-in power-user extra) before adding features.
   (no tools/fixtures/docs, never `ocr/test-images/`) and publishes it. No manual deploy step.
 - **Production comes only from `main`** (owner's rule: testing must never touch the live site). The workflow refuses other
   branches. Test a branch locally (`python3 -m http.server`); never push untested work to `main`.
+- **`main` is locked: changes reach it only through a pull request** (GitHub ruleset "Protect main": PR required,
+  no direct or force pushes). Work on a branch, test locally, push the branch, open a PR; the owner merges it.
+  Never push to `main` and never merge PRs yourself.
 - The app lives under `/shelf-scan/`: keep every path relative (`sw.js`, manifest `start_url`/`scope` are `./`).
 - GitHub Pages can't set headers: every file gets `Cache-Control: max-age=600`. Fine: browsers re-check `sw.js` for
   updates regardless, and the app caches the OCR models itself (`cart-ocr-v1`).
