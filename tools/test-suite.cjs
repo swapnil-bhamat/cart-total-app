@@ -102,7 +102,7 @@ const SURE = [['Butter', 'Amul Butter 500 g'], ['Butter', 'Amu Buttr 500g'], ['�
 for (const [e, i] of SURE) { const sc = L.score(e, i); ok(`match "${e}" ← "${i}"`, sc >= L.SURE, sc); }
 const ASK = [['Butter', 'Peanut Butter Crunchy'], ['Milk', 'Milk Bikis Biscuit'], ['Coconut oil', 'Fortune Soya Oil']];
 for (const [e, i] of ASK) { const sc = L.score(e, i); ok(`ask "${e}" ← "${i}"`, sc >= L.ASK && sc < L.SURE, sc); }
-const NO = [['Butter', 'Fortune Soya Oil'], ['Salt', 'Colgate Strong Teeth'], ['Shampoo', 'Lux Soap 100 g']];
+const NO = [['Butter', 'Fortune Soya Oil'], ['Salt', 'Colgate Strong Teeth'], ['Shampoo', 'Lux Soap 100 g'], ['Milk', 'Dairy Milk Silk']];
 for (const [e, i] of NO) { const sc = L.score(e, i); ok(`no match "${e}" ← "${i}"`, sc < L.ASK, sc); }
 const wheat = { name: 'Wheat', q: 10000, u: 'g' }, bag = { name: 'Aashirvaad Atta 5 kg', qty: 1, unit: 'pc', qu: 'pc' };
 ok('count up: one 5 kg bag of 10 kg', L.remain(wheat, [bag]) === 5000, L.remain(wheat, [bag]));

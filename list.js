@@ -42,7 +42,8 @@
     'coconut nariyal naral नारियल नारळ', 'vinegar सिरका', 'honey shahad madh शहद मध', 'jam जैम', 'chocolate chocolates चॉकलेट',
   ];
   const PHRASES = [['washing powder', 'detergent'], ['gram flour', 'besan'], ['tooth paste', 'toothpaste'], ['dish wash', 'dishwash'],
-    ['ground nut', 'peanut'], ['bathing bar', 'soap'], ['beauty bar', 'soap'], ['hand wash', 'soap'], ['lady finger', 'okra'], ['ladies finger', 'okra'], ['pav bhaji', 'masala']];
+    ['ground nut', 'peanut'], ['bathing bar', 'soap'], ['beauty bar', 'soap'], ['hand wash', 'soap'], ['lady finger', 'okra'], ['ladies finger', 'okra'], ['pav bhaji', 'masala'],
+    ['dairy milk', 'chocolate']];   // brand names that contain a grocery word (Cadbury Dairy Milk is not milk)
   const CONCEPT = new Map(), WORDS = new Map();
   for (const g of GROUPS) { const ws = norm(g).split(' '), c = ws[0]; WORDS.set(c, ws); for (const w of ws) CONCEPT.set(w, c); }
 

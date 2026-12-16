@@ -12,7 +12,7 @@ shopper's lists, carts or history.
 ```mermaid
 flowchart TD
     subgraph HOME["🏠 At home"]
-        A["Paste the list<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["Split into item, size, quantity"]
+        A["Add items (name, quantity, unit)<br/>or paste a list · names can be general<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["One list: To buy"]
         B --> C["Estimate from past prices<br/>List estimate ₹2,450 · Budget ₹3,000"]
         C -. trim the list .-> A
     end
@@ -35,7 +35,7 @@ flowchart TD
         R -- "can't read<br/>(blurry / too dark)" --> S5["Retake, or type it"]
         S5 --> S4
         S4 --> M{"Matches the list?"}
-        M -- sure --> T["✓ Butter ticks itself (Undo)<br/>Soap 3/5 counts up"]
+        M -- sure --> T["Fills Butter: row shows Amul Butter 500 g, for Butter<br/>takes the planned amount: Soap ×5 (Undo)<br/>moves from To buy to In cart"]
         M -- unsure --> Q["For Shampoo on your list?<br/>Yes · No"]
         M -- no --> X["Extras: impulse buys, with their total"]
         Q -- Yes --> T
@@ -59,12 +59,16 @@ flowchart TD
 
 ## 1. At home: make the list
 
-- Type or paste the whole list at once, one item per line:
+- **One list for the whole trip.** The shopping list and the cart are the same list: planned items sit under
+  **To buy**, scanned ones under **In cart**, unplanned ones under **Extras**.
+- **Add item** is a small form: name, quantity and unit (pcs / kg / g / L / ml), price left empty. Names can be
+  general ("Butter", "Soap"); the scan in the store fills in the brand and the price.
+- **Paste a list** for many at once, one item per line:
   - "Butter - 500gm"
   - "Wheat - 10kg"
   - "Shampoo - 2"
   - "दूध 1 लीटर"
-- The app splits each line into item, size and quantity. Any line can be fixed with a tap.
+- The app splits each line into item, size and quantity. Any item can be fixed with a tap.
 - **Estimate before leaving:** after a few trips, the app uses past prices to show
   "List estimate ₹2,450 · Budget ₹3,000", so the list can be trimmed at home rather than at the counter.
   Items never bought before show as "3 items with no price yet".
@@ -90,9 +94,10 @@ flowchart TD
 
 ## 3. In the store: scan and auto-tick
 
-- Scan a label: "Amul Butter 500 g ₹270" goes into the cart, and **Butter** on the list ticks itself
-  (with Undo in case it's wrong).
-- **Quantities count up:** "Soap - 5" shows 3/5 after three bars. "Wheat - 10kg" ticks after two 5 kg bags.
+- Scan a label: **Butter** fills in. The row moves from To buy to In cart and shows "Amul Butter 500 g ₹270 ·
+  for Butter" (with Undo in case it's wrong).
+- **Planned amounts:** one scan takes the planned quantity: a Lux label fills "Soap - 5" with ×5, a 5 kg atta bag
+  fills "Wheat - 10kg" with ×2. A quantity set on the photo wins; if fewer are taken, the rest stays to buy ("3/5").
 - **Hindi/Marathi matching:** a built-in word list links butter / मक्खन / लोणी, wheat / atta / गेहूं / आटा / पीठ,
   sugar / चीनी / साखर, and other common groceries. Names the shopper corrects are remembered.
 - **Unsure matches ask:** "For *Shampoo* on your list?" with one-tap answers: Yes · No (No = it's an extra, not on the list).
@@ -158,8 +163,9 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
 ## Decisions
 
 1. **No backup file.** History isn't sensitive or must-have data, so a lost phone simply starts fresh.
-2. **Where the list lives:** the list fills the home screen when the cart is empty (at home). While shopping, a compact
-   "List 4/12" bar sits above the cart and opens the full list.
+2. **Where the list lives:** list and cart are one list, grouped To buy · In cart · Extras (Dec 2026; replaced the
+   separate list with a "List 4/12" bar). A scan takes the planned quantity; a filled item shows the product name with
+   "for Butter" under it.
 3. **Order of work:** remove Drive first (shown for review), then the shopping list, then QR sharing (starting with a
    quick test on two real phones over a hotspot), then the better reader.
 

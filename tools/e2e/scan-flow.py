@@ -107,7 +107,7 @@ async def main():
         await pg.goto(URL); await pg.evaluate('localStorage.clear()'); await pg.reload()
         await pg.wait_for_function("document.getElementById('ocrStatus').textContent.includes('ready')", timeout=120000)
         ok(await pg.evaluate('__shelfscan.mode()') == 'worker', 'label reader runs in a Web Worker')
-        await pg.fill('#lAdd', 'Coconut oil - 5'); await pg.click('#lAddBtn')   # shopping list: scanned labels tick it
+        await pg.click('#list [data-paste]'); await pg.fill('#pTxt', 'Coconut oil - 5'); await pg.click('#pAdd')   # shopping list: a scan fills it
         await pg.evaluate("window.LT=[];new PerformanceObserver(l=>l.getEntries().forEach(e=>LT.push(Math.round(e.duration)))).observe({type:'longtask'})")
         # three labels back to back, each confirmed instantly: they must be read in order while the UI stays usable
         st = await pg.evaluate("""async img=>{const im=new Image();im.src=img;await im.decode();const out=[];
@@ -124,11 +124,11 @@ async def main():
         its = await pg.evaluate('__shelfscan.S.items.map(i=>({n:i.name,p:i.price,m:i.mrp,q:i.qty}))'); print('   items:', its)
         ok(its[0]['n'] == 'Parachute 200ml (mine)' and its[0]['q'] == 3 and its[0]['p'] == 134 and its[0]['m'] == 145, 'typed name/qty kept, price+MRP filled in by the reader')
         ok(all(i['p'] == 134 for i in its) and 'parachute' in its[1]['n'].lower(), 'all three read')
-        ok(await pg.text_content('#total') == '₹670', 'total 134×3 + 134 + 134 = ₹670: ' + await pg.text_content('#total'))
+        ok(await pg.text_content('#total') == '₹1,206', 'total 134×3 + 134 + 134×5 = ₹1,206: ' + await pg.text_content('#total'))
         lk = await pg.evaluate("(()=>{const S=__shelfscan.S,e=S.list[0];return S.items.filter(i=>i.li===e.id).map(i=>i.qty)})()")
-        ok(lk == [1, 1], f'scanned Parachute labels tick "Coconut oil" on the list; the renamed one is an extra ({lk})')
-        await pg.click('#planBar'); prog = await pg.text_content('#lItems .lp'); await pg.click('#lDone')
-        ok(prog == '2/5', f'list shows Coconut oil 2/5 ({prog})')
+        ok(lk == [1, 5], f'first Parachute scan fills "Coconut oil - 5" with the planned ×5, the next one adds 1; the renamed one is an extra ({lk})')
+        tb = await pg.evaluate("[...document.querySelectorAll('#list .li:not(.done) .lnm')].map(x=>x.textContent)")
+        ok('Coconut oil' not in tb and 'for Coconut oil' in await pg.inner_text('#list'), f'Coconut oil left "To buy"; the scanned row says "for Coconut oil" ({tb})')
         lt = await pg.evaluate('LT'); ok(max(lt or [0]) < 200, f'UI thread never blocked >200 ms while reading (long tasks: {lt})')
         ok(not errs, f'no page errors {errs}')
         await b.close()
