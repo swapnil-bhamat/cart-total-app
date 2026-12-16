@@ -11,7 +11,7 @@ a running total against your budget. No account, no sign-in, and your data stays
 ```mermaid
 flowchart TD
     subgraph HOME["🏠 At home"]
-        A["Paste the list<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["Split into item, size, quantity"]
+        A["Add items (name, quantity, unit)<br/>or paste a list · names can be general<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["One list: To buy"]
         B --> C["Estimate from past prices<br/>List estimate ₹2,450 · Budget ₹3,000"]
         C -. trim the list .-> A
     end
@@ -34,7 +34,7 @@ flowchart TD
         R -- "can't read<br/>(blurry / too dark)" --> S5["Retake, or type it"]
         S5 --> S4
         S4 --> M{"Matches the list?"}
-        M -- sure --> T["✓ Butter ticks itself (Undo)<br/>Soap 3/5 counts up"]
+        M -- sure --> T["Fills Butter: row shows Amul Butter 500 g, for Butter<br/>takes the planned amount: Soap ×5 (Undo)<br/>moves from To buy to In cart"]
         M -- unsure --> Q["For Shampoo on your list?<br/>Yes · No"]
         M -- no --> X["Extras: impulse buys, with their total"]
         Q -- Yes --> T
@@ -57,8 +57,11 @@ flowchart TD
 ```
 
 ### 1. At home: make the list
-- With an empty cart, the home screen is the list. Type or paste it, one item per line: "Butter - 500gm",
-  "Wheat - 10kg", "Shampoo - 2", "दूध 1 लीटर". Each line is split into item and amount; tap any line to fix it.
+- The list and the cart are **one list**: what you plan to buy sits under **To buy**, and fills in as you shop.
+- **＋ Add item** opens a small form: name, quantity and unit (pcs / kg / g / L / ml). Leave the price empty and it goes
+  on the list. Names can be general ("Butter", "Soap"): the scan fills in the brand and price later.
+- **Paste a list** takes a whole list at once, one item per line ("Butter - 500gm", "Wheat - 10kg", "Shampoo - 2",
+  "दूध 1 लीटर"), split into the same fields. Tap any item to change it or remove it.
 - After a few trips the app estimates the list from past prices ("List estimate ₹990 · Budget ₹3,000"), so it can be
   trimmed at home rather than at the counter. Items never bought before show as "N items with no price yet".
 
@@ -120,12 +123,16 @@ sequenceDiagram
 - Tap an item's thumbnail for the full photo (pinch to zoom) and fix anything right there.
 - The same product scanned twice is flagged with **Remove** / **Keep both**; nothing is merged without asking.
 
-### 4. List and budget while shopping
-- A scanned label ticks its list item by itself ("✓ Butter", with Undo), across languages (butter = मक्खन = लोणी,
-  wheat = atta = गेहूं = पीठ…) and despite OCR typos. Amounts count up: "Soap - 5" shows 3/5; "Wheat - 10kg" is done
-  after two 5 kg bags. Unsure matches ask on the cart row ("For *Milk* on your list? Yes / No").
-- Items not on the list are grouped under **Extras** with their total: that's where overspending shows.
-- Tap **List 4/12** above the cart to see or edit the list, or tick an item by hand.
+### 4. One list while shopping: To buy · In cart · Extras
+- A scanned label **fills its list item**: the row moves from **To buy** to **In cart** and shows what you actually
+  took, "Amul Butter 500 g · for Butter" (with Undo). It works across languages (butter = मक्खन = लोणी,
+  wheat = atta = गेहूं = पीठ…) and despite OCR typos.
+- It takes the **planned amount**: one scan of a Lux label fills "Soap - 5" with ×5; a 5 kg atta bag fills
+  "Wheat - 10kg" with ×2. Change it on the row if you take fewer, or set the quantity on the photo before adding
+  (a quantity you set always wins). If you take fewer, the rest stays under To buy ("3/5").
+- Unsure matches ask on the row ("For *Milk* on your list? Yes / No"). Items not on the list go under **Extras** with
+  their total: that's where overspending shows.
+- Tick a To buy item by hand if you got it without scanning, or tap it and type the price.
 - The header shows "₹1,210 in cart + about ₹1,770 to buy = ₹2,980 of ₹3,000". It turns amber when the projected total
   goes over budget (or the cart passes 85 % of it) and red when the cart itself is over.
 

@@ -27,13 +27,15 @@ async def until(pg, js, what, t=10000):
     except Exception: ok(False, 'timed out waiting: ' + what); return False
 
 S = "__shelfscan.S"
+async def paste(pg, text):   # "Paste a list" on the one list
+    await pg.locator('#list [data-paste]').first.click(); await pg.fill('#pTxt', text); await pg.click('#pAdd'); await pg.wait_for_timeout(150)
 async def main():
     async with async_playwright() as p:
         # ---- phone A: own list and cart, then "Share with family" ----
         ba = await p.chromium.launch(); A = await (await ba.new_context(viewport={'width': 390, 'height': 844})).new_page()
         errs = []; A.on('pageerror', lambda e: errs.append('A: ' + str(e)))
         await fresh(A)
-        await A.fill('#lAdd', 'Butter - 500gm\nShampoo - 2'); await A.click('#lAddBtn')
+        await paste(A, 'Butter - 500gm\nShampoo - 2')
         await add(A, 'Lux Soap 100 g', 40)
         await A.click('#setBtn'); await A.click('#famShare')
         await A.fill('#nmIn', 'Asha'); await A.click('#mRow .pri'); await A.wait_for_selector('#qrSheet[open]')
@@ -48,7 +50,7 @@ async def main():
         ctxB = await bb.new_context(viewport={'width': 390, 'height': 844}, permissions=['camera'])
         B = await ctxB.new_page(); B.on('pageerror', lambda e: errs.append('B: ' + str(e)))
         await fresh(B)
-        await B.fill('#lAdd', 'Sugar 1 kg'); await B.click('#lAddBtn')
+        await paste(B, 'Sugar 1 kg')
         await B.click('#setBtn'); await B.click('#famJoin')
         await B.fill('#nmIn', 'Ravi'); await B.click('#mRow .pri')
         await until(B, f"!!{S} && __shelfscan.fam.state().fam", 'B scans the code and joins', 20000)
@@ -74,8 +76,8 @@ async def main():
         await until(A, f"{S}.items.some(i=>/Clinic/.test(i.name))", 'A gets B\'s shampoo')
         await A.wait_for_timeout(300)
         ok('Shampoo picked by Ravi' in await A.inner_text('#toastMsg'), 'A: toast "✓ Shampoo picked by Ravi"', await A.inner_text('#toastMsg'))
-        await A.click('#planBar'); ent = await A.locator('.li', has_text='Shampoo').inner_text(); await A.click('#lDone')
-        ok('by Ravi' in ent, 'A: list shows Shampoo "by Ravi"', ent)
+        ent = await A.locator('.item', has_text='Clinic Plus').inner_text()
+        ok('for Shampoo' in ent and 'Ravi' in ent, 'A: the list shows Ravi\'s shampoo "for Shampoo", by Ravi', ent)
 
         # ---- budget and removal sync ----
         await A.click('#budgetBtn'); await A.fill('#bVal', '3000'); await A.click('#bForm .pri')
@@ -91,8 +93,7 @@ async def main():
         await A.wait_for_timeout(200)
         await A.screenshot(path=f'{D}/f3_A_bar.png')
         ok(await A.is_visible('#famBar') and 'Not connected to Ravi' in await A.inner_text('#famBarMsg'), 'A: bar "Not connected to Ravi"', await A.inner_text('#famBarMsg'))
-        await A.fill('#lAdd', 'Eggs - 12') if await A.is_visible('#lAdd') else None
-        await A.click('#planBar'); await A.fill('#lAdd', 'Eggs - 12'); await A.click('#lAddBtn'); await A.click('#lDone')
+        await paste(A, 'Eggs - 12')
         B = await ctxB.new_page(); B.on('pageerror', lambda e: errs.append('B: ' + str(e)))
         await B.goto(URL); await B.wait_for_timeout(400)
         if await B.evaluate('mSheet.open'): await B.click('#mRow .pri')
