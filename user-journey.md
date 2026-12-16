@@ -171,6 +171,11 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
    "for Butter" under it.
 3. **Order of work:** remove Drive first (shown for review), then the shopping list, then QR sharing (starting with a
    quick test on two real phones over a hotspot), then the better reader.
+4. **The relay never holds data, not even sealed copies** (Dec 2026). Phones swap changes only while both have
+   ShelfScan open at the same moment; nothing waits on the relay while an app is closed. So a list edited on Wednesday
+   reaches the other phone the next time both apps are open together (for example, both open it briefly before the
+   trip). Pairing itself lasts until the phone's data is cleared or sharing is stopped; install the app on both phones
+   (iPhone Safari deletes a website's data after ~7 days unused unless it's on the Home Screen).
 
 ## Status (Dec 2026)
 
