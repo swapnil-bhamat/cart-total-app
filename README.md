@@ -1,14 +1,109 @@
-# ShelfScan: offline shelf-label scanner + running cart total
+# ShelfScan: shopping list, shelf-label scanner and running cart total
 
 Live: https://swapnil-bhamat.github.io/shelf-scan/ (install it from there: it works offline).
 
-Reads labels in **English, Hindi and Marathi**.
+Make the shopping list at home, share it with family, then photograph shelf price labels in the store. The app reads
+the label (**English, Hindi, Marathi**) on the phone itself, adds the item to the cart, ticks it off the list and keeps
+a running total against your budget. No account, no sign-in, and your data stays on your phones.
 
-Tap **Scan** and photograph a shelf price label. Set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add:
-the camera is ready for the next label at once, while labels are read in the background in the order you took them.
-The app reads the item name, final price, MRP and any "Buy X Get Y" offer on the phone itself (no internet), and keeps a
-running total against your budget (₹5,000 until you set one). Loose items priced per kg or litre ("Wheat ₹42/kg")
-are charged by the weight you enter (500 g × ₹42/kg = ₹21).
+## The shopping trip
+
+```mermaid
+flowchart TD
+    subgraph HOME["🏠 At home"]
+        A["Paste the list<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["Split into item, size, quantity"]
+        B --> C["Estimate from past prices<br/>List estimate ₹2,450 · Budget ₹3,000"]
+        C -. trim the list .-> A
+    end
+
+    subgraph FAMILY["👥 Family (optional, pair once)"]
+        P1["Phone A: Share with family<br/>shows a QR code"] --> P2["Phone B: Join<br/>scans it with the back camera"]
+        P2 --> P3["Both phones sync list, cart, budget<br/>whenever online, sealed end to end"]
+    end
+
+    C --> P1
+    C --> S1
+    P3 --> S1
+
+    subgraph STORE["🛒 In the store"]
+        S1["Tap Scan, put the dot on a label"] --> S2["Shutter: photo shows at once,<br/>label is read in the background"]
+        S2 --> R{"Read sure?"}
+        R -- yes --> S4["Item in cart"]
+        R -- "unsure / far from last time's price" --> S3["Row shows one-tap prices<br/>₹134 read · ₹145 MRP · ₹45 last time · Type it"]
+        S3 --> S4
+        R -- "can't read<br/>(blurry / too dark)" --> S5["Retake, or type it"]
+        S5 --> S4
+        S4 --> M{"Matches the list?"}
+        M -- sure --> T["✓ Butter ticks itself (Undo)<br/>Soap 3/5 counts up"]
+        M -- unsure --> Q["For Shampoo on your list?<br/>Yes · No"]
+        M -- no --> X["Extras: impulse buys, with their total"]
+        Q -- Yes --> T
+        Q -- No --> X
+        T --> BU["Budget bar: ₹ in cart + about ₹ still to buy<br/>amber when the projection goes over, red when the cart does"]
+        X --> BU
+        BU --> S1
+        T -. family phones see<br/>✓ Shampoo picked by Ravi .-> P3
+    end
+
+    BU --> D["✅ Done shopping"]
+
+    subgraph DONE["📒 After the trip"]
+        D --> H["Trip saved to history<br/>on every paired phone"]
+        D --> N["Unbought items move<br/>to the next list"]
+    end
+
+    H -. past prices .-> C
+    N -. next time .-> A
+```
+
+### 1. At home: make the list
+- With an empty cart, the home screen is the list. Type or paste it, one item per line: "Butter - 500gm",
+  "Wheat - 10kg", "Shampoo - 2", "दूध 1 लीटर". Each line is split into item and amount; tap any line to fix it.
+- After a few trips the app estimates the list from past prices ("List estimate ₹990 · Budget ₹3,000"), so it can be
+  trimmed at home rather than at the counter. Items never bought before show as "N items with no price yet".
+
+### 2. Share with family (optional)
+- **Pair once:** Settings → **Share with family** shows a QR code; on the other phone Settings → **Join a family** and
+  scan it with the back camera (the phone's own camera app works too). Each phone asks for a first name once.
+- From then on the phones sync by themselves whenever both are online (mobile data or Wi-Fi, same room or across
+  town): list, cart, budget and finished trips. No scanning again.
+- "✓ Shampoo picked by Ravi" pops up, and the list shows who's getting what, so nobody buys it twice.
+- The header chip shows who you're connected to; a bar says "Not connected to Asha · will sync when back online".
+  Both phones keep working offline and catch up later.
+- **Private:** the family key exists only on the paired phones. Everything is encrypted before it leaves the phone; the
+  relay that passes it on can't read it and stores nothing. Settings → **Stop family sharing** any time; each phone keeps
+  its own copy. Not shared: learned names, tuning samples, AI key, full-size photos.
+
+### 3. In the store: scan
+- Tap **Scan**, put the **dot** on the label you want (shelf tags are often side by side) and press the shutter. The
+  photo shows at once; set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add. The camera is
+  ready for the next label while labels are read in the background, in order.
+- The app reads the name, final price, MRP and offers ("Buy 1 Get 1", "2 for ₹99"). Loose items are charged by weight
+  (500 g × ₹42/kg = ₹21).
+- **Fewer typed prices:**
+  - each shot keeps a second frame from a moment later, used when the first is blurry or reads unsure;
+  - a price far from what the same product cost last trip (more than 1.5× either way) is flagged;
+  - an unsure row shows its price choices for one tap: read · MRP · last time · Type it;
+  - **torch** and **zoom** buttons appear when the phone offers them (Android Chrome), and a dark shelf gets a
+    "turn on the torch" hint.
+- Picked the wrong label? Tap the one you want on the preview → **Read this label** (works later from the cart too).
+- Tap an item's thumbnail for the full photo (pinch to zoom) and fix anything right there.
+- The same product scanned twice is flagged with **Remove** / **Keep both**; nothing is merged without asking.
+
+### 4. List and budget while shopping
+- A scanned label ticks its list item by itself ("✓ Butter", with Undo), across languages (butter = मक्खन = लोणी,
+  wheat = atta = गेहूं = पीठ…) and despite OCR typos. Amounts count up: "Soap - 5" shows 3/5; "Wheat - 10kg" is done
+  after two 5 kg bags. Unsure matches ask on the cart row ("For *Milk* on your list? Yes / No").
+- Items not on the list are grouped under **Extras** with their total: that's where overspending shows.
+- Tap **List 4/12** above the cart to see or edit the list, or tick an item by hand.
+- The header shows "₹1,210 in cart + about ₹1,770 to buy = ₹2,980 of ₹3,000". It turns amber when the projected total
+  goes over budget (or the cart passes 85 % of it) and red when the cart itself is over.
+
+### 5. Done shopping
+- **Done shopping** saves the trip (total, savings, items) to history on every paired phone and empties the cart.
+- Whatever wasn't bought (or what's left of it) moves to the next list.
+- The clock icon shows monthly totals and each trip's items. Opening the app with items in the cart asks: continue
+  this trip, or start a new one.
 
 ## Install as an app (PWA)
 - **Android (Chrome, Edge, Samsung Internet):** open the site → tap **Install** in the app's banner (or browser menu →
@@ -16,22 +111,22 @@ are charged by the weight you enter (500 g × ₹42/kg = ₹21).
 - **iPhone / iPad (Safari):** Share → **Add to Home Screen** (the app shows this hint once).
 - **Desktop Chrome/Edge:** install icon in the address bar.
 - First open downloads the offline reader (~48 MB) once with a progress note; then "ready offline" shows and everything,
-  including Hindi/Marathi reading, works in airplane mode. App updates don't download the reader again (separate cache).
+  including Hindi/Marathi reading, works in airplane mode. App updates don't download the reader again.
 - New versions install in the background; a "New version ready · Reload" bar appears (never in the middle of a scan).
-- The app asks the browser to keep its storage (cart, history, learned data) from being cleared automatically.
-- Re-release: bump `VERSION` in `sw.js`. If you change files in `ocr/`, also bump the `OCR` cache name and sizes list.
 
-## Run it
-The camera and offline mode need HTTPS:
-1. Push this folder to a GitHub repo → Settings → Pages → deploy from branch.
-2. Open the Pages URL once in Chrome on your phone (downloads about 40 MB of OCR models, once).
-3. Menu → "Add to Home screen". From then on it works with no network.
+## Your data stays on your phone
+No account and no app server holding your data: the list, cart, budget, trip history, what the reader learned and the
+label photos are stored only on the phone (localStorage + IndexedDB). Only two things ever leave it:
+- **Family sync** (if you pair): sealed updates to your paired phones through the relay, which can't read or keep them.
+- **AI double-check** (if you turn it on): the label photo, to the AI service you chose, with your own key.
 
-Local dev: `python3 -m http.server` and open http://localhost:8000 (localhost counts as secure).
+The app asks the browser to keep its storage from being cleared automatically. There is no backup file: a lost
+phone starts fresh (a paired phone still has the shared data).
 
-## Optional: AI double-check with your own key
-Settings (gear icon) → AI double-check. Choose a service, paste your key, tap **Test key**. **Load models** fetches the
-service's current model list (OpenRouter's list is filtered to models that read images).
+## Optional: AI double-check with your own key (power users)
+The offline reader always works without it. Settings (gear icon) → AI double-check: choose a service, paste your key,
+tap **Test key**. **Load models** fetches the service's current model list (OpenRouter's is filtered to models that read
+images).
 
 | Service | Notes |
 |---|---|
@@ -42,111 +137,70 @@ service's current model list (OpenRouter's list is filtered to models that read 
 | Mistral · Groq · xAI · Together | OpenAI-compatible; pick a vision model with Load models |
 | Other | any OpenAI-compatible URL that allows browser (CORS) calls and accepts images |
 
-Modes: **Off** (offline only) · **Only when the offline reader is unsure** (default) · **Double-check every scan**
-(item is added at once; if the AI reads a different price the cart row shows "Gemini reads ₹129: use it").
-If both readers agree, the price counts as confirmed. The key is stored only on that phone and is sent
-only to the chosen service. Use a key with a monthly spending limit. Every AI-assisted scan is saved as a labelled
-tuning sample, so the offline reader can be improved from real labels.
+Modes: **Off** · **Only when the offline reader is unsure** (default) · **Double-check every scan** (the item is added
+at once; if the AI reads a different price the row shows "Gemini reads ₹129: use it"). If both agree, the price counts
+as confirmed. The key is stored only on that phone and sent only to the chosen service; use one with a monthly
+spending limit. AI-assisted scans are saved as labelled tuning samples for improving the offline reader.
 
-## Shopping list
-- **At home:** with an empty cart the home screen is the list. Type or paste it, one item per line
-  ("Butter - 500gm", "Wheat - 10kg", "Shampoo - 2", "दूध 1 लीटर"); the app splits each line into item and amount.
-  After a few trips it estimates the list from past prices: "List estimate ₹990 · Budget ₹3,000".
-- **In the store:** a scanned label ticks its list item by itself ("✓ Butter"), also across languages
-  (butter = मक्खन = लोणी, wheat = atta = गेहूं = पीठ…, see `list.js`) and with OCR typos. Amounts count up: "Soap - 5"
-  shows 3/5, "Wheat - 10kg" is done after two 5 kg bags. Unsure matches ask on the cart row ("For *Milk* on your list?
-  Yes / No"); items not on the list are grouped under **Extras** with their total. Tap **List 4/12** above the cart to
-  see or edit the list; tap a circle to tick an item by hand.
-- **Budget:** the header shows "₹1,210 in cart + about ₹1,770 to buy = ₹2,980 of ₹3,000" and turns amber when the
-  projected total goes over budget.
-- **Done shopping:** what wasn't bought (or what's left of it) stays on the list for next time.
+---
 
-## Family sharing
-- **Pair once:** Settings → **Share with family** shows a code; on the other phone Settings → **Join a family** and
-  scan it (the phone's own camera app works too). Both phones ask for a first name, shown next to what each person adds.
-- After that the phones sync by themselves whenever both are online: list, cart, budget and finished trips. "✓ Shampoo
-  picked by Ravi" pops up so nobody buys it twice. A phone that was offline or closed catches up when it's back.
-  The header chip shows who you're connected to; a bar says when you're not.
-- **Private:** the family key is only in the code on the phones. Everything is encrypted on the phone before it goes
-  to the relay (see below), which can't read it and stores nothing. Settings → **Stop family sharing** any time; each
-  phone keeps its own copy. Not shared: learned names, tuning samples, AI key, full-size photos.
+## For developers
 
-## Your data stays on your phone
-No account, no sign-in, no server: the cart, budget, trip history, what the reader learned and the label photos are
-stored only on the phone (localStorage + IndexedDB). Nothing is sent anywhere unless you turn on the AI double-check,
-which sends the label photo to the AI service you chose. (Google Drive sync and the Drive shared cart were removed;
-the app forgets their settings on first start.)
+Plain static site: no framework, no bundler for the app, no package.json. See `CLAUDE.md` for the file map and
+conventions, and `user-journey.md` for the agreed product journey and its status.
 
-The same product scanned twice (same price, nearly the same name) is flagged on both rows with **Remove** /
-**Keep both**; nothing is merged without asking.
+### Run and deploy
+- Local: `python3 -m http.server 8765` and open http://localhost:8765 (localhost counts as secure for camera and
+  service worker).
+- Deploy: every push to `main` publishes to GitHub Pages through `.github/workflows/pages.yml` (`tools/dist.sh` copies
+  only the served files). Test other branches locally; production comes only from `main`.
+- Release: bump `VERSION` in `sw.js` on any change to app files. If you change files in `ocr/`, also bump the `OCR`
+  cache name and the sizes in `OCR_FILES`.
+- Dev pages published with the site: `/pair-test/` (QR-paired WebRTC over a phone hotspot) and `/gpu-test/` (CPU vs
+  WebGPU speed of the reader on a real phone).
 
-Shopping history: "Done shopping" saves the trip; the clock icon shows monthly totals and each trip's items.
+### How a label is read
 
-### Several labels in one photo
-Shelf tags are often printed side by side, so the camera sees two or three at once. Put the **dot in the middle of the
-viewfinder on the label you want**; that one is read and outlined on the preview. Picked the wrong one? Tap the label you
-want on the preview, then **Read this label** (works later from the cart too).
+```mermaid
+flowchart LR
+    F["Shutter<br/>photo + 2nd frame"] --> AIM["aim.js<br/>cut out the label<br/>under the dot"]
+    AIM --> DET["PaddleOCR PP-OCRv4<br/>find + read lines<br/>(Web Worker)"]
+    DET --> DV{"Devanagari or<br/>unreadable lines?"}
+    DV -- yes --> HI["PP-OCRv5 Devanagari model<br/>re-reads them (hybrid.js)"]
+    DV -- no --> PA
+    HI --> PA["parser.js<br/>name, price, MRP, offer,<br/>sure or unsure"]
+    PA --> CK["checks: last trip's price,<br/>2nd frame, optional AI"]
+    CK --> CART["cart row + list match<br/>(list.js)"]
+```
 
-### Photo of each item
-Tap an item's thumbnail in the cart to open it with the full photo you took: pinch or double-tap to zoom, drag to pan,
-⤢ for full screen. Check the label against what was read and fix the name, price or MRP right there. Full photos stay
-on the phone (IndexedDB, removed with the trip they belong to).
-
-## Family sync relay (setup once, by whoever hosts the app)
-Paired phones sync through a tiny Cloudflare Worker in `relay/`. It passes sealed (end-to-end encrypted) messages
-between phones paired with each other and stores nothing: no database, request logs off. Free plan is plenty.
-1. Create a free account at https://dash.cloudflare.com/sign-up (no card needed for the free plan).
-2. In a terminal: `cd relay && npx wrangler@4 login` → the browser opens → **Allow**.
-3. `npx wrangler@4 deploy`. The first time it asks for a `workers.dev` subdomain (any free name). It prints the relay
-   address, e.g. `https://shelfscan-relay.<name>.workers.dev`.
-4. Put that address in `RELAY` in `index.html` (for testing, `localStorage['cartTotal.relay']` overrides it).
-Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add your site there if you host elsewhere.
-Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
-
-## How it works
-- `ocr/`: PaddleOCR PP-OCRv4 (text detection + recognition, ONNX) run by onnxruntime-web (WASM).
-- `ocr-worker.js`: runs that reader in a Web Worker (with small shims for the page-only APIs the bundle uses), so the
-  camera, buttons and cart never freeze while a label is read. Browsers that can't do this fall back to reading on the page.
+- `ocr/`: PaddleOCR PP-OCRv4 (text detection + recognition, ONNX) run by onnxruntime-web (WASM), plus the PP-OCRv5
+  Devanagari line model.
+- `ocr-worker.js`: runs the reader in a Web Worker, so the camera, buttons and cart never freeze while a label is read.
+  Browsers that can't do this fall back to reading on the page.
+- `aim.js`: shelf tags printed side by side get merged by OCR ("MRP 890/-MRP 950/-MRP 1020/-"), so the aimed label is
+  cut out *before* OCR: on a 480-px grey copy it finds long near-vertical/horizontal lines (frames, dividers) beside
+  the aim point and keeps the cell between the nearest ones. Then `parser.split` groups the lines inside the cell into
+  labels and `parser.pick` takes the one at the aim point. ~10 ms per photo. On 63 printed labels: 94% right when
+  aimed, 90% in a wide shot, and every price it marked as sure was right (`node tools/multi-eval.cjs DIR`).
 - `parser.js`: the label "understanding" engine, offline and layout-independent:
-  1. Every number on the label gets role scores (MRP / final price / discount ₹ / discount % / per-kg / size)
-     from nearby words ("MRP", "Our/Deal/Special/DMart Price", "Only", "Off", "Save", "per kg", "ml"…) and text size.
-  2. Every reading (MRP, price, discount) is scored; ones where the maths agrees win
-     (MRP − off = price, MRP × (1 − %) = price, "2 for ₹99", price ≤ MRP). The gap to the runner-up = confidence.
-  3. Name = most product-like text anywhere (sizes like "200 ml", proper words); wrapped lines are joined.
+  1. Every number gets role scores (MRP / final price / discount ₹ / discount % / per-kg / size) from nearby words
+     ("MRP", "Our/Deal/Special/DMart Price", "Only", "Off", "Save", "per kg", "ml"…) and text size.
+  2. Every reading is scored; ones where the maths agrees win (MRP − off = price, MRP × (1 − %) = price,
+     "2 for ₹99", price ≤ MRP). The gap to the runner-up is the confidence.
+  3. Name = the most product-like text anywhere; wrapped lines are joined.
   4. Learns from your corrections: garbled OCR name → your name; new price words ("Smart Buy ₹89").
   5. Offers: Buy X Get Y, BxGy, 1+1, N for ₹X.
-- Fewer typed prices: the shutter keeps a second frame a moment later and reads it when the first is blurry, or when the
-  first read is unsure and the second is sure. A read price more than 1.5× away from what the same product (same pack
-  size) cost on an earlier trip is flagged, and an unsure row shows its price choices (read, MRP, last time) for one tap.
-  Torch and zoom buttons appear in the camera when the phone offers them (Android Chrome); a dark shelf gets a
-  "turn on the torch" hint.
-- WebGPU (graphics chip) isn't used yet: same quality, and only partly faster (text finding and Hindi lines ~2× on a
-  laptop, English lines slower). `/gpu-test/` (`tools/gpu-test/`) measures it on a real phone before we decide.
-- `tools/test-suite.cjs`: unit tests (real OCR from shelf photos + synthetic layouts + loose items per kg/litre). Run: `node tools/test-suite.cjs`
-- `tools/gen-labels.py`: renders photo-like shelf labels in 14 Indian retail formats (DMart Off/Only cards, Buy X Get Y,
-  shelf strips with You Save / % OFF, Our/Special/Deal Price, multi-buy, combo, kirana rate cards, selling-price stickers)
-  with glare, tilt, blur and JPEG noise, plus ground truth. `tools/fixtures/syn_train` (tuning) and `syn_hold` (never tuned on)
-  hold their real PaddleOCR output. Score: `node tools/evalset.cjs tools/fixtures/syn_hold`
-- Field data: the app keeps labels it was unsure about or that you corrected (photo + OCR + your values).
-  Tap "N labels saved to improve scanning" → Export. Then `node tools/import-tuning.cjs export.json field/`
-  and `node tools/evalset.cjs field/` to measure and tune on your own stores' labels.
-- Scan flow: the shutter freezes the label inside the guide box and reading starts immediately; the preview panel takes
-  the quantity, unit and (optionally) a price you type. Added items show "Reading label…" until done; anything you
-  change meanwhile (name, price, quantity) is kept when the read finishes. A blurred photo (Laplacian-variance check)
-  shows "Image not clear, please retake photo"; a label with no readable price becomes a red row with Retake / Type it.
-- `aim.js`: several labels in one photo. OCR merges text across neighbouring labels ("MRP 890/-MRP 950/-MRP 1020/-"),
-  so the aimed label is cut out *before* OCR: on a 480-px grey copy it finds long, unbroken near-vertical/horizontal lines
-  (frames, dividers) running beside the aim point and keeps the cell between the nearest ones. Then `parser.split`
-  groups the lines inside that cell into labels and `parser.pick` takes the one at the aim point. ~10 ms per photo.
-  Measured on 63 printed labels: 94% right when aimed, 90% in a wide shot of several labels, and every price it marked
-  as sure was right (`node tools/multi-eval.cjs DIR`; `SPLIT=1 node tools/evalset.cjs …` checks single labels still read the same).
-- Opening the app with items in the cart asks: continue this trip, or start new (saves the old trip to history).
-- `sw.js`: cache-first service worker, so everything (incl. models) is served offline after first load.
-- Cart + budget live in localStorage on the phone (with a small photo thumbnail per scanned item); full-size photos
-  (1600 px JPEG) live in IndexedDB (`shelfscan-photos`).
+- Scan flow: the shutter freezes the label inside the guide box and reading starts at once. Added items show
+  "Reading label…"; anything you change meanwhile is kept when the read finishes. Blur (Laplacian variance) and
+  darkness (mean brightness) are checked on the photo; a label with no readable price becomes a red row with
+  Retake / Type it.
+- WebGPU isn't used yet: same quality, and only partly faster (text finding and Hindi lines ~2× on a laptop, English
+  lines slower). `/gpu-test/` measures it on real phones before we decide.
+- Storage: cart and budget in localStorage (with a small thumbnail per item); full photos (1600 px JPEG) in IndexedDB
+  (`shelfscan-photos`). `sw.js` serves everything cache-first, so the app and models work offline after the first load.
 
-## Hindi / Marathi (hybrid OCR)
-- PaddleOCR finds every text line and reads English + numbers. Lines it can't read (Devanagari) are straightened,
+#### Hindi / Marathi (hybrid OCR)
+- PaddleOCR finds every text line and reads English and numbers. Lines it can't read (Devanagari) are straightened,
   cropped and re-read by PaddleOCR's PP-OCRv5 Devanagari model (`ocr/devanagari_PP-OCRv5_mobile_rec.onnx`, 8 MB,
   Apache-2.0, run by `devarec.js` in the OCR worker), see `hybrid.js`: phase 1 re-reads suspect lines; only if
   Devanagari is found does phase 2 re-read the rest, the words next to the headline number, and cross-check English
@@ -154,16 +208,56 @@ Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`
   It replaced Tesseract (Dec 2026): on the Devanagari hold-out set price 77→83 %, name 72→74 %, half the re-read time.
 - `parser.js` knows एमआरपी / एम.आर.पी., डीमार्ट मूल्य/किंमत, हमारा मूल्य, आमची किंमत, विक्री किंमत, केवल/सिर्फ/फक्त,
   छूट/सूट/बचत, 1 पर 1 मुफ्त / 1 वर 1 मोफत / खरीदें 1 पाएं 1, कोई भी 2 ₹199 में, Devanagari digits ०-९.
-- Test sets: `tools/fixtures/deva5_train`, `deva5_hold` (Hindi, Marathi, bilingual; OCR from the current reader). Score: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold`.
-  `deva_train`/`deva_hold` are older sets read with Tesseract.
-- Re-run OCR on generated labels: `python3 tools/gen-labels.py out 5 110 deva` then `REC=dir node tools/hybrid-run.mjs out`, where dir holds the model as `inference.onnx` + `dict.txt` (needs ocr-node, onnxruntime-node, sharp, @napi-rs/canvas; without REC it uses Tesseract via tesseract.js, for comparison)
 
-## Browser tests (mocked services, no keys needed)
-`tools/e2e/list-flow.py` checks the shopping list and `tools/e2e/reader-flow.py` the reader helpers (past-price flag, one-tap prices, second frame, torch/zoom); no camera needed. `tools/e2e/family-flow.py` pairs two browsers by QR (fake camera) and checks sync through a relay (local `wrangler dev` or `RELAY=https://…`). `tools/e2e/scan-flow.py` is self-contained (draws its own labels; needs pillow, numpy, ffmpeg) and checks the whole scan
-flow with pass/fail and an exit code (the two-labels / tap-to-pick / photo zoom part runs only when the private sheet
-photo in `ocr/test-images/` is present). The other `tools/e2e/*.py` (Playwright, serve this folder on :8765) play real label videos from `/tmp/<name>.y4m`: offline English and Hindi/Marathi scans, every AI vendor's
-request format and flows (unsure → AI fills in, always → cart flag, blocked OpenAI → OpenRouter hint).
+#### Shopping list and family sync
+- `list.js`: splits list lines, matches list entries to scanned names (English / Hinglish / Hindi / Marathi word groups
+  plus OCR-typo tolerance), counts pack sizes and estimates cost from past trips.
+- `family.js`: pairing key and link, sealing (deflate + AES-GCM, key from HKDF), merging (newest edit wins per item
+  and list entry, deletions kept), splitting big updates, and the WebSocket connection with reconnect.
 
-## Rebuild the OCR bundle
+### Family sync relay (set up once, by whoever hosts the app)
+Paired phones sync through a tiny Cloudflare Worker in `relay/`. It passes sealed (end-to-end encrypted) messages
+between phones paired with each other and stores nothing: no database, request logs off. The free plan is plenty.
+1. Create a free account at https://dash.cloudflare.com/sign-up (no card needed for the free plan).
+2. In a terminal: `cd relay && npx wrangler@4 login` → the browser opens → **Allow**.
+3. `npx wrangler@4 deploy`. The first time it asks for a `workers.dev` subdomain (any free name). It prints the relay
+   address, e.g. `https://shelfscan-relay.<name>.workers.dev`.
+4. Put that address in `RELAY` in `index.html` (for testing, `localStorage['cartTotal.relay']` overrides it).
+
+Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add your site there if you host elsewhere.
+Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
+
+### Tests and measurement
+- Unit tests: `node tools/test-suite.cjs` (parser on real and synthetic OCR, list matching, family sealing/merging,
+  Devanagari reader).
+- Browser tests (Playwright, serve on :8765, mocked services, no keys needed):
+  - `tools/e2e/scan-flow.py`: the whole scan flow (draws its own labels; needs pillow, numpy, ffmpeg). The two-labels /
+    tap-to-pick part runs only when the private sheet photo in `ocr/test-images/` is present.
+  - `tools/e2e/list-flow.py`: shopping list. `tools/e2e/reader-flow.py`: past-price flag, one-tap prices, second frame,
+    dark hint, torch/zoom. No camera needed.
+  - `tools/e2e/family-flow.py`: two browsers pair by QR (fake camera) and sync through a relay (local `wrangler dev`
+    or `RELAY=https://…`).
+  - `tools/e2e/pwa-install-offline-update.py`: install, offline scan, update (env `URL`, `VIDEO`, `HTTPLOG`).
+  - The others play label videos from `/tmp/<name>.y4m` and print results to eyeball: offline English and
+    Hindi/Marathi scans, every AI vendor's request format and flows.
+- Reader accuracy (watch the `!! SURE-WRONG` lines: a confidently wrong price is the worst failure):
+  - English: `node tools/evalset.cjs tools/fixtures/syn_hold`
+  - Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold` (`deva_*` are older
+    Tesseract-era sets).
+  - Tune on `*_train`, measure on `*_hold`; never tune on the hold-out sets.
+  - Synthetic labels: `python3 tools/gen-labels.py out <seed> <count> [deva]` renders photo-like labels in 14 Indian
+    retail formats with glare, tilt, blur and JPEG noise, then `REC=dir node tools/hybrid-run.mjs out` reads them
+    (dir = the Devanagari model as `inference.onnx` + `dict.txt`; needs ocr-node, onnxruntime-node, sharp,
+    @napi-rs/canvas; without `REC` it uses Tesseract, for comparison).
+  - Model sets on real photos: `node tools/ocr-compare.mjs DIR`.
+- Field data: the app keeps labels it was unsure about or that you corrected (photo + OCR + your values). Tap
+  "N labels saved to improve scanning" → Export, then `node tools/import-tuning.cjs export.json field/` and
+  `node tools/evalset.cjs field/` to measure and tune on your own stores' labels.
+
+### Rebuild the OCR bundle
+
+```sh
 cd tools && npm i @gutenye/ocr-browser onnxruntime-web esbuild && node build.mjs
-(copy ort-wasm-simd-threaded.{wasm,mjs} from onnxruntime-web/dist and the models from @gutenye/ocr-models/assets into ../ocr)
+```
+Copy `ort-wasm-simd-threaded.{wasm,mjs}` from `onnxruntime-web/dist` and the models from
+`@gutenye/ocr-models/assets` into `../ocr`.
