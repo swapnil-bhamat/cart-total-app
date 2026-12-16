@@ -74,6 +74,36 @@ flowchart TD
   relay that passes it on can't read it and stores nothing. Settings → **Stop family sharing** any time; each phone keeps
   its own copy. Not shared: learned names, tuning samples, AI key, full-size photos.
 
+How pairing and sync work:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 📱 Asha's phone
+    participant R as ☁️ Relay (stores nothing)
+    participant B as 📱 Ravi's phone
+    Note over A,B: Pair once, side by side
+    A->>A: Share with family: make a secret key, show it as a QR code
+    B->>A: Join: scan the QR code with the back camera
+    Note over A,B: Both phones now hold the same key. The relay never sees it.
+    A->>R: connect to room = hash of the key
+    B->>R: connect to the same room
+    R-->>A: peers: 2
+    R-->>B: peers: 2
+    Note over A,B: From now on, whenever both are online
+    A->>A: scan Shampoo → seal the change with the key
+    A->>R: sealed update (unreadable to the relay)
+    R->>B: passes it on, keeps nothing
+    B->>B: open with the key → merge (newest edit wins)
+    B-->>B: "✓ Shampoo picked by Asha"
+    Note over B: Ravi goes offline: both phones keep working
+    B->>R: back online: send own changes
+    R->>A: passes them on
+    A->>R: sends its changes too
+    R->>B: passes them on
+    Note over A,B: Both phones end up the same. No scanning again.
+```
+
 ### 3. In the store: scan
 - Tap **Scan**, put the **dot** on the label you want (shelf tags are often side by side) and press the shutter. The
   photo shows at once; set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add. The camera is
@@ -115,6 +145,20 @@ flowchart TD
 - New versions install in the background; a "New version ready · Reload" bar appears (never in the middle of a scan).
 
 ## Your data stays on your phone
+```mermaid
+flowchart LR
+    subgraph PHONE["📱 Your phone"]
+        D1["List, cart, budget,<br/>trip history"]
+        D2["Label photos"]
+        D3["What the reader learned,<br/>tuning samples"]
+        D4["AI key (if any)"]
+    end
+    PHONE <-- "sealed updates<br/>(only if paired)" --> RL["☁️ Family relay<br/>can't read · stores nothing"]
+    RL <--> FP["📱 Family phones"]
+    PHONE -- "label photo<br/>(only if AI is turned on)" --> AI["🤖 AI service you chose"]
+    PHONE -. "never" .-x US["🚫 No app server,<br/>no account"]
+```
+
 No account and no app server holding your data: the list, cart, budget, trip history, what the reader learned and the
 label photos are stored only on the phone (localStorage + IndexedDB). Only two things ever leave it:
 - **Family sync** (if you pair): sealed updates to your paired phones through the relay, which can't read or keep them.
