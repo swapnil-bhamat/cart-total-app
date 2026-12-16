@@ -7,6 +7,56 @@ shopper's lists, carts or history.
 - The only other thing that leaves the phone is the optional AI double-check for power users (their own key, sent only
   to the AI service they pick).
 
+## The whole trip at a glance
+
+```mermaid
+flowchart TD
+    subgraph HOME["🏠 At home"]
+        A["Paste the list<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["Split into item, size, quantity"]
+        B --> C["Estimate from past prices<br/>List estimate ₹2,450 · Budget ₹3,000"]
+        C -. trim the list .-> A
+    end
+
+    subgraph FAMILY["👥 Family (optional, pair once)"]
+        P1["Phone A: Share with family<br/>shows a QR code"] --> P2["Phone B: Join<br/>scans it with the back camera"]
+        P2 --> P3["Both phones sync list, cart, budget<br/>whenever online, sealed end to end"]
+    end
+
+    C --> P1
+    C --> S1
+    P3 --> S1
+
+    subgraph STORE["🛒 In the store"]
+        S1["Tap Scan, put the dot on a label"] --> S2["Shutter: photo shows at once,<br/>label is read in the background"]
+        S2 --> R{"Read sure?"}
+        R -- yes --> S4["Item in cart"]
+        R -- "unsure / far from last time's price" --> S3["Row shows one-tap prices<br/>₹134 read · ₹145 MRP · ₹45 last time · Type it"]
+        S3 --> S4
+        R -- "can't read<br/>(blurry / too dark)" --> S5["Retake, or type it"]
+        S5 --> S4
+        S4 --> M{"Matches the list?"}
+        M -- sure --> T["✓ Butter ticks itself (Undo)<br/>Soap 3/5 counts up"]
+        M -- unsure --> Q["For Shampoo on your list?<br/>Yes · No"]
+        M -- no --> X["Extras: impulse buys, with their total"]
+        Q -- Yes --> T
+        Q -- No --> X
+        T --> BU["Budget bar: ₹ in cart + about ₹ still to buy<br/>amber when the projection goes over, red when the cart does"]
+        X --> BU
+        BU --> S1
+        T -. family phones see<br/>✓ Shampoo picked by Ravi .-> P3
+    end
+
+    BU --> D["✅ Done shopping"]
+
+    subgraph DONE["📒 After the trip"]
+        D --> H["Trip saved to history<br/>on every paired phone"]
+        D --> N["Unbought items move<br/>to the next list"]
+    end
+
+    H -. past prices .-> C
+    N -. next time .-> A
+```
+
 ## 1. At home: make the list
 
 - Type or paste the whole list at once, one item per line:
