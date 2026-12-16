@@ -80,6 +80,8 @@ main{max-width:720px;margin:0 auto;padding:12px}
 .fix button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--card);border:1.5px solid var(--bad);color:var(--bad);font-weight:700;font-size:14px}
 .aiflag{display:inline-block;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650;min-height:32px}
 .dupflag{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:4px;background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:650}
+.awake{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-weight:600}.awake input{width:22px;height:22px;flex:none;margin-top:2px}
+.awake small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .pchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;font-weight:650;color:#7a4b00}
 .pchips button{background:#fff1d6;color:#7a4b00;border-radius:8px;padding:4px 10px;min-height:36px;font-size:14px;font-weight:700;display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
 .pchips button.on{outline:2px solid #e0a43a}.pchips button.ty{background:none;text-decoration:underline;font-weight:650}.pchips small{font-size:10px;font-weight:600;opacity:.8}
@@ -261,6 +263,7 @@ dialog[open]{animation:up .18s ease-out}
   <div class="f"><label class="w">Your name (shown to your family)<input id="famName" maxlength="24" autocomplete="off" placeholder="Asha"></label></div>
   <div class="row"><button type="button" class="big sec" id="famShare">Share with family</button><button type="button" class="big sec" id="famJoin">Join a family</button></div>
   <button type="button" class="del" id="famLeave" hidden>Stop family sharing on this phone</button>
+  <label class="awake"><input type="checkbox" id="awakeChk"><span>Keep the screen on while ShelfScan is open <small id="awakeNote">stays connected to your family and ready to scan; uses more battery</small></span></label>
   <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI double-check below.</p>
   <h3>For power users: AI double-check (your own key)</h3>
   <p class="note">The offline reader always works. With a key, an AI service also reads the label when online. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
@@ -786,7 +789,7 @@ $('addBtn').onclick=()=>openSheet();
 
 /* ---------- family sync (pair once by QR; sealed sync through the relay, see family.js) ---------- */
 const RELAY=(()=>{try{return localStorage.getItem('cartTotal.relay')}catch(e){}})()||'https://shelfscan-relay.shelfscan-app.workers.dev';
-let FC=null,famPeers=0,famNet='offline',famWas=false,famT=null;
+let FC=null,famPeers=0,famNet='offline',famWas=false,famT=null;const famAway=new Map();   // dev → time it said it's locked
 const famNames=()=>Object.values(FAM&&FAM.members||{}).filter(n=>n&&n!==myName()).join(', ')||'your family';
 const shared=()=>({items:S.items,deleted:S.deleted,list:S.list,listDel:S.listDel,budget:S.budget,budgetAt:S.budgetAt||0,trips:S.trips});
 function famPush(){if(FC){clearTimeout(famT);famT=setTimeout(famFlush,200)}}
@@ -805,7 +808,8 @@ function famFlush(){
 function famSendState(){for(const p of Family.parts(shared()))FC.send({t:'state',...p})}
 function famMsg(m){
   if(!FAM)return;
-  if(m.t==='hi'){if(m.dev&&m.name){FAM.members=FAM.members||{};if(FAM.members[m.dev]!==m.name){FAM.members[m.dev]=m.name;saveFam()}}
+  if(m.t==='away'){if(m.dev){famAway.set(m.dev,Date.now());showFam()}return}
+  if(m.t==='hi'){famAway.delete(m.dev);if(m.dev&&m.name){FAM.members=FAM.members||{};if(FAM.members[m.dev]!==m.name){FAM.members[m.dev]=m.name;saveFam()}}
     famSendState();if($('qrSheet').open){$('qrWho').textContent=`Connected to ${m.name||'the other phone'} ✓`;setTimeout(()=>$('qrSheet').close(),1200)}showFam();return}
   if(m.t!=='state'&&m.t!=='put')return;
   const was=new Map(S.items.map(i=>[i.id,i])),open=new Map(S.list.map(e=>[e.id,eDone(e)]));
@@ -817,20 +821,45 @@ function famMsg(m){
   // someone else picked something on the list: say so, so nobody buys it twice
   for(const e of S.list)if(open.get(e.id)===false&&eDone(e)){const by=(linked(e).find(i=>i.by)||e).by;if(by&&by!==myName()){toast(`✓ ${e.name} picked by ${by}`);buzz(12)}}
 }
+// locking the phone freezes the page: say so first; on wake re-check the link (family.js) and swap changes
+document.addEventListener('visibilitychange',()=>{
+  if(!FC||!FAM)return;
+  if(document.visibilityState==='hidden'){if(famPeers)FC.send({t:'away',dev:DEV})}
+  else{FC.kick();setTimeout(()=>{if(FC&&FC.online()&&famPeers)FC.send({t:'hi',dev:DEV,name:myName()})},400)}
+});
 function famStart(){
   if(FC)FC.close();FC=null;famPeers=0;if(!FAM){showFam();return}
   FC=Family.connect({relay:RELAY,key:FAM.key,onMsg:famMsg,
-    onPeers:n=>{const more=n>famPeers;famPeers=n;if(n)famWas=true;if(more)FC.send({t:'hi',dev:DEV,name:myName()});showFam()},
+    onPeers:n=>{const more=n>famPeers;famPeers=n;if(n)famWas=true;if(more){famAway.clear();FC.send({t:'hi',dev:DEV,name:myName()})}showFam()},
     onState:s=>{famNet=s;showFam()}});
   showFam();
 }
+// Screen Wake Lock: the phone doesn't lock while ShelfScan is on screen (a setting; browsers drop it when hidden, so it's re-taken)
+const AWAKE='cartTotal.awake';let WL=null;
+const awakeOn=()=>{try{return localStorage.getItem(AWAKE)==='1'}catch(e){return false}};
+async function wake(){
+  if(!('wakeLock' in navigator))return;
+  if(!awakeOn()){if(WL){WL.release().catch(()=>{});WL=null}return}
+  if(WL||document.visibilityState!=='visible')return;
+  try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}
+}
+document.addEventListener('visibilitychange',wake);
+$('awakeChk').checked=awakeOn();$('awakeChk').disabled=!('wakeLock' in navigator);
+if(!('wakeLock' in navigator))$('awakeNote').textContent='not supported by this browser';
+$('awakeChk').addEventListener('change',()=>{try{$('awakeChk').checked?localStorage.setItem(AWAKE,'1'):localStorage.removeItem(AWAKE)}catch(e){}wake()});
+wake();
 function showFam(){
   const c=$('famChip'),on=FAM&&famNet==='online'&&famPeers>0;
   const anyone=!!FAM&&Object.keys(FAM.members||{}).length>0;   // nobody joined yet: waiting, not a problem
   c.hidden=!FAM;c.classList.toggle('off',anyone&&!on);
   c.textContent=!FAM?'':on?`👥 ${famNames()}`:anyone?'👥 Not connected':'👥 Waiting for family';
+  const away=[...famAway.keys()].map(d=>FAM&&FAM.members&&FAM.members[d]).filter(Boolean),asleep=!on&&famNet==='online'&&away.length>0;
+  if(asleep)c.textContent=`👥 ${away.join(', ')} · asleep`;
   const bar=!!FAM&&famWas&&!on;$('famBar').hidden=!bar;
-  if(bar)$('famBarMsg').textContent=famNet!=='online'?`You're offline. Your changes are kept and sync with ${famNames()} when you're back online.`:`Not connected to ${famNames()}. Changes sync when they're back online.`;
+  if(bar)$('famBarMsg').textContent=navigator.onLine===false?`You're offline. Your changes are kept and sync with ${famNames()} when you're back online.`
+    :famNet==='connecting'?'Reconnecting…':famNet!=='online'?`Can't reach the family relay. Your changes are kept and sync with ${famNames()} soon.`
+    :asleep?`${away.join(', ')}'s phone is locked or ShelfScan is closed. Your changes reach ${away.length>1?'them':'it'} when ShelfScan is opened again.`
+    :`Not connected to ${famNames()}. Changes sync when they're back online.`;
   $('famNote').textContent=!FAM?'Share the list, cart and budget with your family. Pair two phones once by scanning a code; after that they sync by themselves whenever they are online. Nothing can be read by anyone else.'
     :!anyone?'Waiting for the other phone to scan the code (Add a family member).':`Sharing with ${famNames()}. ${on?'Connected now.':famNet==='online'?'They are not online right now; changes sync when they are.':'This phone is offline; changes sync when it is back online.'}`;
   $('famLeave').hidden=!FAM;$('famShare').textContent=FAM?'Add a family member':'Share with family';$('famJoin').hidden=!!FAM;

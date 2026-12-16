@@ -84,6 +84,9 @@ flowchart TD
   in the same room or across town. So the list can be made together at home, even when one person is still at work.
 - Both phones see the same list, cart and budget, and either one can add or edit. A third phone joins by scanning
   the QR code on any paired phone.
+- **If a phone is locked:** phones can't stay connected while locked, so the locked phone says so first and the
+  others show "Ravi's phone is locked" (not an error). On unlock it reconnects within seconds and catches up.
+  Optional setting: keep the screen on while ShelfScan is open, so the phones stay live during the trip.
 - **If a phone goes offline:** a bar says "Not connected to Asha · will sync when back online". Both phones keep working
   on their own, and their changes are combined the moment both are online again, whether that's after 1 minute or
   1 hour. No scanning again.

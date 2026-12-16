@@ -73,6 +73,11 @@ flowchart TD
 - "✓ Shampoo picked by Ravi" pops up, and the list shows who's getting what, so nobody buys it twice.
 - The header chip shows who you're connected to; a bar says "Not connected to Asha · will sync when back online".
   Both phones keep working offline and catch up later.
+- **Locked phones:** a phone's browser stops all connections while the screen is locked (that's the phone saving
+  battery; no web app can stay connected then). So a phone tells the others before it sleeps ("Ravi's phone is locked
+  or ShelfScan is closed", chip "👥 Ravi · asleep"), and on unlock it checks its connection within ~3 s, reconnects if
+  needed and swaps all changes. Nothing is lost while a phone sleeps. To stay live the whole trip, turn on
+  Settings → **Keep the screen on while ShelfScan is open** (uses more battery).
 - **Private:** the family key exists only on the paired phones. Everything is encrypted before it leaves the phone; the
   relay that passes it on can't read it and stores nothing. Settings → **Stop family sharing** any time; each phone keeps
   its own copy. Not shared: learned names, tuning samples, AI key, full-size photos.
