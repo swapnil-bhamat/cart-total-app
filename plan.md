@@ -18,11 +18,24 @@ These are important for a reliable, easy-to-use family shopping experience.
 | 7   | Large-text and large-button accessibility mode                 | Built   | Settings → "Large text and buttons". Open point 5.                                                                                                  |
 | 8   | Simple Marathi/Hindi interface for non-technical users         | Built   | Settings → English · हिन्दी · मराठी (default: phone language); 304 texts each. Open point 4.                                                         |
 | 9   | Keep stored data safe from browser clean-up                    | Built   | Settings says whether the browser protects the data; install bar says installing keeps it safe. Open point 6.                                       |
+| 10  | List matching by our own trained model                         | Partial | Learning from the shopper's answers is built (synced). Next: a small model (~5–10 MB, offline) trained on our data. See note. |
 
 **Paper list note:** the offline reader (PP-OCRv4 + Devanagari model) is trained on printed text and didn't read real
 handwriting well enough (tested by hand, December 2026), so paper lists are read by the AI reader only: the scan button
 is off until a key is set in Settings, and it needs internet. The AI model is picked by the app per vendor (no model
 choice for the user). The lines still land in the paste sheet for checking, never straight into the list.
+
+**List matching note (decided December 2026):** the hand-typed word groups in `list.js` don't scale. Matching a list
+entry ("तूप", "sakhar 1kg") to a scanned name ("Patanjali Cow Ghee") moves to a small model we train ourselves:
+- **What it learns:** spelling by sound (Devanagari ↔ Hinglish, from the open AI4Bharat Aksharantar transliteration
+  data), ~2,000 grocery product types in English / Hinglish / Hindi / Marathi (built once, spot-checked by you), and
+  reader-style typos (from our real OCR output).
+- **What it doesn't need:** every brand. Names without a type word ("Vim", local brands) are asked once and learned
+  from the shopper's answer (built, shared with the family).
+- **Shape:** separate from the reader (photo → text stays PaddleOCR); text in, match score out; ONNX, cached once like
+  the reader models; trained on the laptop CPU.
+- **Gate:** ships only if it beats today's matching on a held-out test set (incl. real lists from the phone tests) and
+  never matches confidently when wrong (ghee ≠ butter). The shopper's own answers always win over the model.
 
 ## **2. Good to have**
 
@@ -55,7 +68,8 @@ These improve convenience, intelligence and long-term usefulness.
 4. Marathi/Hindi interface + large text.
 5. No-label fallback: read the pack MRP.
 6. Budget vibration and data safety (must-have 4, 9).
-7. Good-to-have features.
+7. List matching model (must-have 10): training data + test set, train, measure, ship if it wins.
+8. Good-to-have features.
 
 **One important rule:** Keep all essential shopping operations free of mandatory cloud AI, offline-capable and simple enough for your parents to use without assistance.
 
