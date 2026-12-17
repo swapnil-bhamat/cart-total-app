@@ -115,6 +115,17 @@ ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
 ok('dozen: 2 dozen on the list, 1 dozen in the cart → 12 left', L.remain({ q: 24, u: 'pc' }, [{ name: 'Banana', qty: 1, qu: 'dz', unit: 'dz' }]) === 12);
 ok('dozen: estimate 24 pcs at ₹48/dozen', L.cost({ q: 24, u: 'pc' }, { name: 'Banana', price: 48, unit: 'dz' }, 24) === 96);
+{ // a photo of a paper list → one item per line for the paste box
+  const bx = (text, x, y, w = 200, h = 30) => ({ text, box: [[x, y], [x + w, y + 2], [x + w, y + h + 2], [x, y + h]] });
+  const t = L.fromOCR([bx('Shopping List', 100, 0), bx('Butter', 20, 60, 120), bx('- 500gm', 170, 64, 100), bx('Rice 5kg', 520, 62), bx('साखर', 20, 120, 90),
+    bx('1 किलो', 130, 118, 90), bx('Dal 1kg', 520, 121), bx('✓ Soap x5', 20, 180), bx('12/12/26', 520, 182)]);
+  ok('paper list: rows joined, two columns split, heading/date/tick dropped', t === 'Butter - 500gm\nRice 5kg\nसाखर 1 किलो\nDal 1kg\nSoap x5', t);
+  const one = t => L.fromOCR([bx(t, 0, 0, 900)]);
+  ok('paper list: letters read for digits next to a unit (skg, i dozen, । किलो, x s)', one('sugar ikg') === 'sugar 1kg' && one('eggs i dozen') === 'eggs 1 dozen' && one('दाल । किलो') === 'दाल 1 किलो' && one('soap x s') === 'soap x 5' && one('Lays 2s') === 'Lays 2s', [one('sugar ikg'), one('eggs i dozen')]);
+  ok('paper list: two columns read as one line are split after the first amount', one('rice skg oil丨litre') === 'rice 5kg\noil 1 litre' && one('Tea powder 250g pack') === 'Tea powder 250g pack', one('rice skg oil丨litre'));
+  ok('paper list: Devanagari names snap to the word list (दध → दूध, कांढा → कांदा), unknown words stay', one('दध 2 लीटर') === 'दूध 2 लीटर' && one('कांढा 3 किलो') === 'कांदा 3 किलो' && one('कांद़ा') === 'कांदा' && one('ढाल') === 'दाल' && one('मेथी 1') === 'मेथी 1', [one('दध 2 लीटर'), one('ढाल')]);
+  ok('paper list: Marathi heading "खरेदी यादी" dropped, nothing read → empty', L.fromOCR([bx('खरेदी यादी', 0, 0), bx('दूध 1 लीटर', 0, 50)]) === 'दूध 1 लीटर' && L.fromOCR([bx('खरेढ़ी याढ़ी', 0, 0)]) === '' && L.fromOCR([]) === '');
+}
 ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40, unit: 'kg' }, 10000) === 400);
 (async () => {
   console.log('--- family sync ---');

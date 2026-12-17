@@ -163,7 +163,7 @@ dialog[open]{animation:up .18s ease-out}
 .li.done .lnm{text-decoration:line-through;color:var(--mute)}
 .lm{font-size:13px;color:var(--mute)}
 .lp{font-size:14px;font-weight:750;color:var(--gt);flex:none}
-.ptxt{width:100%;font:inherit;font-size:16px;min-height:150px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
+.ptxt{margin-top:10px;width:100%;font:inherit;font-size:16px;min-height:150px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
 .ptxt:focus{outline:2px solid var(--g);border-color:var(--g)}
 .noprice .opt{display:none}
 .xhead{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:#7a4b00;background:#fff1d6;border-radius:12px;padding:10px 12px;margin-top:6px}
@@ -231,7 +231,9 @@ dialog[open]{animation:up .18s ease-out}
 
 <!-- Shopping list while shopping (the #plan section moves in here) -->
 <dialog id="pSheet"><form class="sheet" id="pForm" method="dialog">
-  <h2>Paste a list</h2><p class="note">One item per line, with the amount if you like. Names can be general: the scan fills in the brand.</p>
+  <h2>Paste or scan a list</h2><p class="note">One item per line, with the amount if you like. Names can be general: the scan fills in the brand.</p>
+  <button type="button" class="big sec pickbtn" id="pScan">📷 Scan a list written on paper</button><input type="file" id="pFile" accept="image/*" capture="environment" hidden>
+  <p class="code" id="pMsg" aria-live="polite" hidden></p>
   <textarea class="ptxt" id="pTxt" aria-label="Your list, one item per line" placeholder="Butter - 500gm&#10;Wheat - 10kg&#10;Shampoo - 2&#10;दूध 1 लीटर"></textarea>
   <div class="row"><button type="button" class="big sec" id="pCancel">Cancel</button><button type="submit" class="big pri" id="pAdd">Add to list</button></div>
 </form></dialog>
@@ -585,13 +587,13 @@ function render(){
   const xs=S.list.map(e=>[e,entryInfo(e)]),open=xs.filter(a=>!a[1].d),hand=xs.filter(a=>a[1].d&&!a[1].its.length);
   const main=[],ex=[];for(const it of S.items)(isExtra(it)?ex:main).push(it);
   const sum=a=>inr(a.reduce((t,i)=>t+(i.price!=null?line(i).cost:0),0));
-  if(!S.items.length&&!S.list.length)B.push(['__e',`<div class="empty"><b>Make your shopping list</b>Add what you need at home (names can be general, like "Butter"). In the store, tap Scan: each label fills its item with the brand and price.<div class="addrow" style="margin-top:14px"><button class="big sec" data-add>＋ Add item</button><button class="big sec" data-paste>Paste a list</button></div></div>`]);
+  if(!S.items.length&&!S.list.length)B.push(['__e',`<div class="empty"><b>Make your shopping list</b>Add what you need at home (names can be general, like "Butter"). In the store, tap Scan: each label fills its item with the brand and price.<div class="addrow" style="margin-top:14px"><button class="big sec" data-add>＋ Add item</button><button class="big sec" data-paste>Paste or scan a list</button></div></div>`]);
   else{
     if(open.length){
       B.push(['__tb',`<div class="secth num"><span>To buy · ${open.length}</span><b>${P.est>0.5?`about ${inr(P.est)}`:''}${P.unk&&P.est>0.5?` · ${P.unk} no price yet`:''}</b></div>`]);
       for(const [e,x] of open)B.push(['e'+e.id,entryHTML(e,x)]);
     }
-    B.push(['__ad',`<div class="addrow"><button class="big sec" data-add>＋ Add item</button><button class="big sec" data-paste>Paste a list</button></div>`]);
+    B.push(['__ad',`<div class="addrow"><button class="big sec" data-add>＋ Add item</button><button class="big sec" data-paste>Paste or scan a list</button></div>`]);
     if(main.length||hand.length){
       B.push(['__ic',`<div class="secth num"><span>In cart · ${main.length+hand.length}</span><b>${sum(main)}</b></div>`]);
       for(const it of main)B.push([it.id,rowHTML(it)]);
@@ -644,7 +646,7 @@ $('toastUndo').onclick=()=>{if(undoFn){undoFn();undoFn=null;save()}$('toast').cl
 function removeItem(it){const idx=S.items.indexOf(it);if(idx<0)return;S.items.splice(idx,1);cancelJobFor(it.id);save();toast(`Removed ${it.name||'item'}`,()=>S.items.splice(idx,0,it))}
 $('list').addEventListener('click',e=>{
   if(e.target.closest('[data-add]')){openSheet();return}
-  if(e.target.closest('[data-paste]')){$('pTxt').value='';$('pSheet').showModal();setTimeout(()=>$('pTxt').focus(),60);return}
+  if(e.target.closest('[data-paste]')){$('pTxt').value='';$('pMsg').hidden=true;$('pSheet').showModal();setTimeout(()=>$('pTxt').focus(),60);return}
   if(e.target.closest('[data-lclear]')){clearList();return}
   const er=e.target.closest('.li');if(er){entryClick(e,LE(er.dataset.e));return}
   const row=e.target.closest('.item');if(!row)return;
@@ -937,6 +939,23 @@ function entryClick(ev,e){
 $('pForm').addEventListener('submit',ev=>{ev.preventDefault();const t=$('pTxt').value;if(!t.trim()){$('pTxt').focus();return}const n=addToList(t);
   if(!n){toast('Write one item per line, like "Butter - 500gm"');return}$('pSheet').close();save();toast(`Added ${n} item${n===1?'':'s'} to your list`)});
 $('pCancel').onclick=()=>$('pSheet').close();
+// a list written on paper: photo → on-phone reader → lines into the box above, to check before adding (never straight in)
+// minMean 0: keep every line the detector finds (a lone Hindi line on an English list reads with very low confidence)
+async function paperText(cv){await loadOCR();return ShopList.fromOCR(await readCanvas(cv,await toBlob(cv,.9),0))}
+$('pScan').onclick=()=>$('pFile').click();
+$('pFile').addEventListener('change',async()=>{
+  const f=$('pFile').files[0];$('pFile').value='';if(!f)return;
+  const m=$('pMsg'),say=(t,bad)=>{m.hidden=false;m.textContent=t;m.classList.toggle('warn',!!bad)};
+  say(ocr?'Reading your list…':'Reading your list… (the first time, the reader downloads about 40 MB)');$('pScan').disabled=true;
+  try{
+    const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');
+    cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+    const t=await paperText(cv),n=t?t.split('\n').length:0;
+    if(!n)say('Couldn\'t read any items. Try again with the paper flat, in good light, filling the photo.',true);
+    else{const cur=$('pTxt').value.trim();$('pTxt').value=(cur?cur+'\n':'')+t;say(`Read ${n} line${n===1?'':'s'}. Check them and fix any mistakes, then tap Add to list.`);buzz(12)}
+  }catch(e){say('Couldn\'t read the photo. Try again, or type the list.',true)}
+  $('pScan').disabled=false;
+});
 function clearList(){modal('Clear the shopping list?','<p>All list items to buy are removed. What\'s in the cart stays.</p>',[['Cancel','sec'],['Clear list','pri',()=>{
   const old=S.list;S.list=[];for(const it of S.items){delete it.li;delete it.ask}save();toast('List cleared',()=>{S.list=old})}]])}
 
@@ -1066,7 +1085,7 @@ function workerOCR(){return new Promise((ok,no)=>{
   w.onerror=e=>{no(new Error(e.message||'worker failed'));for(const [,p] of pend)p[1](new Error('worker failed'));pend.clear()};
   w.onmessage=e=>{const m=e.data||{};
     const ask=(msg,tr)=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({...msg,id},tr||[])});
-    if(m.type==='ready')ok({detect:blob=>ask({type:'detect',blob}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
+    if(m.type==='ready')ok({detect:(blob,minMean)=>ask({type:'detect',blob,minMean}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
     else if(m.type==='text'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({text:m.text,confidence:m.confidence})}
     else if(m.type==='result'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({texts:m.lines,resizedImageWidth:m.rw,resizedImageHeight:m.rh})}
     else if(m.type==='error'){if(m.id){const p=pend.get(m.id);pend.delete(m.id);p&&p[1](new Error(m.message))}else{w.terminate();no(new Error(m.message))}}};
@@ -1079,7 +1098,7 @@ async function pageOCR(){
   self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
   const o=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
   let dv=null;const deva=()=>dv||(dv=(async()=>{await loadScript('devarec.js');const [sess,d]=await Promise.all([ort.InferenceSession.create('ocr/devanagari_PP-OCRv5_mobile_rec.onnx'),fetch('ocr/devanagari_dict.txt').then(r=>r.text())]);return{sess,dict:DevaRec.dictOf(d)}})().catch(e=>{dv=null;throw e}));
-  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}},
+  return{detect:async(blob,mm)=>{const url=URL.createObjectURL(blob),m0=self.OCR_MIN_MEAN;if(mm!=null)self.OCR_MIN_MEAN=mm;try{return await o.detect(url)}finally{URL.revokeObjectURL(url);self.OCR_MIN_MEAN=m0}},
     rec:async(px,w)=>{const {sess,dict}=await deva(),t=DevaRec.input(px,w),r=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t.data,t.dims)}))[sess.outputNames[0]];return DevaRec.decode(r.data,r.dims,dict)}};
 }
 /* Hindi/Marathi: PaddleOCR's Devanagari model (PP-OCRv5, devarec.js) re-reads only the lines the main model can't (see hybrid.js) */
@@ -1088,8 +1107,8 @@ function devaLine(c){   // a line crop → 48 px high RGBA → reader (worker) �
   const x=k.getContext('2d',{willReadFrequently:true});if(c.width&&c.height)x.drawImage(c,0,0,w,h);
   return ocr.rec(x.getImageData(0,0,w,h).data,w);
 }
-async function readCanvas(cv,blob){
-  const res=await ocr.detect(blob);
+async function readCanvas(cv,blob,minMean){
+  const res=await ocr.detect(blob,minMean);
   const lines=(res.texts||res).map(l=>({text:l.text,mean:l.mean,box:l.box}));
   const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
   if(hybridOCR.needs(lines)){
@@ -1524,7 +1543,7 @@ if(canSW){
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,paperText,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)

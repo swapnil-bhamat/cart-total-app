@@ -9,8 +9,11 @@
 // 3. pack(name) reads the pack size from a product name ("5 kg", "2 x 500 g") so "Wheat - 10kg" counts two 5 kg bags.
 // 4. got(entry, items) / remain(entry, items) count what the cart holds for an entry; cost(entry, ref, need)
 //    estimates the price of what's still to buy from a past purchase (a history line {name, price, unit, qty, qu, cost}).
+// 5. fromOCR(lines) turns the reader's lines from a photo of a paper list ({text, box:[[x,y]×4]}) into one item per line:
+//    boxes on the same row are joined left to right ("Butter" + "500gm"), a wide gap starts another item (lists written
+//    in two columns), headings ("Shopping list", "यादी") are dropped. The text goes to the paste box to check, not straight in.
 //
-// ShopList = {parseLines, parseLine, score, pack, got, remain, cost, fmt, SURE, ASK}
+// ShopList = {parseLines, parseLine, score, pack, got, remain, cost, fmt, fromOCR, SURE, ASK}
 (function (root) {
   const SURE = 0.85, ASK = 0.5;
   const DEV = '०१२३४५६७८९';
@@ -166,6 +169,56 @@
     return ref.price * (p && p.u === entry.u ? Math.ceil(need / p.q - 0.02) : 1);
   }
 
-  root.ShopList = { parseLines, parseLine, score, pack, got, remain, cost, fmt, words, conceptOf, SURE, ASK };
+  // ---- a photo of a paper list ----
+  const HEAD = /^(my\s*)?(shopping|grocery|grocerry|kirana|monthly)?\s*(list|items?)$|^(सामान|किराना|किराणा|खरेदी|बाजार|मासिक)?\s*(की\s*)?(सूची|लिस्ट|यादी)$|^(सामान|किराना|किराणा)$/i;
+  function fromOCR(lines) {
+    const L = (lines || []).filter(l => l && l.text && l.text.trim() && l.box).map(l => {
+      const xs = l.box.map(p => p[0]), ys = l.box.map(p => p[1]);
+      return { t: l.text.trim(), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    if (!L.length) return '';
+    const x0 = Math.min(...L.map(l => l.x0)), W = Math.max(1, Math.max(...L.map(l => l.x1)) - x0);
+    L.sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+    const rows = [];
+    for (const l of L) {   // same row: overlaps a recent row by half the smaller height
+      const r = rows.slice(-3).find(r => Math.min(r.y1, l.y1) - Math.max(r.y0, l.y0) > 0.5 * Math.min(r.y1 - r.y0, l.y1 - l.y0));
+      if (r) { r.ls.push(l); r.y0 = Math.min(r.y0, l.y0); r.y1 = Math.max(r.y1, l.y1); } else rows.push({ y0: l.y0, y1: l.y1, ls: [l] });
+    }
+    const out = [];
+    for (const r of rows) {
+      r.ls.sort((a, b) => a.x0 - b.x0);
+      let cur = [r.ls[0]];
+      for (const l of r.ls.slice(1)) { if (l.x0 - cur[cur.length - 1].x1 > 0.2 * W) { out.push(cur); cur = []; } cur.push(l); }
+      out.push(cur);
+    }
+    const res = [];
+    for (const c of out) {
+      let t = fixDigits(c.map(l => l.t).join(' ').replace(/[✓✔☐☑□■▢○●]/g, ' ').replace(/\s{2,}/g, ' ').trim());
+      // two columns the reader joined into one line: "Rice 5kg Oil 1 litre" → split after the first amount
+      if (c[c.length - 1].x1 - c[0].x0 > 0.5 * W) for (let k = 0; k < 3; k++) {
+        const a = amount(t); if (!a) break; const end = a.at + a.len, rest = t.slice(end);
+        if (!words(rest).length || !/[a-zऀ-ॿ]{3}/i.test(rest)) break;
+        res.push(t.slice(0, end).trim()); t = rest.replace(/^[\s,;:\-–]+/, '');
+      }
+      res.push(t);
+    }
+    return res.map(snap).filter(t => t && !HEAD.test(norm(t)) && !HEAD.test(norm(t).replace(/[ढड]/g, 'द')) && parseLine(t)).join('\n');
+  }
+  // Devanagari names: the reader drops vowel signs and mixes द / ढ / ड (दूध → दध, कांदा → कांढा). A word whose consonant
+  // skeleton matches exactly one word of the word list is replaced by it; anything else is left for the shopper to fix.
+  const skel = w => w.normalize('NFC').replace(/[\u0900-\u0903\u093a-\u094f\u0951-\u0957\u0962\u0963]/g, '').replace(/[ढड]/g, 'द');
+  const SKEL = new Map();
+  for (const g of GROUPS) for (const w of g.split(' ')) if (/[ऀ-ॿ]/.test(w)) { const k = skel(w); if (k.length >= 2) (SKEL.get(k) || SKEL.set(k, new Set()).get(k)).add(w); }
+  const snap = t => t.replace(/[ऀ-ॿ]+/g, w => { if (CONCEPT.has(norm(w))) return w.replace(/़/g, ''); const c = SKEL.get(skel(w)); return c && c.size === 1 ? [...c][0] : w; });
+  // handwriting: next to a unit the reader often sees letters for digits ("skg" = 5kg, "i dozen", "। किलो" = 1 किलो)
+  const UW = 'kgs?|gms?|g|ml|ltrs?|litres?|liters?|lit|l|dozen|doz|dz|pcs?|किलो|ग्राम|ग्रॅम|ग्रा|लीटर|लिटर|मिली|डझन|दर्जन|नग';
+  const DIG = { s: '5', S: '5', i: '1', I: '1', l: '1', '|': '1', '।': '1', '丨': '1', o: '0', O: '0', z: '2', Z: '2' };
+  function fixDigits(t) {
+    return t.replace(new RegExp('\\s*[।丨|]\\s*(?=(?:' + UW + ')(?![a-z]))', 'gi'), ' 1 ')
+      .replace(new RegExp('(^|\\s)([0-9sSiIlLoOzZ]{1,4})\\s*(' + UW + ')(?![a-zऀ-ॿ])', 'g'), (m, p, d, u) => /\d/.test(d) || d.length === 1 ? p + d.replace(/./g, ch => DIG[ch] || ch) + (/^[a-z]{1,3}$/i.test(u) ? '' : ' ') + u : m)
+      .replace(/(\s[x×*]\s*)([sSiIlzZ|])$/, (m, x, d) => x + DIG[d]);
+  }
+
+  root.ShopList = { parseLines, parseLine, score, pack, got, remain, cost, fmt, fromOCR, words, conceptOf, SURE, ASK };
   if (typeof module !== 'undefined') module.exports = root.ShopList;
 })(typeof self !== 'undefined' ? self : globalThis);
