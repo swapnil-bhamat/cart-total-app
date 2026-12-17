@@ -68,7 +68,7 @@ flowchart TD
   - "Wheat - 10kg"
   - "Shampoo - 2"
   - "दूध 1 लीटर"
-- **Scan a paper list** (planned): for anyone who'd rather write the list by hand, photograph the paper. The lines
+- **Scan a paper list**: for anyone who'd rather write the list by hand, photograph the paper. The lines
   it reads fill the same paste box to check and fix before adding, never straight into the list, because handwriting
   (especially Hindi/Marathi) may read poorly. Read on the phone, like labels.
 - The app splits each line into item, size and quantity. Any item can be fixed with a tap.
@@ -187,7 +187,8 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
 
 ## Status (Dec 2026)
 
-- **Built and tested in the browser:** steps 1, 3, 4, 5; step 2 over the internet relay (pair once by QR, sync,
+- **Built and tested in the browser:** steps 1 (with the paper-list scan), 3, 4, 5; the Marathi/Hindi interface and large text;
+  the dozen unit; the pack-MRP fallback; step 2 over the internet relay (pair once by QR, sync,
   offline bar, unpair); the reader items above except WebGPU.
 - **Waiting for a two-phone session:**
   - QR pairing on real phones with the live relay.

@@ -10,7 +10,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const keys = new Set();
 const EXTRA = ['Price ₹ each', 'Price ₹ per kg', 'Price ₹ per litre', 'Price ₹ per dozen', 'Pinch or double-tap to zoom.',
   'Pinch or double-tap to zoom · outlined: the label that was read. Tap another label to read it instead.',
-  'pcs', 'dozen', 'item', 'read', 'last time', 'offline', 'Buy 1 Get 1', 'Buy 2 Get 1', 'Buy 3 Get 1'];
+  'pcs', 'dozen', 'item', 'read', 'last time', 'offline', 'Buy 1 Get 1', 'Buy 2 Get 1', 'Buy 3 Get 1', 'Full screen'];
 EXTRA.forEach(k => keys.add(k));
 
 // read a JS template literal starting at i (just after the opening `): returns {key, end}
