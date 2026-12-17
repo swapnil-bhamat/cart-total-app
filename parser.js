@@ -154,8 +154,11 @@
     // ---------- hypothesis search ----------
     const opts = arr => [null, ...arr];
     const H = [];
-    const mrpC = opts(P.filter(c => c.mrp > 0 || c.pct === 0));
-    for (const m of mrpC) for (const f of opts(P)) for (const d of opts(P.filter(c => c.off >= 5 || c.pct > 0))) {
+    // a number printed as a discount ("₹11 Off", "Save 31") is never the MRP or the price: with nothing else on the label
+    // there is no price (better "not found" than a confident ₹11)
+    const disc = c => c.off >= 5 && c.mrp < 5 && c.fin < 3;
+    const mrpC = opts(P.filter(c => (c.mrp > 0 || c.pct === 0) && !disc(c)));
+    for (const m of mrpC) for (const f of opts(P.filter(c => !disc(c)))) for (const d of opts(P.filter(c => c.off >= 5 || c.pct > 0))) {
       if (f && (f === m || f === d)) continue; if (m && m === d) continue;
       const mv = m && m.val, dv = d && d.val;
       let fv = f && f.val, s = 0, why = [];

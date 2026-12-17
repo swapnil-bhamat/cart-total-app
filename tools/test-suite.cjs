@@ -125,6 +125,13 @@ ok('count up: one 5 kg bag of 10 kg', L.remain(wheat, [bag]) === 5000, L.remain(
 ok('count up: two 5 kg bags tick 10 kg', L.remain(wheat, [bag, bag]) === 0);
 ok('count up: soap 3 of 5', L.got({ q: 5, u: 'pc' }, [{ name: 'Lux', qty: 2, unit: 'pc' }, { name: 'Dove', qty: 1, unit: 'pc' }]) === 3);
 ok('count up: loose 500 g by weight', L.remain({ q: 500, u: 'g' }, [{ name: 'Butter', qty: 0.5, qu: 'kg', unit: 'kg' }]) === 0);
+{ // "₹11 Off" is a discount, never the price: a real photo whose label cell lost the "MRP 145 DMart Price 134" line
+  const cut = [{ text: '11', mean: 1, box: [[148, 4], [489, 4], [489, 207], [148, 207]] }, { text: 'Off', mean: 0.83, box: [[499, 137], [625, 137], [625, 186], [499, 186]] },
+    { text: 'पॅराशूट खोबरेल तेल (200 मिली)', mean: 0.96, box: [[21, 206], [619, 201], [619, 264], [21, 268]] }, { text: 'Parachute Coconut Oil 200 Ml', mean: 0.92, box: [[27, 278], [605, 272], [605, 312], [27, 317]] }];
+  const r = parse(cut), full = parse(cut.concat([{ text: 'MRP 145 DMart Price 134', mean: 0.94, box: [[30, 340], [600, 340], [600, 380], [30, 380]] }]));
+  ok('discount only ("₹11" + "Off" beside it): no price, not sure (was a wrong ₹11)', r.price == null && !r.sure, [r.price, r.why]);
+  ok('discount + MRP + store price: ₹134, sure, maths checks out', full.price === 134 && full.mrp === 145 && full.sure && /maths/.test(full.why), [full.price, full.why]);
+}
 ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200 && L.pack('Maggi 4 x 70 g').q === 280);
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
 ok('dozen: 2 dozen on the list, 1 dozen in the cart → 12 left', L.remain({ q: 24, u: 'pc' }, [{ name: 'Banana', qty: 1, qu: 'dz', unit: 'dz' }]) === 12);
