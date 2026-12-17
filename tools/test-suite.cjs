@@ -129,17 +129,14 @@ ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
 ok('dozen: 2 dozen on the list, 1 dozen in the cart → 12 left', L.remain({ q: 24, u: 'pc' }, [{ name: 'Banana', qty: 1, qu: 'dz', unit: 'dz' }]) === 12);
 ok('dozen: estimate 24 pcs at ₹48/dozen', L.cost({ q: 24, u: 'pc' }, { name: 'Banana', price: 48, unit: 'dz' }, 24) === 96);
-{ // a photo of a paper list → one item per line for the paste box
-  const bx = (text, x, y, w = 200, h = 30) => ({ text, box: [[x, y], [x + w, y + 2], [x + w, y + h + 2], [x, y + h]] });
-  const t = L.fromOCR([bx('Shopping List', 100, 0), bx('Butter', 20, 60, 120), bx('- 500gm', 170, 64, 100), bx('Rice 5kg', 520, 62), bx('साखर', 20, 120, 90),
-    bx('1 किलो', 130, 118, 90), bx('Dal 1kg', 520, 121), bx('✓ Soap x5', 20, 180), bx('12/12/26', 520, 182)]);
-  ok('paper list: rows joined, two columns split, heading/date/tick dropped', t === 'Butter - 500gm\nRice 5kg\nसाखर 1 किलो\nDal 1kg\nSoap x5', t);
-  const one = t => L.fromOCR([bx(t, 0, 0, 900)]);
-  ok('paper list: letters read for digits next to a unit (skg, i dozen, । किलो, x s)', one('sugar ikg') === 'sugar 1kg' && one('eggs i dozen') === 'eggs 1 dozen' && one('दाल । किलो') === 'दाल 1 किलो' && one('soap x s') === 'soap x 5' && one('Lays 2s') === 'Lays 2s', [one('sugar ikg'), one('eggs i dozen')]);
-  ok('paper list: misread digits right after a dash (Atta-Skg → Atta-5kg), words with dashes stay', one('Atta-Skg') === 'Atta-5kg' && one('Rice - Skg') === 'Rice - 5kg' && one('Coca-Cola 1 l') === 'Coca-Cola 1l', [one('Atta-Skg'), one('Coca-Cola 1 l')]);
-  ok('paper list: two columns read as one line are split after the first amount', one('rice skg oil丨litre') === 'rice 5kg\noil 1 litre' && one('Tea powder 250g pack') === 'Tea powder 250g pack', one('rice skg oil丨litre'));
-  ok('paper list: Devanagari names snap to the word list (दध → दूध, कांढा → कांदा), unknown words stay', one('दध 2 लीटर') === 'दूध 2 लीटर' && one('कांढा 3 किलो') === 'कांदा 3 किलो' && one('कांद़ा') === 'कांदा' && one('ढाल') === 'दाल' && one('मेथी 1') === 'मेथी 1', [one('दध 2 लीटर'), one('ढाल')]);
-  ok('paper list: Marathi heading "खरेदी यादी" dropped, nothing read → empty', L.fromOCR([bx('खरेदी यादी', 0, 0), bx('दूध 1 लीटर', 0, 50)]) === 'दूध 1 लीटर' && L.fromOCR([bx('खरेढ़ी याढ़ी', 0, 0)]) === '' && L.fromOCR([]) === '');
+{ // a photo of a paper list → the AI reader → one item per line for the paste box (the list parser reads it like a typed list)
+  const AI = require('../ai.js');
+  const txt = AI._listLines(AI._parseJSON('```json\n{"items":[{"name":"Atta","qty":5,"unit":"kg"},{"name":"दूध","qty":2,"unit":"pc"},{"name":"केळी","qty":1,"unit":"dozen"},{"name":"Salt"},{"name":"  "},{"name":"Oil","qty":"0.5","unit":"l"},{"name":"साखर","qty":500,"unit":"g"}]}\n```'));
+  ok('paper list (AI): items → "name - amount" lines, blank names dropped', txt === 'Atta - 5 kg\nदूध - 2\nकेळी - 1 dozen\nSalt\nOil - 0.5 l\nसाखर - 500 g', txt);
+  const es = L.parseLines(txt);
+  ok('paper list (AI): the lines parse into list entries (5 kg, 2 pc, 12 pc, 500 ml, 500 g)', es.length === 6 && es[0].q === 5000 && es[0].u === 'g' && es[1].q === 2 && es[2].q === 12 && es[4].q === 500 && es[4].u === 'ml' && es[5].q === 500, es);
+  ok('paper list (AI): no items / not JSON → empty or an AI error', AI._listLines({}) === '' && AI._listLines({ items: 'x' }) === '' && (() => { try { AI._parseJSON('sorry'); return false } catch (e) { return e.code === 'format' } })());
+  ok('AI: the app picks the model per vendor; a stored model or unknown vendor is ignored', AI.modelOf({ provider: 'anthropic', model: 'something-else' }) === 'claude-haiku-5-5' && AI.modelOf({ provider: 'mistral' }) === 'gemini-3.5-flash-lite' && JSON.parse(AI._request({ provider: 'openrouter', key: 'k', model: 'x' }, 'AA', 'image/jpeg', 'p')[1].body).model === 'google/gemini-3.5-flash-lite' && Object.keys(AI.providers).join() === 'gemini,anthropic,openai,openrouter');
 }
 ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40, unit: 'kg' }, 10000) === 400);
 (async () => {

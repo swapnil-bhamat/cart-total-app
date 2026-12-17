@@ -4,8 +4,8 @@ Everything stays on the shopper's phones. No accounts, no sign-in, and nobody el
 shopper's lists, carts or history.
 - Family phones sync through a small relay that only passes **sealed** updates between phones paired with each other.
   They are locked with a key that only those phones have, so the relay can't read them, and it stores nothing.
-- The only other thing that leaves the phone is the optional AI double-check for power users (their own key, sent only
-  to the AI service they pick).
+- The only other thing that leaves the phone is the optional AI reader for power users (their own key, sent only
+  to the AI service they pick): it double-checks labels and reads handwritten paper lists.
 
 ## The whole trip at a glance
 
@@ -68,9 +68,10 @@ flowchart TD
   - "Wheat - 10kg"
   - "Shampoo - 2"
   - "दूध 1 लीटर"
-- **Scan a paper list**: for anyone who'd rather write the list by hand, photograph the paper. The lines
-  it reads fill the same paste box to check and fix before adding, never straight into the list, because handwriting
-  (especially Hindi/Marathi) may read poorly. Read on the phone, like labels.
+- **Scan a paper list** (with the AI reader): for anyone who'd rather write the list by hand, photograph the paper.
+  The AI service reads it (the offline reader can't read handwriting well enough); the lines fill the same paste box
+  to check and fix before adding, never straight into the list. Without an AI key the button is off; typing or pasting
+  always works.
 - The app splits each line into item, size and quantity. Any item can be fixed with a tap.
 - **Estimate before leaving:** after a few trips, the app uses past prices to show
   "List estimate ₹2,450 · Budget ₹3,000", so the list can be trimmed at home rather than at the counter.
@@ -159,7 +160,8 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
 ## Settings
 
 - A plain note: "Your lists, cart and history stay on this phone."
-- **For power users: AI double-check.** Paste your own key from an AI service; the offline reader always works without it.
+- **AI reader (your own key).** Pick a service and paste its key; the app chooses the model. It double-checks labels
+  and reads paper lists. The offline reader always works for labels without it.
 
 ## Removed
 
@@ -184,6 +186,10 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
    Speech recognition in the browser sends the audio to Google or Apple and doesn't work offline, which breaks
    "everything stays on the phone". Writing the list on paper and scanning it covers list entry instead. Spoken
    feedback could work offline; revisit it after the Marathi/Hindi interface. Full feature list and order: `plan.md`.
+6. **Paper lists need the AI reader; the app picks the AI model** (Dec 2026). The offline reader didn't read real
+   handwriting well enough, so the paper-list scan works only with an AI key (opt-in, the photo goes to that service)
+   and is greyed out otherwise. The shopper chooses only the service and pastes a key; ShelfScan sets the model for
+   each service (one that reads images and handwriting, fast and cheap), so nobody has to know model names.
 
 ## Status (Dec 2026)
 

@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
 const I18N = require('../lang.js');
 const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const keys = new Set();
-const EXTRA = ['Price ₹ each', 'Price ₹ per kg', 'Price ₹ per litre', 'Price ₹ per dozen', 'Pinch or double-tap to zoom.',
+const EXTRA = ['Google Gemini (has a free tier)', 'OpenRouter (one key, many vendors)', 'OpenAI may block calls from a browser. If “Test” says so, use OpenRouter instead.', 'Price ₹ each', 'Price ₹ per kg', 'Price ₹ per litre', 'Price ₹ per dozen', 'Pinch or double-tap to zoom.',
   'Pinch or double-tap to zoom · outlined: the label that was read. Tap another label to read it instead.',
   'pcs', 'dozen', 'item', 'read', 'last time', 'offline', 'Buy 1 Get 1', 'Buy 2 Get 1', 'Buy 3 Get 1', 'Full screen'];
 EXTRA.forEach(k => keys.add(k));
@@ -60,7 +60,7 @@ const noDataT = html.replace(/<[^>]*\b(data-t|data-nt)\b[^>]*>[\s\S]*?<\/(p|h3|d
 for (const m of noDataT.matchAll(/>([^<>]+)</g)) { const k = m[1].trim(); if (/[A-Za-z]{2}/.test(k)) keys.add(k.replace(/&#10;/g, '\n')); }
 for (const m of html.matchAll(/\b(placeholder|aria-label|alt|title)="([^"]+)"/g)) if (/[A-Za-z]{2}/.test(m[2])) keys.add(m[2].replace(/&#10;/g, '\n'));
 // not translated on purpose: brand / example names, code-like text
-const KEEP = new Set(['ShelfScan', 'Asha', 'Parachute coconut oil 200 ml', 'Paste your key', 'https://…/v1', 'Load models', 'Test key', 'API key', 'Model', 'kg', 'g', 'L', 'ml', '1×', '🔦', '⤢', 'English', 'हिन्दी', 'मराठी', 'Language · भाषा',
+const KEEP = new Set(['ShelfScan', 'Asha', 'Parachute coconut oil 200 ml', 'Paste your key', 'Test key', 'API key', 'Model', 'kg', 'g', 'L', 'ml', '1×', '🔦', '⤢', 'English', 'हिन्दी', 'मराठी', 'Language · भाषा',
   '</div>', 'nmIn', 'readonly', 'readwrite', 'skip-waiting', 'torchBtn', 'done', '…{0}…']);   // code the scanner picks up
 const all = [...keys].filter(k => !KEEP.has(k) && k.trim()).sort();
 if (process.argv[2] === 'keys') { console.log(JSON.stringify(all, null, 1)); process.exit(0); }

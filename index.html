@@ -141,7 +141,7 @@ dialog[open]{animation:up .18s ease-out}
 .zbtn{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;z-index:2}
 .zoom.fs{position:fixed;inset:0;height:auto;border-radius:0;z-index:60}
 .zhint{font-size:13px;color:var(--mute);margin:6px 2px 0}
-.pickbtn{width:100%;margin-top:8px;min-height:46px}
+.pickbtn{width:100%;margin-top:8px;min-height:46px}.pickbtn:disabled{opacity:.45}
 .sthumb{margin:-4px 0 12px}
 /* family sync */
 .famchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;background:rgba(255,255,255,.16);color:#fff;border-radius:99px;padding:3px 10px;min-height:28px;margin-left:8px;vertical-align:2px}
@@ -247,6 +247,7 @@ html.big .capr b{font-size:20px}html.big .shint,html.big .sstat{font-size:18px}h
 <dialog id="pSheet"><form class="sheet" id="pForm" method="dialog">
   <h2>Paste or scan a list</h2><p class="note">One item per line, with the amount if you like. Names can be general: the scan fills in the brand.</p>
   <button type="button" class="big sec pickbtn" id="pScan">📷 Scan a list written on paper</button><input type="file" id="pFile" accept="image/*" capture="environment" hidden>
+  <p class="note" id="pAi" hidden>Reading handwriting needs the AI reader: Settings → AI reader (your own key).</p>
   <p class="code" id="pMsg" aria-live="polite" hidden></p>
   <textarea class="ptxt" id="pTxt" aria-label="Your list, one item per line" placeholder="Butter - 500gm&#10;Wheat - 10kg&#10;Shampoo - 2&#10;दूध 1 लीटर"></textarea>
   <div class="row"><button type="button" class="big sec" id="pCancel">Cancel</button><button type="submit" class="big pri" id="pAdd">Add to list</button></div>
@@ -283,22 +284,20 @@ html.big .capr b{font-size:20px}html.big .shint,html.big .sstat{font-size:18px}h
   <div class="row"><button type="button" class="big sec" id="famShare">Share with family</button><button type="button" class="big sec" id="famJoin">Join a family</button></div>
   <button type="button" class="del" id="famLeave" hidden>Stop family sharing on this phone</button>
   <label class="awake"><input type="checkbox" id="awakeChk"><span>Keep the screen on while ShelfScan is open <small id="awakeNote">stays connected to your family and ready to scan; uses more battery</small></span></label>
-  <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI double-check below.</p>
+  <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI reader below.</p>
   <p class="note" id="keepNote" hidden></p>
-  <h3>For power users: AI double-check (your own key)</h3>
-  <p class="note">The offline reader always works. With a key, an AI service also reads the label when online. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
+  <h3>AI reader (your own key)</h3>
+  <p class="note">The offline reader always works for shelf labels. With a key, an AI service also double-checks labels when online, and reads lists written on paper. Only the photo goes to that service. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
   <div class="f">
     <label class="w">AI service<select id="aiProv"></select></label>
     <label class="w">API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
-    <label class="w" id="aiBaseL">Service URL (OpenAI-compatible)<input id="aiBase" type="url" spellcheck="false" placeholder="https://…/v1"></label>
-    <label class="w">Model<input id="aiModel" list="aiModels" autocomplete="off" spellcheck="false"><datalist id="aiModels"></datalist></label>
-    <label class="w">When to use it<select id="aiMode">
-      <option value="off">Off: offline only</option>
+    <label class="w">Shelf labels<select id="aiMode">
+      <option value="off">Off: AI not used</option>
       <option value="unsure">Only when the offline reader is unsure</option>
       <option value="always">Double-check every scan</option></select></label>
   </div>
   <p class="code" id="aiNote"></p>
-  <div class="row"><button type="button" class="big sec" id="aiLoad">Load models</button><button type="button" class="big sec" id="aiTest">Test key</button></div>
+  <div class="row"><button type="button" class="big sec" id="aiTest">Test key</button></div>
   <p class="code" id="aiMsg" aria-live="polite"></p>
   <p class="note"><a id="aiKeyLink" target="_blank" rel="noopener">Get an API key</a> <span id="aiKeyUrl"></span></p>
   <div class="row"><button type="submit" class="big pri">Done</button></div>
@@ -669,7 +668,7 @@ $('toastUndo').onclick=()=>{if(undoFn){undoFn();undoFn=null;save()}$('toast').cl
 function removeItem(it){const idx=S.items.indexOf(it);if(idx<0)return;S.items.splice(idx,1);cancelJobFor(it.id);save();toast(t`Removed ${it.name||tx('item')}`,()=>S.items.splice(idx,0,it))}
 $('list').addEventListener('click',e=>{
   if(e.target.closest('[data-add]')){openSheet();return}
-  if(e.target.closest('[data-paste]')){$('pTxt').value='';$('pMsg').hidden=true;$('pSheet').showModal();setTimeout(()=>$('pTxt').focus(),60);return}
+  if(e.target.closest('[data-paste]')){$('pTxt').value='';$('pMsg').hidden=true;$('pScan').disabled=!aiSet();$('pAi').hidden=aiSet();$('pSheet').showModal();setTimeout(()=>$('pTxt').focus(),60);return}
   if(e.target.closest('[data-lclear]')){clearList();return}
   const er=e.target.closest('.li');if(er){entryClick(e,LE(er.dataset.e));return}
   const row=e.target.closest('.item');if(!row)return;
@@ -962,21 +961,20 @@ function entryClick(ev,e){
 $('pForm').addEventListener('submit',ev=>{ev.preventDefault();const txt=$('pTxt').value;if(!txt.trim()){$('pTxt').focus();return}const n=addToList(txt);
   if(!n){toast('Write one item per line, like "Butter - 500gm"');return}$('pSheet').close();save();toast(t`Added ${n} item${n===1?'':'s'} to your list`)});
 $('pCancel').onclick=()=>$('pSheet').close();
-// a list written on paper: photo → on-phone reader → lines into the box above, to check before adding (never straight in)
-// minMean 0: keep every line the detector finds (a lone Hindi line on an English list reads with very low confidence)
-async function paperText(cv){await loadOCR();return ShopList.fromOCR(await readCanvas(cv,await toBlob(cv,.9),0))}
-$('pScan').onclick=()=>$('pFile').click();
+// a list written on paper: photo → AI reader (handwriting is beyond the offline reader) → lines into the box above,
+// to check before adding (never straight in)
+$('pScan').onclick=()=>{if(navigator.onLine===false){const m=$('pMsg');m.hidden=false;m.textContent=tx('Reading a paper list needs internet. Type the list, or try again when online.');m.classList.add('warn');return}$('pFile').click()};
 $('pFile').addEventListener('change',async()=>{
   const f=$('pFile').files[0];$('pFile').value='';if(!f)return;
-  const m=$('pMsg'),say=(s,bad)=>{m.hidden=false;m.textContent=tx(s);m.classList.toggle('warn',!!bad)};
-  say(ocr?'Reading your list…':'Reading your list… (the first time, the reader downloads about 40 MB)');$('pScan').disabled=true;
+  const m=$('pMsg'),note=(s,bad)=>{m.hidden=false;m.textContent=s;m.classList.toggle('warn',!!bad)};
+  note(t`Reading your list with ${aiSrc()}…`);$('pScan').disabled=true;
   try{
     const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');
     cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
-    const txt=await paperText(cv),n=txt?txt.split('\n').length:0;
-    if(!n)say('Couldn\'t read any items. Try again with the paper flat, in good light, filling the photo.',true);
-    else{const cur=$('pTxt').value.trim();$('pTxt').value=(cur?cur+'\n':'')+txt;say(t`Read ${n} line${n===1?'':'s'}. Check them and fix any mistakes, then tap Add to list.`);buzz(12)}
-  }catch(e){say('Couldn\'t read the photo. Try again, or type the list.',true)}
+    const txt=await AI.readList(AIC,await toBlob(cv,.85)),n=txt?txt.split('\n').length:0;
+    if(!n)note(tx('Couldn\'t read any items. Try again with the paper flat, in good light, filling the photo.'),true);
+    else{const cur=$('pTxt').value.trim();$('pTxt').value=(cur?cur+'\n':'')+txt;note(t`Read ${n} line${n===1?'':'s'}. Check them and fix any mistakes, then tap Add to list.`);buzz(12)}
+  }catch(e){note(e.code==='auth'?tx('The AI key was rejected. Check it in Settings.'):e.code==='rate'?tx('The AI key has reached its limit. Try later, or type the list.'):e.code==='offline'?tx('Reading a paper list needs internet. Type the list, or try again when online.'):tx('Couldn\'t read the photo. Try again, or type the list.'),true)}
   $('pScan').disabled=false;
 });
 function clearList(){modal('Clear the shopping list?','<p>All list items to buy are removed. What\'s in the cart stays.</p>',[['Cancel','sec'],['Clear list','pri',()=>{
@@ -1045,10 +1043,13 @@ async function exportTune(){
 showTune();
 
 /* ---------- AI double-check with the shopper's own key (stays on this device, never synced) ---------- */
-const AKEY='cartTotal.ai.v1';let AIC={provider:'gemini',key:'',model:'',base:'',mode:'unsure'};
+const AKEY='cartTotal.ai.v1';let AIC={provider:'gemini',key:'',mode:'unsure'};
 try{Object.assign(AIC,JSON.parse(localStorage.getItem(AKEY)||'{}'))}catch(e){}
+// the app picks the model; a vendor dropped from the list (Mistral, Groq, …) needs a new key for one that stays
+delete AIC.model;delete AIC.base;if(!AI.providers[AIC.provider])AIC={provider:'gemini',key:'',mode:'unsure'};
 const saveAIC=()=>{try{localStorage.setItem(AKEY,JSON.stringify(AIC))}catch(e){}};
 const aiOn=()=>AIC.mode!=='off'&&!!AIC.key&&navigator.onLine!==false;
+const aiSet=()=>AIC.mode!=='off'&&!!AIC.key;   // set up (maybe offline right now)
 const aiSrc=()=>((AI.providers[AIC.provider]||{}).name||'AI').split(' ')[0].replace('Anthropic','Claude').replace('Google','Gemini');
 function askAI(blob){
   const t0=performance.now();
@@ -1064,20 +1065,16 @@ function combineAI(off,a){
     sure:a.sure||agree,why:`${a.src}: ${a.why}${agree?' · matches the offline reader':''}`,source:'ai',alts:alts.slice(0,4),aiRes:a,
     offline:off?{name:off.name,price:off.price,mrp:off.mrp,sure:off.sure}:null};
 }
-$('aiProv').innerHTML=Object.entries(AI.providers).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('');
+$('aiProv').innerHTML=Object.entries(AI.providers).map(([k,v])=>`<option value="${k}">${esc(tx(v.name))}</option>`).join('');
 function showAI(){
-  const p=AI.providers[AIC.provider]||AI.providers.custom;
-  $('aiProv').value=AIC.provider;$('aiKey').value=AIC.key;$('aiModel').value=AIC.model||p.defaultModel||'';$('aiBase').value=AIC.base||'';$('aiMode').value=AIC.mode;
-  $('aiBaseL').hidden=AIC.provider!=='custom';
-  $('aiNote').textContent=p.note||'';
+  const p=AI.providers[AIC.provider];
+  $('aiProv').value=AIC.provider;$('aiKey').value=AIC.key;$('aiMode').value=AIC.mode;
+  $('aiNote').textContent=t`Model: ${p.model} (chosen by ShelfScan: reads labels and handwriting, fast, low cost)`+(p.note?' '+tx(p.note):'');
   $('aiKeyLink').hidden=!p.keyUrl;if(p.keyUrl){$('aiKeyLink').href=p.keyUrl;$('aiKeyUrl').textContent='('+p.keyUrl.replace(/^https:\/\//,'')+')'}else $('aiKeyUrl').textContent='';
 }
-const readAI=()=>{AIC.provider=$('aiProv').value;AIC.key=$('aiKey').value.trim();AIC.model=$('aiModel').value.trim();AIC.base=$('aiBase').value.trim();AIC.mode=$('aiMode').value;saveAIC()};
-$('aiProv').addEventListener('change',()=>{AIC.provider=$('aiProv').value;AIC.model='';AIC.base='';saveAIC();$('aiModels').innerHTML='';$('aiMsg').textContent='';showAI()});
-['aiKey','aiModel','aiBase','aiMode'].forEach(id=>$(id).addEventListener('change',readAI));
-$('aiLoad').onclick=async()=>{readAI();$('aiMsg').textContent=tx('Loading models…');
-  try{const ms=await AI.listModels(AIC);$('aiModels').innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join('');$('aiMsg').textContent=ms.length?t`${ms.length} models. Tap the Model field to pick one that reads images.`:tx('No models returned.')}
-  catch(e){$('aiMsg').textContent=e.message||String(e)}};
+const readAI=()=>{AIC.provider=$('aiProv').value;AIC.key=$('aiKey').value.trim();AIC.mode=$('aiMode').value;saveAIC()};
+$('aiProv').addEventListener('change',()=>{AIC.provider=$('aiProv').value;saveAIC();$('aiMsg').textContent='';showAI()});
+['aiKey','aiMode'].forEach(id=>$(id).addEventListener('change',readAI));
 $('aiTest').onclick=async()=>{readAI();$('aiMsg').textContent=tx('Testing…');const r=await AI.test(AIC);$('aiMsg').textContent=r.message};
 // language and large text
 const showLang=()=>{for(const b of $('langs').children)b.setAttribute('aria-pressed',String(b.dataset.lang===I18N.lang))};
@@ -1113,7 +1110,7 @@ function workerOCR(){return new Promise((ok,no)=>{
   w.onerror=e=>{no(new Error(e.message||'worker failed'));for(const [,p] of pend)p[1](new Error('worker failed'));pend.clear()};
   w.onmessage=e=>{const m=e.data||{};
     const ask=(msg,tr)=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({...msg,id},tr||[])});
-    if(m.type==='ready')ok({detect:(blob,minMean)=>ask({type:'detect',blob,minMean}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
+    if(m.type==='ready')ok({detect:blob=>ask({type:'detect',blob}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
     else if(m.type==='text'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({text:m.text,confidence:m.confidence})}
     else if(m.type==='result'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({texts:m.lines,resizedImageWidth:m.rw,resizedImageHeight:m.rh})}
     else if(m.type==='error'){if(m.id){const p=pend.get(m.id);pend.delete(m.id);p&&p[1](new Error(m.message))}else{w.terminate();no(new Error(m.message))}}};
@@ -1126,7 +1123,7 @@ async function pageOCR(){
   self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
   const o=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
   let dv=null;const deva=()=>dv||(dv=(async()=>{await loadScript('devarec.js');const [sess,d]=await Promise.all([ort.InferenceSession.create('ocr/devanagari_PP-OCRv5_mobile_rec.onnx'),fetch('ocr/devanagari_dict.txt').then(r=>r.text())]);return{sess,dict:DevaRec.dictOf(d)}})().catch(e=>{dv=null;throw e}));
-  return{detect:async(blob,mm)=>{const url=URL.createObjectURL(blob),m0=self.OCR_MIN_MEAN;if(mm!=null)self.OCR_MIN_MEAN=mm;try{return await o.detect(url)}finally{URL.revokeObjectURL(url);self.OCR_MIN_MEAN=m0}},
+  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}},
     rec:async(px,w)=>{const {sess,dict}=await deva(),t=DevaRec.input(px,w),r=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t.data,t.dims)}))[sess.outputNames[0]];return DevaRec.decode(r.data,r.dims,dict)}};
 }
 /* Hindi/Marathi: PaddleOCR's Devanagari model (PP-OCRv5, devarec.js) re-reads only the lines the main model can't (see hybrid.js) */
@@ -1135,8 +1132,8 @@ function devaLine(c){   // a line crop → 48 px high RGBA → reader (worker) �
   const x=k.getContext('2d',{willReadFrequently:true});if(c.width&&c.height)x.drawImage(c,0,0,w,h);
   return ocr.rec(x.getImageData(0,0,w,h).data,w);
 }
-async function readCanvas(cv,blob,minMean){
-  const res=await ocr.detect(blob,minMean);
+async function readCanvas(cv,blob){
+  const res=await ocr.detect(blob);
   const lines=(res.texts||res).map(l=>({text:l.text,mean:l.mean,box:l.box}));
   const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
   if(hybridOCR.needs(lines)){
@@ -1580,7 +1577,7 @@ if(canSW){
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,paperText,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)

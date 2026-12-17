@@ -9,7 +9,7 @@ These are important for a reliable, easy-to-use family shopping experience.
 
 | #   | Feature                                                        | Status  | Notes                                                                                                                                               |
 | --- | -------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Scan a handwritten / printed paper list into the shopping list | Built   | In the paste sheet. Handwriting-style test lists: 54/60 items exact. Needs real handwriting (open point 2).                                         |
+| 1   | Scan a handwritten / printed paper list into the shopping list | Built   | In the paste sheet, read by the AI reader (your own key): the offline reader failed on real handwriting. Open point 2. |
 | 2   | Reliable family sync with conflict-free merging                | Partial | Merge + internet relay done. Left: no-signal store (direct over hotspot), after the two-phone test.                                                 |
 | 3   | Shopping item assignment between family members                | New     | "For Asha" on a list entry; syncs like any list edit. Low priority: duplicate detection already stops double buys; decide after a real family trip. |
 | 4   | Budget alerts                                                  | Built   | Amber/red bar and a vibration when the cart first goes over budget (already there).                                                                 |
@@ -19,9 +19,10 @@ These are important for a reliable, easy-to-use family shopping experience.
 | 8   | Simple Marathi/Hindi interface for non-technical users         | Built   | Settings → English · हिन्दी · मराठी (default: phone language); 304 texts each. Open point 4.                                                         |
 | 9   | Keep stored data safe from browser clean-up                    | Built   | Settings says whether the browser protects the data; install bar says installing keeps it safe. Open point 6.                                       |
 
-**Paper list note:** the reader (PP-OCRv4 + Devanagari model) is trained on printed text, so handwriting,
-especially Devanagari, may read poorly. That's why the lines always land in the paste sheet for checking, never
-straight into the list. Measure on real handwritten lists (English, Hindi, Marathi) before promising it.
+**Paper list note:** the offline reader (PP-OCRv4 + Devanagari model) is trained on printed text and didn't read real
+handwriting well enough (tested by hand, December 2026), so paper lists are read by the AI reader only: the scan button
+is off until a key is set in Settings, and it needs internet. The AI model is picked by the app per vendor (no model
+choice for the user). The lines still land in the paste sheet for checking, never straight into the list.
 
 ## **2. Good to have**
 
@@ -62,11 +63,12 @@ These improve convenience, intelligence and long-term usefulness.
 
 1. **Dozen unit:** scan a real "per dozen" label (bananas, eggs) in a store. Check it shows "/dozen", and that
    "Bananas - 2 dozen" on the list fills with ×2 dozen (not ×24).
-2. **Paper list:** write lists by hand (English, Hindi, Marathi, and one in two columns), then Paste or scan a list →
-   📷 Scan a list written on paper. Check:
-   - the button opens the camera (or lets you pick a photo) on your Android phone;
-   - how many lines needed fixing before Add to list. Tested only with a handwriting-style font (54/60 exact);
-     real handwriting will read worse. If most lines need fixing, tell me and we'll decide whether to keep it.
+2. **Paper list (now with the AI reader):** Settings → AI reader → Google Gemini, paste a key from
+   aistudio.google.com (free tier), Test key. Then write lists by hand (English, Hindi, Marathi, one in two columns)
+   and Paste or scan a list → 📷 Scan a list written on paper. Check:
+   - without a key the button is greyed out and says it needs the AI reader;
+   - how many lines needed fixing before Add to list, and how long the read takes on mobile data;
+   - the same with Claude or OpenAI if you have those keys (the model is fixed by the app).
 3. **Pack MRP:** in a store, photograph the back of 5–10 packs (biscuits, oil, salt, a Marathi/Hindi pack) where the
    MRP is printed. Check the price is the MRP, the row says "MRP on pack", and a pack with no MRP visible says
    "No price found" (never a date or batch number as the price).
