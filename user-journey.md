@@ -12,7 +12,7 @@ shopper's lists, carts or history.
 ```mermaid
 flowchart TD
     subgraph HOME["🏠 At home"]
-        A["Add items (name, quantity, unit)<br/>or paste a list · names can be general<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["One list: To buy"]
+        A["Add items (name, quantity, unit)<br/>or paste a list, or scan a paper list · names can be general<br/>Butter - 500gm · Wheat - 10kg · दूध 1 लीटर"] --> B["One list: To buy"]
         B --> C["Estimate from past prices<br/>List estimate ₹2,450 · Budget ₹3,000"]
         C -. trim the list .-> A
     end
@@ -68,6 +68,9 @@ flowchart TD
   - "Wheat - 10kg"
   - "Shampoo - 2"
   - "दूध 1 लीटर"
+- **Scan a paper list** (planned): for anyone who'd rather write the list by hand, photograph the paper. The lines
+  it reads fill the same paste box to check and fix before adding, never straight into the list, because handwriting
+  (especially Hindi/Marathi) may read poorly. Read on the phone, like labels.
 - The app splits each line into item, size and quantity. Any item can be fixed with a tap.
 - **Estimate before leaving:** after a few trips, the app uses past prices to show
   "List estimate ₹2,450 · Budget ₹3,000", so the list can be trimmed at home rather than at the counter.
@@ -177,6 +180,10 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
    trip). To make that visible, a phone opened alone says who isn't online and when it last synced with them
    ("Last synced with Ravi Wed 6:40 pm"). Pairing itself lasts until the phone's data is cleared or sharing is stopped; install the app on both phones
    (iPhone Safari deletes a website's data after ~7 days unused unless it's on the Home Screen).
+5. **No voice for now** (Dec 2026): no spoken list entry, no "घेतले" voice confirmation, no spoken feedback.
+   Speech recognition in the browser sends the audio to Google or Apple and doesn't work offline, which breaks
+   "everything stays on the phone". Writing the list on paper and scanning it covers list entry instead. Spoken
+   feedback could work offline; revisit it after the Marathi/Hindi interface. Full feature list and order: `plan.md`.
 
 ## Status (Dec 2026)
 
