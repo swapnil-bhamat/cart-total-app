@@ -215,7 +215,7 @@
   const DIG = { s: '5', S: '5', i: '1', I: '1', l: '1', '|': '1', '।': '1', '丨': '1', o: '0', O: '0', z: '2', Z: '2' };
   function fixDigits(t) {
     return t.replace(new RegExp('\\s*[।丨|]\\s*(?=(?:' + UW + ')(?![a-z]))', 'gi'), ' 1 ')
-      .replace(new RegExp('(^|\\s)([0-9sSiIlLoOzZ]{1,4})\\s*(' + UW + ')(?![a-zऀ-ॿ])', 'g'), (m, p, d, u) => /\d/.test(d) || d.length === 1 ? p + d.replace(/./g, ch => DIG[ch] || ch) + (/^[a-z]{1,3}$/i.test(u) ? '' : ' ') + u : m)
+      .replace(new RegExp('(^|[\\s\\-–:])([0-9sSiIlLoOzZ]{1,4})\\s*(' + UW + ')(?![a-zऀ-ॿ])', 'g'), (m, p, d, u) => /\d/.test(d) || d.length === 1 ? p + d.replace(/./g, ch => DIG[ch] || ch) + (/^[a-z]{1,3}$/i.test(u) ? '' : ' ') + u : m)
       .replace(/(\s[x×*]\s*)([sSiIlzZ|])$/, (m, x, d) => x + DIG[d]);
   }
 

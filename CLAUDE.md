@@ -28,11 +28,12 @@ only as an opt-in power-user extra) before adding features.
 | `relay/` | Cloudflare Worker + one Durable Object per room (`worker.js`, `wrangler.toml`): forwards sealed binary messages between paired phones, stores nothing, sends `{"peers":n}`. Not served by Pages (not in `dist.sh`). Local: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`; test `tools/e2e/relay.py`. |
 | `tools/pair-test/` | Dev page: QR-paired WebRTC over a hotspot with a walk-away log (vendored qrcode-generator MIT, jsQR Apache-2.0). Not deployed. |
 | `tools/gpu-test/` | Dev page (published at `/gpu-test/`): times the app's models on CPU vs WebGPU on a real phone (runtime from jsDelivr, models from `ocr/`). Decides whether WebGPU ships. |
+| `screens/` · `marketing/` | Phone screenshots (`manifest.webmanifest` install screenshots + README; served) · LinkedIn demo videos (not served). Made from the real app with a seeded sample trip. |
 | `tools/` | Node/Python dev tooling: tests, eval, label generator, OCR bundle build. Not served to users (not in SW caches). |
 
 ## Commands
 
-- Unit tests (must stay green, currently 126/126): `node tools/test-suite.cjs` (includes `tools/i18n-check.cjs`: every English text in index.html needs Hindi + Marathi in `lang.js`; `node tools/i18n-check.cjs keys` lists them)
+- Unit tests (must stay green, currently 127/127): `node tools/test-suite.cjs` (includes `tools/i18n-check.cjs`: every English text in index.html needs Hindi + Marathi in `lang.js`; `node tools/i18n-check.cjs keys` lists them)
 - Parser accuracy on a fixture set: `node tools/evalset.cjs tools/fixtures/syn_hold` (add `all` or a format name as 2nd arg for verbose misses).
   Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold` (OCR from the app's reader: PaddleOCR + the
   Devanagari model; tune on `deva5_train`). `deva_hold`/`deva_train` hold older Tesseract-era OCR output, kept for comparison.

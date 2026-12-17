@@ -6,6 +6,10 @@ Make the shopping list at home, share it with family, then photograph shelf pric
 the label (**English, Hindi, Marathi**) on the phone itself, adds the item to the cart, ticks it off the list and keeps
 a running total against your budget. No account, no sign-in, and your data stays on your phones.
 
+| List and cart | Scan a label | Paper list | मराठी | Large text (हिन्दी) |
+| --- | --- | --- | --- | --- |
+| <img src="screens/list-cart.png" width="160"> | <img src="screens/scan.png" width="160"> | <img src="screens/paper-list.png" width="160"> | <img src="screens/marathi.png" width="160"> | <img src="screens/large-text-hindi.png" width="160"> |
+
 ## The shopping trip
 
 ```mermaid
