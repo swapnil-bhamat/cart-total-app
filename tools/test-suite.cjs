@@ -132,6 +132,16 @@ ok('count up: loose 500 g by weight', L.remain({ q: 500, u: 'g' }, [{ name: 'But
   ok('discount only ("₹11" + "Off" beside it): no price, not sure (was a wrong ₹11)', r.price == null && !r.sure, [r.price, r.why]);
   ok('discount + MRP + store price: ₹134, sure, maths checks out', full.price === 134 && full.mrp === 145 && full.sure && /maths/.test(full.why), [full.price, full.why]);
 }
+{ // a 2×2 grid of labels read as one cell: the reader joins text across labels ("279 185", "MRP 379/ MRP 235/-")
+  const { split, pick } = require('../parser.js'), b = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const grid = [['279 185', 10, 212, 287, 292], ['Only Onl', 129, 265, 306, 284], ['RainbowSoftPlayToyTeddy Dimpy Soft Toy', 3, 274, 310, 309], ['MRP 379/ MRP 235/-', 6, 291, 295, 323],
+    ['199 349', 3, 329, 286, 405], ['Only Onl', 130, 381, 307, 396], ['Soft Toy Cute Husky Dog Soft Toy CuteDoll(40 Cm', 2, 393, 310, 418], ['MRP 349 MRP 449/', 9, 412, 289, 432]]
+    .map(([text, ...q]) => ({ text, mean: 0.9, box: b(...q) }));
+  const G = split(grid), at = (x, y) => parse(G[pick(G, x, y)].lines), got = [at(70, 260), at(230, 260), at(70, 380), at(230, 380)].map(r => [r.price, r.mrp, r.sure]);
+  ok('grid of 4 labels joined by the reader: each aim gets its own label, sure', JSON.stringify(got) === JSON.stringify([[279, 379, true], [185, 235, true], [199, 349, true], [349, 449, true]]), got);
+  const one = split([['₹32.50', 132, 10, 730, 200], ['MRP46.00', 320, 210, 551, 250], ['Britannia Good', 283, 260, 597, 300], ['Day 200 g', 336, 310, 546, 350]].map(([text, ...q]) => ({ text, mean: 0.9, box: b(...q) })));
+  ok('one label with decimal prices is not cut ("32.50" is one number)', one.length === 1 && parse(one[0].lines).price === 32.5, one.length);
+}
 ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200 && L.pack('Maggi 4 x 70 g').q === 280);
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
 ok('dozen: 2 dozen on the list, 1 dozen in the cart → 12 left', L.remain({ q: 24, u: 'pc' }, [{ name: 'Banana', qty: 1, qu: 'dz', unit: 'dz' }]) === 12);
