@@ -106,7 +106,10 @@ flowchart TD
 - **Planned amounts:** one scan takes the planned quantity: a Lux label fills "Soap - 5" with ×5, a 5 kg atta bag
   fills "Wheat - 10kg" with ×2. A quantity set on the photo wins; if fewer are taken, the rest stays to buy ("3/5").
 - **Hindi/Marathi matching:** a built-in word list links butter / मक्खन / लोणी, wheat / atta / गेहूं / आटा / पीठ,
-  sugar / चीनी / साखर, and other common groceries. Names the shopper corrects are remembered.
+  sugar / चीनी / साखर, and other common groceries; spelling doesn't matter (तूप = तुप). Names the shopper corrects
+  are remembered. Next: a small offline model of our own replaces the word list (see 7 below).
+- **Learns from answers:** a Yes to "For तूप on your list?", a list entry picked by hand, a No or an Undo is
+  remembered, so "Patanjali Cow Ghee" ticks तूप by itself next time. The family's phones share what was learned.
 - **Unsure matches ask:** "For *Shampoo* on your list?" with one-tap answers: Yes · No (No = it's an extra, not on the list).
 - **No duplicates:** when Asha picks the shampoo, the other phone's list shows "Shampoo ✓ by Asha",
   so nobody picks a second bottle. Scanning the same item twice by mistake is flagged as "In the cart twice".
@@ -191,13 +194,20 @@ Most shoppers will never add a key, so the offline reader has to be as good as w
    and is greyed out otherwise. The shopper chooses only the service and pastes a key; ShelfScan sets the model for
    each service (one that reads images and handwriting, fast and cheap), so nobody has to know model names.
 
+7. **List matching by our own model** (Dec 2026). The word list can't cover every spelling and product. A small
+   model (a few MB, offline, trained on our data: spelling by sound, grocery product types in four ways of writing,
+   reader typos) replaces it; brands without a product word are learned from the shopper's answers. It ships only if
+   it beats today's matching on a test set and never matches confidently when wrong.
+
 ## Status (Dec 2026)
 
 - **Built and tested in the browser:** steps 1 (with the paper-list scan), 3, 4, 5; the Marathi/Hindi interface and large text;
   the dozen unit; the pack-MRP fallback; step 2 over the internet relay (pair once by QR, sync,
   offline bar, unpair); the reader items above except WebGPU.
-- **Waiting for a two-phone session:**
-  - QR pairing on real phones with the live relay.
+- **Tested on two phones** (17 Dec 2026, home Wi-Fi): QR pairing and sync (add, tick, edit, delete, budget,
+  offline catch-up, locked phone), learned matches; Marathi/Hindi interface, large text, data-protection line.
+- **Still to test on phones:**
+  - Sync over mobile data on the live site (after the merge).
   - The no-signal store case (direct sync over a hotspot, asking to scan again after ~30 s apart): test with
     `/pair-test/` first, then build.
   - `/gpu-test/` on both phones to decide on WebGPU.

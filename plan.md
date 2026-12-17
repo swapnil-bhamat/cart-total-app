@@ -7,23 +7,13 @@ The agreed journey is in `user-journey.md`; update it when an item here is built
 
 These are important for a reliable, easy-to-use family shopping experience.
 
-| #   | Feature                                                        | Status  | Notes                                                                                                                                               |
-| --- | -------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Scan a handwritten / printed paper list into the shopping list | Built   | In the paste sheet, read by the AI reader (your own key): the offline reader failed on real handwriting. Open point 2. |
-| 2   | Reliable family sync with conflict-free merging                | Partial | Merge + internet relay done. Left: no-signal store (direct over hotspot), after the two-phone test.                                                 |
-| 3   | Shopping item assignment between family members                | New     | "For Asha" on a list entry; syncs like any list edit. Low priority: duplicate detection already stops double buys; decide after a real family trip. |
-| 4   | Budget alerts                                                  | Built   | Amber/red bar and a vibration when the cart first goes over budget (already there).                                                                 |
-| 5   | Pack MRP when the shelf label is missing                       | Built   | Pack backs read only the printed MRP (dates, batch, helpline ignored); row says "MRP on pack". Open point 3.                                        |
-| 6   | Support kg, grams, litres, pieces and dozen                    | Built   | "dozen" in the quantity pickers; "₹48/dozen" labels; "Bananas - 2 dozen" fills ×2 dozen.                                                            |
-| 7   | Large-text and large-button accessibility mode                 | Built   | Settings → "Large text and buttons". Open point 5.                                                                                                  |
-| 8   | Simple Marathi/Hindi interface for non-technical users         | Built   | Settings → English · हिन्दी · मराठी (default: phone language); 304 texts each. Open point 4.                                                         |
-| 9   | Keep stored data safe from browser clean-up                    | Built   | Settings says whether the browser protects the data; install bar says installing keeps it safe. Open point 6.                                       |
-| 10  | List matching by our own trained model                         | Partial | Learning from the shopper's answers is built (synced). Next: a small model (~5–10 MB, offline) trained on our data. See note. |
-
-**Paper list note:** the offline reader (PP-OCRv4 + Devanagari model) is trained on printed text and didn't read real
-handwriting well enough (tested by hand, December 2026), so paper lists are read by the AI reader only: the scan button
-is off until a key is set in Settings, and it needs internet. The AI model is picked by the app per vendor (no model
-choice for the user). The lines still land in the paste sheet for checking, never straight into the list.
+| #   | Feature                                             | Status  | Notes                                                                                                                                                 |
+| --- | --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Reliable family sync with conflict-free merging     | Partial | Merge + internet relay done and tested on two phones. Left: mobile data on the live site, and the no-signal store (direct over a hotspot). |
+| 2   | List matching by our own trained model              | Partial | Learning from the shopper's answers is built (synced). Next: a small model (~5–10 MB, offline) trained on our data. See note.                        |
+| 3   | Shopping item assignment between family members     | New     | "For Asha" on a list entry; syncs like any list edit. Low priority: duplicate detection already stops double buys; decide after a real family trip.   |
+| 4   | Support kg, grams, litres, pieces and dozen         | Built   | "dozen" in the quantity pickers; "₹48/dozen" labels; "Bananas - 2 dozen" fills ×2 dozen. Open point 1.                                               |
+| 5   | Budget alerts                                       | Built   | Amber/red bar and a vibration when the cart first goes over budget.                                                                                   |
 
 **List matching note (decided December 2026):** the hand-typed word groups in `list.js` don't scale. Matching a list
 entry ("तूप", "sakhar 1kg") to a scanned name ("Patanjali Cow Ghee") moves to a small model we train ourselves:
@@ -36,6 +26,10 @@ entry ("तूप", "sakhar 1kg") to a scanned name ("Patanjali Cow Ghee") moves
   the reader models; trained on the laptop CPU.
 - **Gate:** ships only if it beats today's matching on a held-out test set (incl. real lists from the phone tests) and
   never matches confidently when wrong (ghee ≠ butter). The shopper's own answers always win over the model.
+
+**Done and tested on phones (17 Dec 2026), removed from the list:** paper-list scan with the AI reader, Marathi/Hindi
+interface, large text, data protection (now one short line in Settings). Reader on shelf labels: mostly right;
+grid signs fixed; glare-hit labels (3 of 18 real photos) say "check" instead of guessing.
 
 ## **2. Good to have**
 
@@ -50,55 +44,36 @@ These improve convenience, intelligence and long-term usefulness.
 
 ## **3. Skipped for now**
 
+- **Pack MRP when the shelf label is missing** (built, phone test December 2026): each product prints its MRP
+  differently, so it often fails on real packs. The code stays (it never takes a date or batch number as the price,
+  it says "No price found"); revisit with more real pack photos.
 - **Voice input** (Marathi/Hindi lists, "घेतले" confirmation): browser speech recognition sends audio to Google/Apple
-  and doesn't work offline, which breaks "everything stays on the phone". The paper-list scan covers list entry instead.
+  and doesn't work offline, which breaks "everything stays on the phone". The paper-list scan (with the AI reader) covers list entry instead.
 - **Barcode scanning** (and a barcode → product/price cache): a barcode holds only the product's ID, never its
   price, so it can't save typing the price. Free product lookups (Open Food Facts, no key) give name/brand/size but
-  no prices, cover few Indian products, and send what's being bought off the phone. Pack MRP (must-have 5) covers
+  no prices, cover few Indian products, and send what's being bought off the phone. Pack MRP (skipped, above) was meant to cover
   the no-label case instead.
 - **Voice feedback / audio guidance**: possible offline (`speechSynthesis`), revisit after the Marathi/Hindi interface.
 
 ## **Implementation order**
 
-0. **Two-phone test on the family's Android phones.** Done 17 Dec 2026 on home Wi-Fi (branch served from the laptop,
-   test relay on the laptop): QR pairing, add / tick / same-item edit / delete / budget, one phone offline then back,
-   locked phone catching up, learned matches crossing phones: all passed. Left: mobile data on the live relay (after
-   the merge), `/pair-test/` hotspot, `/gpu-test/`, torch/zoom.
-1. Family sync reliability: the no-signal (hotspot) case, using the test results.
-2. Dozen unit; item assignment if the family trip shows it's needed.
-3. Paper list scan (must-have 1).
-4. Marathi/Hindi interface + large text.
-5. No-label fallback: read the pack MRP.
-6. Budget vibration and data safety (must-have 4, 9).
-7. List matching model (must-have 10): training data + test set, train, measure, ship if it wins.
-8. Good-to-have features.
+0. **Merge the branch** (PR), then sync over **mobile data** on the live site (Wi-Fi off on both phones).
+1. **No-signal store sync:** run `/pair-test/` (hotspot) on the two phones; if direct linking works, build it
+   (must-have 1).
+2. **List matching model** (must-have 2): test set first, then training data, train, measure, ship if it wins.
+3. Item assignment, if a real family trip shows it's needed (must-have 3).
+4. Good-to-have features.
 
 **One important rule:** Keep all essential shopping operations free of mandatory cloud AI, offline-capable and simple enough for your parents to use without assistance.
 
 ## **Open points: test by hand on your phone**
 
-Phone test results, 17 Dec 2026: reader on shelf labels mostly right; pack MRP unreliable (print differs per product:
-skipped for now); Marathi/Hindi fine; paper list via Gemini reads well, but "तूप" didn't tick "Patanjali Cow Ghee"
-(fixed: vowel length + learning; the model in must-have 10 is the lasting fix); data-protection and install texts are
-too long: make them one short line with details a tap away (to do).
-
 1. **Dozen unit:** scan a real "per dozen" label (bananas, eggs) in a store. Check it shows "/dozen", and that
    "Bananas - 2 dozen" on the list fills with ×2 dozen (not ×24).
-2. **Paper list (now with the AI reader):** Settings → AI reader → Google Gemini, paste a key from
-   aistudio.google.com (free tier), Test key. Then write lists by hand (English, Hindi, Marathi, one in two columns)
-   and Paste or scan a list → 📷 Scan a list written on paper. Check:
-   - without a key the button is greyed out and says it needs the AI reader;
-   - how many lines needed fixing before Add to list, and how long the read takes on mobile data;
-   - the same with Claude or OpenAI if you have those keys (the model is fixed by the app).
-3. **Pack MRP** (skipped for now, December 2026): in a store, photograph the back of 5–10 packs (biscuits, oil, salt, a Marathi/Hindi pack) where the
-   MRP is printed. Check the price is the MRP, the row says "MRP on pack", and a pack with no MRP visible says
-   "No price found" (never a date or batch number as the price).
-4. **Marathi / Hindi wording:** Settings → मराठी, then हिन्दी. Use the app for a trip in each and note any word that
-   sounds odd or that your parents don't understand; I wrote the translations and they need a native speaker's check
-   (all texts are in `lang.js`, one line each). Also check: on a phone set to Hindi or Marathi, a fresh install opens
-   in that language without touching Settings.
-5. **Large text:** Settings → Large text and buttons, on your parents' phone. Check nothing is cut off and the
-   buttons are easy to tap, especially the bottom bar and the quantity − / + buttons.
-6. **Data protection:** on your phone and your parents', open Settings and read the line under "Your cart, budget and
-   history stay on this phone". After installing to the home screen it should say "Protected"; tell me if it doesn't.
-
+2. **Sync over mobile data** (after the merge): Wi-Fi off on both phones; add, tick, lock one phone, unlock.
+3. **`/pair-test/`** on the two phones over a hotspot, no internet: does the direct link connect and survive walking
+   apart? Decides how the no-signal sync is built.
+4. **`/gpu-test/`** on both phones: decides whether the faster graphics-chip (WebGPU) mode ships.
+5. **Torch and zoom buttons** on the camera, and the second-frame retry on a blurry photo, in a store.
+6. **Large text on your parents' phone:** nothing cut off, buttons easy to tap.
+7. **Marathi / Hindi wording:** note any word your parents find odd during a real trip (all texts in `lang.js`).
