@@ -33,7 +33,7 @@ only as an opt-in power-user extra) before adding features.
 
 ## Commands
 
-- Unit tests (must stay green, currently 129/129): `node tools/test-suite.cjs` (includes `tools/i18n-check.cjs`: every English text in index.html needs Hindi + Marathi in `lang.js`; `node tools/i18n-check.cjs keys` lists them)
+- Unit tests (must stay green, currently 133/133): `node tools/test-suite.cjs` (includes `tools/i18n-check.cjs`: every English text in index.html needs Hindi + Marathi in `lang.js`; `node tools/i18n-check.cjs keys` lists them)
 - Parser accuracy on a fixture set: `node tools/evalset.cjs tools/fixtures/syn_hold` (add `all` or a format name as 2nd arg for verbose misses).
   Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold` (OCR from the app's reader: PaddleOCR + the
   Devanagari model; tune on `deva5_train`). `deva_hold`/`deva_train` hold older Tesseract-era OCR output, kept for comparison.

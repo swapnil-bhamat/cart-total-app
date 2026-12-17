@@ -15,8 +15,8 @@
   const SURE = 0.85, ASK = 0.5;
   const DEV = '०१२३४५६७८९';
   const digits = s => String(s || '').replace(/[०-९]/g, d => DEV.indexOf(d));
-  // Devanagari spelling variants: nukta and chandrabindu don't change the word
-  const norm = s => digits(s).toLowerCase().normalize('NFC').replace(/़/g, '').replace(/ँ/g, 'ं')
+  // Devanagari spelling variants: nukta, chandrabindu and long/short i, u (तूप / तुप, handwriting mixes them) don't change the word
+  const norm = s => digits(s).toLowerCase().normalize('NFC').replace(/़/g, '').replace(/ँ/g, 'ं').replace(/ी/g, 'ि').replace(/ू/g, 'ु')
     .replace(/[^a-z0-9ऀ-ॿ.%]+/g, ' ').replace(/(^|\s)\.+|\.+(\s|$)/g, ' ').trim();
 
   // ---- word list: each group is one thing to buy ----
@@ -97,7 +97,9 @@
 
   // ---- matching ----
   const STOP = new Set(['the', 'and', 'of', 'for', 'with', 'pack', 'new', 'fresh', 'premium', 'pure', 'pouch', 'jar', 'bottle', 'refill',
-    'combo', 'free', 'off', 'mrp', 'rs', 'only', 'pcs', 'pc', 'kg', 'g', 'gm', 'ml', 'l', 'ltr', 'x']);
+    'combo', 'free', 'off', 'mrp', 'rs', 'only', 'pcs', 'pc', 'kg', 'g', 'gm', 'ml', 'l', 'ltr', 'x',
+    // describe the product, don't name it: "गाईचे तूप" / "Cow Ghee", "साजूक तूप", "Desi Ghee"
+    ...norm('cow cows gai gay गाय गाई गायीचे गाईचे गायीचा गाईचा गाय का desi देसी साजूक शुद्ध').split(' ')]);
   function words(s) {
     let t = ' ' + norm(s) + ' ';
     for (const [p, c] of PHRASES) t = t.split(' ' + p + ' ').join(' ' + c + ' ');
