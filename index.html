@@ -212,7 +212,7 @@ dialog[open]{animation:up .18s ease-out}
     <label><span id="fPriceL">Price ₹ each</span><input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <label class="opt">MRP ₹ (optional)<input id="fMrp" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <div class="w chips" id="chips" hidden></div>
-    <label>Quantity<span class="qin"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"><select id="fQu" aria-label="Unit"><option value="pc">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="l">L</option><option value="ml">ml</option></select></span></label>
+    <label>Quantity<span class="qin"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"><select id="fQu" aria-label="Unit"><option value="pc">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="l">L</option><option value="ml">ml</option><option value="dz">dozen</option></select></span></label>
     <label id="fOfferL" class="opt">Offer<select id="fOffer">
       <option value="0">No offer</option>
       <option value="1:1">Buy 1 Get 1</option>
@@ -355,7 +355,7 @@ dialog[open]{animation:up .18s ease-out}
     <div class="capr"><b id="capName">Reading label…</b><div class="st" id="capSt"><i class="spin"></i><span>Reading in the background</span></div></div>
     <p class="capwarn" id="capWarn" hidden>Image not clear, please retake photo</p>
     <div class="qrow"><span>Quantity</span><div class="step"><button type="button" id="qMinus" aria-label="Less">−</button><input id="qVal" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="More">+</button></div></div>
-    <div class="units" id="qUnits"><button type="button" data-u="pc">pcs</button><button type="button" data-u="kg">kg</button><button type="button" data-u="g">g</button><button type="button" data-u="l">L</button><button type="button" data-u="ml">ml</button></div>
+    <div class="units" id="qUnits"><button type="button" data-u="pc">pcs</button><button type="button" data-u="kg">kg</button><button type="button" data-u="g">g</button><button type="button" data-u="l">L</button><button type="button" data-u="ml">ml</button><button type="button" data-u="dz">dozen</button></div>
     <label class="cprice"><span id="capPriceL">Price ₹</span><input id="capPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="from label"></label>
     <div class="row"><button type="button" class="big sec" id="retakeBtn">Retake</button><button type="button" class="big pri" id="confirmBtn">Add to cart</button></div>
   </div>
@@ -425,11 +425,11 @@ const READS=new Map();   // item id → full offline/AI read (OCR lines, photo):
 
 /* ---------- math: price is per piece, per kg or per litre; quantity may be in g / ml ---------- */
 const parseOffer=o=>{if(!o||o==='0')return null;const[x,y]=o.split(':').map(Number);return{x,y}};
-const basisOf=qu=>qu==='kg'||qu==='g'?'kg':qu==='l'||qu==='ml'?'l':'pc';
+const basisOf=qu=>qu==='kg'||qu==='g'?'kg':qu==='l'||qu==='ml'?'l':qu==='dz'?'dz':'pc';
 const baseQty=it=>it.qu==='g'||it.qu==='ml'?it.qty/1000:it.qty;
-const UNIT_TXT={pc:'pcs',kg:'kg',g:'g',l:'L',ml:'ml'};
+const UNIT_TXT={pc:'pcs',kg:'kg',g:'g',l:'L',ml:'ml',dz:'dozen'};
 const fmtQty=(q,qu)=>(qu==='pc'||!qu?String(q):`${+(+q).toFixed(3)} ${UNIT_TXT[qu]}`);
-const perTxt=u=>u==='kg'?'/kg':u==='l'?'/L':' each';
+const perTxt=u=>u==='kg'?'/kg':u==='l'?'/L':u==='dz'?'/dozen':' each';
 function line(it){
   if(it.price==null)return{cost:0,paid:0,save:0,none:true};
   if((it.unit||'pc')!=='pc'){const q=baseQty(it),cost=q*it.price;return{cost,paid:it.qty,save:it.mrp>it.price?q*(it.mrp-it.price):0}}
@@ -445,7 +445,7 @@ function offerHint(it){
   const set=of.x+of.y,r=it.qty%set;
   return r>0&&r>=of.x?` · add ${set-r} more free`:'';
 }
-const STEP={pc:1,kg:.5,g:250,l:.5,ml:250};
+const STEP={pc:1,kg:.5,g:250,l:.5,ml:250,dz:.5};
 const round3=n=>Math.round(n*1000)/1000;
 function totals(){let total=0,save=0,n=0,wait=0,fix=0;for(const it of S.items){const l=line(it);total+=l.cost;save+=l.save;n+=(it.unit||'pc')==='pc'?it.qty:1;if(it.status==='reading'||it.status==='ai')wait++;else if(l.none||it.status==='failed')fix++}return{total,save,n,wait,fix}}
 
@@ -547,7 +547,7 @@ function entryHTML(e,x){
 }
 // one list for the whole trip: To buy (list items not in the cart yet) · In cart (scanned / typed, with prices) · Extras
 const entryQ=e=>e.u==='pc'?[e.q,'pc']:e.q>=1000&&e.q%100===0?[e.q/1000,e.u==='g'?'kg':'l']:[e.q,e.u];   // entry amount → sheet qty + unit
-const toEntry=(qty,qu)=>qu==='kg'?{q:qty*1000,u:'g'}:qu==='l'?{q:qty*1000,u:'ml'}:qu==='g'||qu==='ml'?{q:qty,u:qu}:{q:qty,u:'pc'};
+const toEntry=(qty,qu)=>qu==='dz'?{q:qty*12,u:'pc'}:qu==='kg'?{q:qty*1000,u:'g'}:qu==='l'?{q:qty*1000,u:'ml'}:qu==='g'||qu==='ml'?{q:qty,u:qu}:{q:qty,u:'pc'};
 // a scanned or typed item: tick its list entry when sure, ask when unsure, else it's an extra
 function bestEntry(name){let b=null,bs=0;for(const e of S.list){let s=ShopList.score(e.name,name);if(eDone(e)){if(s<ShopList.SURE)continue;s-=.01}if(s>bs){bs=s;b=e}}return{e:b,s:bs}}
 // a scan that fills a planned item takes the planned amount ("Soap - 5" → ×5, "Wheat - 10kg" + a 5 kg bag → ×2),
@@ -556,7 +556,7 @@ function planQty(it,e){
   const q0={qty:it.qty,qu:it.qu};if((it.user||{}).qty||it.qty!==1)return q0;
   const need=ShopList.remain(e,linked(e).filter(i=>i!==it));if(!(need>0)||need===Infinity)return q0;
   const u=it.unit||'pc';
-  if(e.u==='pc'){if(u==='pc')it.qty=need}
+  if(e.u==='pc'){if(u==='pc')it.qty=need;else if(u==='dz'){it.qty=Math.ceil(need/6-1e-9)/2;it.qu='dz'}}   // 24 pcs → 2 dozen
   else if(u==='pc'){const p=ShopList.pack(it.name||'');if(p&&p.u===e.u&&p.q>0)it.qty=Math.max(1,Math.ceil(need/p.q-1e-9))}
   else if(u==='kg'&&e.u==='g'||u==='l'&&e.u==='ml'){it.qty=need;it.qu=e.u}
   return q0;
@@ -668,7 +668,7 @@ $('list').addEventListener('click',e=>{
 
 /* ---------- item sheet (add / edit; works while a label is still being read) ---------- */
 let editing=null,editE=null,dirty=new Set(),listDirty=false;
-function setUnitUI(qu){const u=basisOf(qu);$('fPriceL').textContent=`Price ₹ ${u==='pc'?'each':u==='kg'?'per kg':'per litre'}`;$('fOfferL').hidden=u!=='pc'}
+function setUnitUI(qu){const u=basisOf(qu);$('fPriceL').textContent=`Price ₹ ${u==='pc'?'each':u==='kg'?'per kg':u==='dz'?'per dozen':'per litre'}`;$('fOfferL').hidden=u!=='pc'}
 function fillSheet(it){
   const g=it||{};
   if(!dirty.has('fName'))$('fName').value=g.name??'';
@@ -1412,7 +1412,7 @@ function reaim(j,pt){
 }
 function setCapUnit(qu){
   capQu=qu;for(const b of $('qUnits').children)b.setAttribute('aria-pressed',String(b.dataset.u===qu));
-  const u=basisOf(qu);$('capPriceL').textContent=`Price ₹${u==='pc'?'':u==='kg'?'/kg':'/L'}`;
+  const u=basisOf(qu);$('capPriceL').textContent=`Price ₹${u==='pc'?'':u==='kg'?'/kg':u==='dz'?'/dozen':'/L'}`;
 }
 function showCapRead(){
   const j=capJob;if(!j)return;const r=j.read;

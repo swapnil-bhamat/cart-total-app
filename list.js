@@ -140,11 +140,12 @@
     return a && a.q > 0 ? { q: a.q, u: a.u } : null;
   }
   // how much of the entry the cart items cover, in the entry's unit (Infinity: bought, size unknown)
-  // item: {name, qty, qu, unit} as in the cart (unit = price basis pc | kg | l; qu = quantity unit)
+  // item: {name, qty, qu, unit} as in the cart (unit = price basis pc | kg | l | dz; qu = quantity unit, dz = 12 pc)
   function got(entry, items) {
     let n = 0;
     for (const it of items) {
       const loose = (it.unit || 'pc') !== 'pc', qu = it.qu || it.unit || 'pc';
+      if (qu === 'dz') { if (entry.u !== 'pc') { n = Infinity; continue; } n += 12 * (it.qty || 0); continue; }   // bananas by the dozen
       if (entry.u === 'pc') { n += loose ? 1 : (it.qty || 1); continue; }
       if (loose) { const dim = qu === 'kg' || qu === 'g' ? 'g' : 'ml'; if (dim !== entry.u) { n = Infinity; continue; } n += (qu === 'kg' || qu === 'l' ? 1000 : 1) * (it.qty || 0); continue; }
       const p = pack(it.name || '');
@@ -158,6 +159,7 @@
   function cost(entry, ref, need) {
     if (!ref || ref.price == null || !(need > 0)) return 0;
     const loose = (ref.unit || 'pc') !== 'pc';
+    if (ref.unit === 'dz') return entry.u === 'pc' ? ref.price * need / 12 : ref.price;
     if (entry.u === 'pc') return (loose ? (ref.cost || ref.price) : ref.price) * need;
     if (loose) return ref.price * need / 1000;
     const p = pack(ref.name || '');
