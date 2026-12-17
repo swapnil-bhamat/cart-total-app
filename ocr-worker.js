@@ -2,7 +2,6 @@
 // smooth while labels are read. The bundle was built for a page, so it gets small shims for the two page-only
 // things it touches: `new Image()` (→ createImageBitmap) and `document.createElement('canvas')` (→ OffscreenCanvas).
 //   → {type:'init', base, minMean}                 ← {type:'ready'} | {type:'error', message}
-//   → {type:'detect', id, blob, minMean?}          (minMean: this read only; reads run one at a time)
 //   → {type:'detect', id, blob}                     ← {type:'result', id, lines, rw, rh} | {type:'error', id, message}
 //   → {type:'rec', id, px, w}  (one text line, 48 px high RGBA)  ← {type:'text', id, text, confidence}   Hindi/Marathi, see devarec.js
 let ocr = null, base = '', deva = null;
@@ -25,7 +24,6 @@ function shim() {
   P.drawImage = function (img, ...a) { return draw.call(this, (img && img.__bm) || img, ...a); };
 }
 
-let chain = Promise.resolve();
 self.onmessage = async (e) => {
   const m = e.data || {};
   if (m.type === 'init') {
@@ -39,16 +37,12 @@ self.onmessage = async (e) => {
       postMessage({ type: 'ready' });
     } catch (err) { postMessage({ type: 'error', message: String((err && err.message) || err) }); }
   } else if (m.type === 'detect') {
-    // one at a time: a paper list asks for a lower confidence cut-off (minMean), which must not leak into a label read
-    chain = chain.then(async () => {
-      const url = URL.createObjectURL(m.blob), mm = self.OCR_MIN_MEAN;
-      if (m.minMean != null) self.OCR_MIN_MEAN = m.minMean;
-      try {
-        const res = await ocr.detect(url);
-        postMessage({ type: 'result', id: m.id, lines: (res.texts || res).map(l => ({ text: l.text, mean: l.mean, box: l.box })), rw: res.resizedImageWidth, rh: res.resizedImageHeight });
-      } catch (err) { postMessage({ type: 'error', id: m.id, message: String((err && err.message) || err) }); }
-      finally { URL.revokeObjectURL(url); self.OCR_MIN_MEAN = mm; }
-    });
+    const url = URL.createObjectURL(m.blob);
+    try {
+      const res = await ocr.detect(url);
+      postMessage({ type: 'result', id: m.id, lines: (res.texts || res).map(l => ({ text: l.text, mean: l.mean, box: l.box })), rw: res.resizedImageWidth, rh: res.resizedImageHeight });
+    } catch (err) { postMessage({ type: 'error', id: m.id, message: String((err && err.message) || err) }); }
+    finally { URL.revokeObjectURL(url); }
   } else if (m.type === 'rec') {
     try {
       const { sess, dict } = await devaRec(), t = DevaRec.input(m.px, m.w);

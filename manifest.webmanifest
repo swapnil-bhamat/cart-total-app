@@ -25,7 +25,11 @@
     { "name": "Shopping history", "short_name": "History", "url": "./?action=history", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ],
   "screenshots": [
-    { "src": "screens/cart.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Running cart total with budget and savings vs MRP" }
+    { "src": "screens/list-cart.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Shopping list and running cart total against the budget, with savings vs MRP" },
+    { "src": "screens/scan.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Snap a shelf label: price and MRP read on the phone, offline" },
+    { "src": "screens/paper-list.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Scan a handwritten list into the shopping list" },
+    { "src": "screens/marathi.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "The app in Marathi" },
+    { "src": "screens/large-text-hindi.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Hindi with large text and buttons" }
   ],
   "prefer_related_applications": false
 }

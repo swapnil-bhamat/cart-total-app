@@ -154,8 +154,11 @@
     // ---------- hypothesis search ----------
     const opts = arr => [null, ...arr];
     const H = [];
-    const mrpC = opts(P.filter(c => c.mrp > 0 || c.pct === 0));
-    for (const m of mrpC) for (const f of opts(P)) for (const d of opts(P.filter(c => c.off >= 5 || c.pct > 0))) {
+    // a number printed as a discount ("₹11 Off", "Save 31") is never the MRP or the price: with nothing else on the label
+    // there is no price (better "not found" than a confident ₹11)
+    const disc = c => c.off >= 5 && c.mrp < 5 && c.fin < 3;
+    const mrpC = opts(P.filter(c => (c.mrp > 0 || c.pct === 0) && !disc(c)));
+    for (const m of mrpC) for (const f of opts(P.filter(c => !disc(c)))) for (const d of opts(P.filter(c => c.off >= 5 || c.pct > 0))) {
       if (f && (f === m || f === d)) continue; if (m && m === d) continue;
       const mv = m && m.val, dv = d && d.val;
       let fv = f && f.val, s = 0, why = [];
@@ -297,7 +300,59 @@
   // split(lines) → [{lines, box:[x0,y0,x1,y1]}]: one group per label. A label is anchored by its headline (text much
   // bigger than the small print around it: "₹449", "BUY 1 GET 1 FREE"); every other line joins the headline it most
   // plausibly belongs to (labels hang below / beside their headline). One headline → one group, nothing is split.
+  // Labels side by side in a grid: the reader joins text across them ("MRP 379/- MRP 235/-", "₹279 ₹185",
+  // "Rainbow Soft Play Toy Teddy Dimpy Soft Toy"). A joined line repeats its label's structure; where two or more
+  // lines repeat at the same x, that x is the gap between labels, and every line crossing it is cut there. A single
+  // label never has two lines repeating at one x, so it is left alone.
+  const REP = /(?:^|[\s(（])(m\.?\s?r\.?\s?p|एम\.?\s?आर\.?\s?पी|only|ओन्ली|केवल|फक्त|final\s*price)/gi;
+  function unmerge(raw) {
+    const L = raw.filter(l => l && l.text && String(l.text).trim() && l.box).map(l => {
+      const xs = l.box.map(p => p[0]);
+      return { l, t: norm(l.text), x0: Math.min(...xs), x1: Math.max(...xs) };
+    });
+    if (L.length < 3) return raw;
+    const X0 = Math.min(...L.map(o => o.x0)), W = Math.max(...L.map(o => o.x1)) - X0, tol = W * 0.06;
+    const cuts = [];   // {x, o}
+    for (const o of L) {
+      const t = o.t, n = t.length, at = k => o.x0 + (o.x1 - o.x0) * k / n, ks = [];
+      const rep = [...t.matchAll(REP)].map(m => m.index + m[0].search(/\S/) - (/[(（]/.test(m[0][0]) ? 1 : 0));
+      if (rep.length >= 2 && rep[0] <= n * 0.25) ks.push(...rep.slice(1));
+      const nums = [...t.matchAll(/\d{2,5}(?:[.,]\d{1,2}(?!\d))?/g)];   // a row of bare prices: "199 349", "र279oaर185" ("32.50" is one)
+      if (!ks.length && nums.length >= 2 && t.replace(/\d/g, '').replace(/\s/g, '').length <= 2 + nums.length * 2)
+        for (const m of nums.slice(1)) { let k = m.index; while (k > 0 && !/[\s\d]/.test(t[k - 1]) && m.index - k < 2) k--; ks.push(k); }
+      for (const k of ks) if (k > 0 && k < n) cuts.push({ x: at(k), o });
+    }
+    const gut = [];
+    for (const c of cuts.sort((a, b) => a.x - b.x)) {
+      const g = gut.find(g => Math.abs(g.x - c.x) < tol);
+      if (g) { g.xs.push(c.x); g.os.add(c.o); g.x = g.xs.reduce((a, b) => a + b) / g.xs.length; } else gut.push({ x: c.x, xs: [c.x], os: new Set([c.o]) });
+    }
+    // strongest first; a label is at least 30 % of the width, so a weaker gap closer than that to a kept one is noise
+    // (a cut's x is estimated from character counts, and blank space inside a joined line throws it off)
+    const G = [];
+    for (const g of gut.filter(g => g.os.size >= 2).sort((a, b) => b.os.size - a.os.size)) if (G.every(x => Math.abs(x - g.x) > W * 0.3)) G.push(g.x);
+    if (!G.length) return raw;
+    const lerp = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+    const out = [];
+    for (const o of L) {
+      const t = o.t, n = t.length, fs = [];
+      for (const g of G) if (g > o.x0 + tol && g < o.x1 - tol) {
+        let k = Math.round(n * (g - o.x0) / (o.x1 - o.x0));
+        const sp = [k, k - 1, k + 1, k - 2, k + 2, k - 3, k + 3].find(j => j > 0 && j < n && t[j] === ' ');   // a word break near the gap
+        if (sp != null) k = sp; fs.push(k);
+      }
+      if (!fs.length) { out.push(o.l); continue; }
+      const b = o.l.box, cut = [0, ...fs, n];
+      for (let i = 0; i < cut.length - 1; i++) {
+        const txt = t.slice(cut[i], cut[i + 1]).trim(); if (!txt) continue;
+        const f0 = cut[i] / n, f1 = cut[i + 1] / n;
+        out.push({ ...o.l, text: txt, box: [lerp(b[0], b[1], f0), lerp(b[0], b[1], f1), lerp(b[3], b[2], f1), lerp(b[3], b[2], f0)] });
+      }
+    }
+    return out;
+  }
   function split(rawLines) {
+    rawLines = unmerge(rawLines || []);
     const L = (rawLines || []).filter(l => l && l.text && String(l.text).trim() && l.box).map(l => {
       const xs = l.box.map(p => p[0]), ys = l.box.map(p => p[1]);
       return { l, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: hgt(l.box), t: norm(l.text) };

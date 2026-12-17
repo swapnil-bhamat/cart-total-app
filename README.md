@@ -6,6 +6,10 @@ Make the shopping list at home, share it with family, then photograph shelf pric
 the label (**English, Hindi, Marathi**) on the phone itself, adds the item to the cart, ticks it off the list and keeps
 a running total against your budget. No account, no sign-in, and your data stays on your phones.
 
+| List and cart | Scan a label | Paper list | मराठी | Large text (हिन्दी) |
+| --- | --- | --- | --- | --- |
+| <img src="screens/list-cart.png" width="160"> | <img src="screens/scan.png" width="160"> | <img src="screens/paper-list.png" width="160"> | <img src="screens/marathi.png" width="160"> | <img src="screens/large-text-hindi.png" width="160"> |
+
 ## The shopping trip
 
 ```mermaid
@@ -62,9 +66,9 @@ flowchart TD
   on the list. Names can be general ("Butter", "Soap"): the scan fills in the brand and price later.
 - **Paste a list** takes a whole list at once, one item per line ("Butter - 500gm", "Wheat - 10kg", "Shampoo - 2",
   "दूध 1 लीटर", "Bananas - 2 dozen"), split into the same fields. Tap any item to change it or remove it.
-- **📷 Scan a list written on paper** (in the same sheet): photograph a handwritten or printed list. It's read on the
-  phone; the lines land in the box to check and fix, then **Add to list**. Two-column lists, a heading and misread
-  digits next to a unit ("5kg" read as "skg") are handled; check Hindi/Marathi names, handwriting reads less well.
+- **📷 Scan a list written on paper** (in the same sheet, needs the AI reader below and internet): photograph a
+  handwritten or printed list (English, Hindi, Marathi). The AI service reads it; the lines land in the box to check
+  and fix, then **Add to list**. Without the AI reader the button is off: the offline reader can't read handwriting.
 - After a few trips the app estimates the list from past prices ("List estimate ₹990 · Budget ₹3,000"), so it can be
   trimmed at home rather than at the counter. Items never bought before show as "N items with no price yet".
 
@@ -186,26 +190,26 @@ flowchart LR
 No account and no app server holding your data: the list, cart, budget, trip history, what the reader learned and the
 label photos are stored only on the phone (localStorage + IndexedDB). Only two things ever leave it:
 - **Family sync** (if you pair): sealed updates to your paired phones through the relay, which can't read or keep them.
-- **AI double-check** (if you turn it on): the label photo, to the AI service you chose, with your own key.
+- **AI reader** (if you turn it on): the label photo, or the photo of a paper list, to the AI service you chose, with
+  your own key.
 
 The app asks the browser to keep its storage from being cleared automatically. There is no backup file: a lost
 phone starts fresh (a paired phone still has the shared data).
 
-## Optional: AI double-check with your own key (power users)
-The offline reader always works without it. Settings (gear icon) → AI double-check: choose a service, paste your key,
-tap **Test key**. **Load models** fetches the service's current model list (OpenRouter's is filtered to models that read
-images).
+## Optional: AI reader with your own key
+The offline reader always works for shelf labels without it. With a key, an AI service double-checks labels and reads
+lists written on paper. Settings (gear icon) → AI reader: choose a service, paste your key, tap **Test key**. The app
+picks the model (one that reads images and handwriting, answers in about a second and costs little); there's nothing
+to choose.
 
-| Service | Notes |
-|---|---|
-| Google Gemini | default `gemini-3.5-flash-lite`; key from aistudio.google.com |
-| Anthropic Claude | default `claude-haiku-5-5`; browser calls use the `anthropic-dangerous-direct-browser-access` header |
-| OpenAI | default `gpt-5.4-mini`; if the browser call is blocked, use OpenRouter with an OpenAI model |
-| OpenRouter | one key for many vendors (OpenAI, Google, Anthropic, Meta…) |
-| Mistral · Groq · xAI · Together | OpenAI-compatible; pick a vision model with Load models |
-| Other | any OpenAI-compatible URL that allows browser (CORS) calls and accepts images |
+| Service | Model the app uses | Notes |
+|---|---|---|
+| Google Gemini | `gemini-3.5-flash-lite` | has a free tier; key from aistudio.google.com |
+| Anthropic Claude | `claude-haiku-5-5` | browser calls use the `anthropic-dangerous-direct-browser-access` header |
+| OpenAI | `gpt-5.4-mini` | if the browser call is blocked, use OpenRouter |
+| OpenRouter | `google/gemini-3.5-flash-lite` | one key for many vendors |
 
-Modes: **Off** · **Only when the offline reader is unsure** (default) · **Double-check every scan** (the item is added
+Shelf labels: **Off** (paper lists still use it) · **Only when the offline reader is unsure** (default) · **Double-check every scan** (the item is added
 at once; if the AI reads a different price the row shows "Gemini reads ₹129: use it"). If both agree, the price counts
 as confirmed. The key is stored only on that phone and sent only to the chosen service; use one with a monthly
 spending limit. AI-assisted scans are saved as labelled tuning samples for improving the offline reader.
@@ -296,7 +300,7 @@ Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add yo
 Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
 
 ### Tests and measurement
-- Unit tests: `node tools/test-suite.cjs` (parser on real and synthetic OCR, list matching, paper lists, family
+- Unit tests: `node tools/test-suite.cjs` (parser on real and synthetic OCR, list matching, AI paper-list replies, family
   sealing/merging, Devanagari reader, translations). `node tools/i18n-check.cjs` lists any English text in the app
   that has no Hindi/Marathi yet (`keys` as argument prints them all).
 - Browser tests (Playwright, serve on :8765, mocked services, no keys needed):

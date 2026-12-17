@@ -48,7 +48,7 @@ async def main():
     async with async_playwright() as p:
         # A) glare label (offline can't read price) + Gemini "only when unsure"
         SEEN.clear()
-        b, pg, errs = await page_with(p, 'heater_bajaj', {'provider': 'gemini', 'key': 'G-KEY', 'model': '', 'mode': 'unsure'},
+        b, pg, errs = await page_with(p, 'heater_bajaj', {'provider': 'gemini', 'key': 'G-KEY', 'mode': 'unsure'},
                                       {'label': {'name': 'Bajaj Immersion Heater 1000 W', 'price': 449, 'mrp': 890, 'buy': None, 'get': None, 'basis': 'Only price', 'confidence': 0.92}})
         v = await scan_one(pg)      # offline unsure → item shows "Checking with Gemini…" → AI answer fills it in
         g = [s for s in SEEN if s['kind'] == 'gemini'][0]
@@ -60,7 +60,7 @@ async def main():
 
         # B) clear label, Claude "double-check every scan" disagrees → cart flag → use it
         SEEN.clear()
-        b, pg, errs = await page_with(p, 'parachute', {'provider': 'anthropic', 'key': 'sk-ant-X', 'model': '', 'mode': 'always'},
+        b, pg, errs = await page_with(p, 'parachute', {'provider': 'anthropic', 'key': 'sk-ant-X', 'mode': 'always'},
                                       {'label': {'name': 'Parachute Coconut Oil 200 ml', 'price': 129, 'mrp': 145, 'basis': 'DMart Price', 'confidence': 0.9}})
         await scan_one(pg); await pg.wait_for_selector('[data-ai]', timeout=15000)   # added at once; Claude disagrees → row flag
         row = await pg.inner_text('.item'); a = [s for s in SEEN if s['kind'] == 'anthropic'][0]
@@ -71,14 +71,13 @@ async def main():
         print('   after "use it": total', await pg.inner_text('#total'), '| flag gone:', await pg.evaluate("!document.querySelector('[data-ai]')"), '| errors', errs)
         await b.close()
 
-        # C) settings: OpenAI blocked by browser → test message; OpenRouter models filtered to vision
+        # C) settings: OpenAI blocked by browser → test message; OpenRouter uses the model the app picked
         SEEN.clear()
         b, pg, errs = await page_with(p, 'parachute', {'provider': 'openai', 'key': 'sk-X', 'mode': 'unsure'}, {'blocked': True})
         await pg.click('#setBtn'); await pg.click('#aiTest'); await pg.wait_for_timeout(1500)
         print('C openai test:', await pg.inner_text('#aiMsg'))
         await pg.select_option('#aiProv', 'openrouter'); await pg.fill('#aiKey', 'sk-or-X'); await pg.dispatch_event('#aiKey', 'change')
-        await pg.click('#aiLoad'); await pg.wait_for_timeout(1000)
-        print('   openrouter models:', await pg.inner_text('#aiMsg'), await pg.evaluate("[...aiModels.options].map(o=>o.value)"))
+        print('   openrouter note:', await pg.inner_text('#aiNote'))
         await pg.click('#aiTest'); await pg.wait_for_timeout(1500)
         o = [s for s in SEEN if 'openrouter' in s['url'] and s['body']][0]
         print('   openrouter test:', await pg.inner_text('#aiMsg'), '| auth hdr:', o['headers'].get('authorization'), '| model:', o['body']['model'])

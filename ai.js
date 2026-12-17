@@ -1,21 +1,18 @@
-// Cloud label reading with the shopper's own API key (BYOK). Many vendors, called straight from the phone.
-// The key never leaves this device except to the vendor it belongs to.
+// Cloud reading with the shopper's own API key (BYOK), called straight from the phone. Used for a second opinion on
+// shelf labels and to read handwritten paper lists (the offline reader can't read handwriting well enough).
+// The key never leaves this device except to the vendor it belongs to. The model is ours to choose, not the shopper's:
+// one per vendor that reads images (Indian labels, Devanagari handwriting), answers in about a second and costs little.
 //
-//   AI.providers               registry (id → {name, kind, base, defaultModel, keyUrl, note})
+//   AI.providers               registry (id → {name, kind, base, model, keyUrl, note})
 //   AI.readLabel(cfg, blob)    → {name, price, mrp, offer, sure, why, raw}   (throws AI.Error)
-//   AI.listModels(cfg)         → [model ids]
-//   AI.test(cfg)               → {ok, message}
+//   AI.readList(cfg, blob)     → "Atta - 5 kg\nदूध - 2" (one item per line, for the paste box; throws AI.Error)
+//   AI.test(cfg)               → {ok, message}       cfg = {provider, key}
 (function (root) {
   const P = {
-    gemini:     { name: 'Google Gemini', kind: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-3.5-flash-lite', keyUrl: 'https://aistudio.google.com/apikey' },
-    anthropic:  { name: 'Anthropic Claude', kind: 'anthropic', base: 'https://api.anthropic.com/v1', defaultModel: 'claude-haiku-5-5', keyUrl: 'https://console.anthropic.com/settings/keys' },
-    openai:     { name: 'OpenAI', kind: 'openai', base: 'https://api.openai.com/v1', defaultModel: 'gpt-5.4-mini', keyUrl: 'https://platform.openai.com/api-keys', note: 'OpenAI may block calls from a browser. If “Test” says so, use OpenRouter with an OpenAI model.' },
-    openrouter: { name: 'OpenRouter (many vendors, one key)', kind: 'openai', base: 'https://openrouter.ai/api/v1', defaultModel: 'openrouter/auto', keyUrl: 'https://openrouter.ai/keys' },
-    mistral:    { name: 'Mistral', kind: 'openai', base: 'https://api.mistral.ai/v1', defaultModel: '', keyUrl: 'https://console.mistral.ai/api-keys', note: 'Pick a vision model with “Load models”.' },
-    groq:       { name: 'Groq', kind: 'openai', base: 'https://api.groq.com/openai/v1', defaultModel: '', keyUrl: 'https://console.groq.com/keys', note: 'Pick a vision model with “Load models”.' },
-    xai:        { name: 'xAI Grok', kind: 'openai', base: 'https://api.x.ai/v1', defaultModel: '', keyUrl: 'https://console.x.ai', note: 'Pick a vision model with “Load models”.' },
-    together:   { name: 'Together AI', kind: 'openai', base: 'https://api.together.xyz/v1', defaultModel: '', keyUrl: 'https://api.together.ai/settings/api-keys', note: 'Pick a vision model with “Load models”.' },
-    custom:     { name: 'Other (OpenAI-compatible)', kind: 'openai', base: '', defaultModel: '', keyUrl: '', note: 'Any OpenAI-compatible endpoint that allows browser calls (CORS) and accepts images.' },
+    gemini:     { name: 'Google Gemini (has a free tier)', kind: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-3.5-flash-lite', keyUrl: 'https://aistudio.google.com/apikey' },
+    anthropic:  { name: 'Anthropic Claude', kind: 'anthropic', base: 'https://api.anthropic.com/v1', model: 'claude-haiku-5-5', keyUrl: 'https://console.anthropic.com/settings/keys' },
+    openai:     { name: 'OpenAI', kind: 'openai', base: 'https://api.openai.com/v1', model: 'gpt-5.4-mini', keyUrl: 'https://platform.openai.com/api-keys', note: 'OpenAI may block calls from a browser. If “Test” says so, use OpenRouter instead.' },
+    openrouter: { name: 'OpenRouter (one key, many vendors)', kind: 'openai', base: 'https://openrouter.ai/api/v1', model: 'google/gemini-3.5-flash-lite', keyUrl: 'https://openrouter.ai/keys' },
   };
 
   class AIError extends Error { constructor(code, message) { super(message); this.code = code; } }
@@ -34,9 +31,8 @@ Rules: "₹X Off" or "₹X की छूट/सूट" is a discount, not the pr
 Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never the price. ₹ may look like 2, 7, R or ? in a photo.`;
 
   const toB64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
-  const baseOf = cfg => (cfg.base || (P[cfg.provider] || {}).base || '').replace(/\/+$/, '');
-  const kindOf = cfg => (P[cfg.provider] || P.custom).kind;
-  const modelOf = cfg => cfg.model || (P[cfg.provider] || {}).defaultModel || '';
+  const prov = cfg => P[cfg.provider] || P.gemini;
+  const baseOf = cfg => prov(cfg).base, kindOf = cfg => prov(cfg).kind, modelOf = cfg => prov(cfg).model;
 
   async function http(url, opts, timeoutMs) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeoutMs || 15000);
@@ -56,8 +52,6 @@ Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never 
   function request(cfg, b64, mime, text) {
     const base = baseOf(cfg), model = modelOf(cfg), key = cfg.key;
     if (!key) throw new AIError('nokey', 'No API key set.');
-    if (!model) throw new AIError('nomodel', 'Choose a model first.');
-    if (!base) throw new AIError('nobase', 'Enter the service URL.');
     const k = kindOf(cfg);
     if (k === 'gemini') return [`${base}/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -65,11 +59,11 @@ Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never 
         generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048 } }) }];
     if (k === 'anthropic') return [`${base}/messages`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: [...(b64 ? [{ type: 'image', source: { type: 'base64', media_type: mime, data: b64 } }] : []), { type: 'text', text }] }] }) }];
+      body: JSON.stringify({ model, max_tokens: 2048, temperature: 0, messages: [{ role: 'user', content: [...(b64 ? [{ type: 'image', source: { type: 'base64', media_type: mime, data: b64 } }] : []), { type: 'text', text }] }] }) }];
     const headers = { 'content-type': 'application/json', authorization: `Bearer ${key}` };
     if (cfg.provider === 'openrouter' && typeof location !== 'undefined') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'ShelfScan'; }
     // api.openai.com's newer models reject custom temperature and use max_completion_tokens
-    const limits = cfg.provider === 'openai' ? { max_completion_tokens: 2048 } : { temperature: 0, max_tokens: 1024 };
+    const limits = cfg.provider === 'openai' ? { max_completion_tokens: 2048 } : { temperature: 0, max_tokens: 2048 };
     return [`${base}/chat/completions`, { method: 'POST', headers,
       body: JSON.stringify({ model, ...limits, messages: [{ role: 'user', content: [{ type: 'text', text }, ...(b64 ? [{ type: 'image_url', image_url: { url: `data:${mime};base64,${b64}` } }] : [])] }] }) }];
   }
@@ -108,21 +102,26 @@ Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never 
     return { ...normalise(parseJSON(textOf(kindOf(cfg), j))), provider: cfg.provider, model: modelOf(cfg) };
   }
 
-  async function listModels(cfg) {
-    const base = baseOf(cfg), k = kindOf(cfg);
-    if (!cfg.key) throw new AIError('nokey', 'No API key set.');
-    if (k === 'gemini') {
-      const j = await http(`${base}/models?pageSize=200`, { headers: { 'x-goog-api-key': cfg.key } });
-      return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace(/^models\//, ''));
-    }
-    if (k === 'anthropic') {
-      const j = await http(`${base}/models?limit=100`, { headers: { 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
-      return (j.data || []).map(m => m.id);
-    }
-    const j = await http(`${base}/models`, { headers: { authorization: `Bearer ${cfg.key}` } });
-    let ms = (j.data || []).map(m => ({ id: m.id, vision: /image/.test(JSON.stringify((m.architecture || {}).input_modalities || m.input_modalities || '')) }));
-    if (ms.some(m => m.vision)) ms = ms.filter(m => m.vision);                  // OpenRouter tells us which accept images
-    return ms.map(m => m.id).sort();
+  const LIST_PROMPT = `This is a photo of a shopping list, usually handwritten, in English, Hindi or Marathi (often mixed).
+Return ONLY a JSON object: {"items": [{"name": string, "qty": number|null, "unit": "kg"|"g"|"l"|"ml"|"pc"|"dozen"|null}]}
+One entry per item, in the order written. Keep each name in the language and script it is written in ("दूध" stays "दूध",
+"Atta" stays "Atta"); fix only obvious spelling slips. qty and unit are the amount written next to the item
+("5 kg", "½ किलो" → 0.5 kg, "2" → 2 pc, "1 डझन" → 1 dozen, "250 ग्रॅम" → 250 g); null when no amount is written.
+Leave out headings ("Shopping list", "यादी", dates, shop names), prices and items that are crossed out.`;
+
+  const UNITS = { kg: 'kg', g: 'g', l: 'l', ml: 'ml', pc: '', dozen: 'dozen' };
+  // the AI's items → lines for the paste box ("Atta - 5 kg"), which the list parser reads like a typed list
+  function listLines(o) {
+    return (Array.isArray(o && o.items) ? o.items : []).map(it => {
+      const name = String((it && it.name) || '').replace(/\s+/g, ' ').trim().slice(0, 60), q = num(it.qty), u = UNITS[String(it.unit || '').toLowerCase()];
+      return !name ? '' : q && u != null ? `${name} - ${q}${u ? ' ' + u : ''}` : name;
+    }).filter(Boolean).slice(0, 60).join('\n');
+  }
+
+  async function readList(cfg, blob, opts = {}) {
+    const [url, init] = request(cfg, await toB64(blob), blob.type || 'image/jpeg', LIST_PROMPT);
+    if (opts.signal) init.signal = opts.signal;
+    return listLines(parseJSON(textOf(kindOf(cfg), await http(url, init, opts.timeoutMs || 30000))));
   }
 
   async function test(cfg) {
@@ -130,13 +129,13 @@ Per-kg / per-100 g prices, sizes (200 ml, 1000 W) and "You save ₹X" are never 
       const [url, init] = request(cfg, null, null, 'Reply with the JSON {"ok":true} and nothing else.');
       const j = await http(url, init, 15000);
       textOf(kindOf(cfg), j);
-      return { ok: true, message: `Working: ${(P[cfg.provider] || P.custom).name} · ${modelOf(cfg)}` };
+      return { ok: true, message: `Working: ${prov(cfg).name} · ${modelOf(cfg)}` };
     } catch (e) {
-      const hint = e.code === 'blocked' ? (cfg.provider === 'openai' ? ' Try OpenRouter with an OpenAI model instead.' : ' This service may not allow browser calls; try OpenRouter.') : '';
+      const hint = e.code === 'blocked' ? ' Try OpenRouter instead.' : '';
       return { ok: false, code: e.code, message: (e.message || String(e)) + hint };
     }
   }
 
-  root.AI = { providers: P, readLabel, listModels, test, Error: AIError, PROMPT, _request: request, _normalise: normalise, _parseJSON: parseJSON, _textOf: textOf };
+  root.AI = { providers: P, readLabel, readList, test, Error: AIError, PROMPT, LIST_PROMPT, modelOf, _request: request, _normalise: normalise, _parseJSON: parseJSON, _textOf: textOf, _listLines: listLines };
   if (typeof module !== 'undefined') module.exports = root.AI;
 })(typeof self !== 'undefined' ? self : globalThis);

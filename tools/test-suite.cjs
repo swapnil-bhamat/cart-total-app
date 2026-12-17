@@ -114,31 +114,58 @@ ok('list paste: commas + lines, junk skipped', many.map(e => e.name).join('|') =
 const SURE = [['Butter', 'Amul Butter 500 g'], ['Butter', 'Amu Buttr 500g'], ['मक्खन', 'Amul Butter'], ['लोणी', 'Amul Butter 100 g'],
   ['Wheat', 'Aashirvaad Shudh Chakki Atta 5 kg'], ['पीठ', 'Chakki Atta 10 kg'], ['साखर', 'Madhur Sugar 1kg'], ['चहा', 'Red Label Tea'],
   ['Toothpaste', 'Colgate Strong Teeth Tooth Paste 200g'], ['Soap', 'Dove Cream Beauty Bathing Bar'], ['Detergent', 'Surf Excel Matic 4 kg'],
-  ['Eggs', 'Farm Fresh Anda 6 pcs'], ['Coconut oil', 'Parachute Coconut Oil 200 ml']];
+  ['Eggs', 'Farm Fresh Anda 6 pcs'], ['Coconut oil', 'Parachute Coconut Oil 200 ml'],
+  ['तुप', 'Patanjali Cow Ghee'], ['गाईचे तूप', 'Patanjali Cow Ghee 1 L'], ['साजूक तूप', 'Govardhan Ghee'], ['चिनी', 'Madhur Sugar 1 kg']];
 for (const [e, i] of SURE) { const sc = L.score(e, i); ok(`match "${e}" ← "${i}"`, sc >= L.SURE, sc); }
 const ASK = [['Butter', 'Peanut Butter Crunchy'], ['Milk', 'Milk Bikis Biscuit'], ['Coconut oil', 'Fortune Soya Oil']];
 for (const [e, i] of ASK) { const sc = L.score(e, i); ok(`ask "${e}" ← "${i}"`, sc >= L.ASK && sc < L.SURE, sc); }
 const NO = [['Butter', 'Fortune Soya Oil'], ['Salt', 'Colgate Strong Teeth'], ['Shampoo', 'Lux Soap 100 g'], ['Milk', 'Dairy Milk Silk']];
 for (const [e, i] of NO) { const sc = L.score(e, i); ok(`no match "${e}" ← "${i}"`, sc < L.ASK, sc); }
+{ // learning from the shopper: a brand no word list knows, a pack size later, a typo; a "No" stops the ask
+  let lk = L.teach([], 'Masala', 'Everest Kitchen King 100 g', 1);
+  ok('learned: "Kitchen King" for Masala, also the 50 g pack and an OCR typo', L.score('Masala', 'Everest Kitchen King 50g', lk) === 1 && L.score('Masala', 'Everest Kitchen Kinq', lk) === 1, L.score('Masala', 'Everest Kitchen King 50g', lk));
+  ok('learned: another Everest product is not taken for it', L.score('Masala', 'Everest Turmeric Powder', lk) < 1);
+  lk = L.teach(lk, 'Butter', 'Amul Lite Spread', 0);
+  ok('learned: "No" keeps a product off that entry', L.score('Butter', 'Amul Lite Spread 100 g', lk) < L.ASK && L.score('Butter', 'Amul Butter', lk) >= L.SURE);
+  lk = L.teach(lk, 'Masala', 'Everest Kitchen King 100g', 1);
+  ok('learned: the same answer twice is kept once', lk.length === 2, lk.length);
+  const F = require('../family.js'), m = F.merge({ links: [{ e: 'a', i: 'b', y: 1, at: 1 }] }, { links: [{ e: 'a', i: 'b', y: 0, at: 2 }, { e: 'c', i: 'd', y: 1, at: 3 }] });
+  ok('learned matches sync: newest answer wins, both phones\' answers kept', m.links.length === 2 && m.links.find(l => l.e === 'a').y === 0, m.links);
+}
 const wheat = { name: 'Wheat', q: 10000, u: 'g' }, bag = { name: 'Aashirvaad Atta 5 kg', qty: 1, unit: 'pc', qu: 'pc' };
 ok('count up: one 5 kg bag of 10 kg', L.remain(wheat, [bag]) === 5000, L.remain(wheat, [bag]));
 ok('count up: two 5 kg bags tick 10 kg', L.remain(wheat, [bag, bag]) === 0);
 ok('count up: soap 3 of 5', L.got({ q: 5, u: 'pc' }, [{ name: 'Lux', qty: 2, unit: 'pc' }, { name: 'Dove', qty: 1, unit: 'pc' }]) === 3);
 ok('count up: loose 500 g by weight', L.remain({ q: 500, u: 'g' }, [{ name: 'Butter', qty: 0.5, qu: 'kg', unit: 'kg' }]) === 0);
+{ // "₹11 Off" is a discount, never the price: a real photo whose label cell lost the "MRP 145 DMart Price 134" line
+  const cut = [{ text: '11', mean: 1, box: [[148, 4], [489, 4], [489, 207], [148, 207]] }, { text: 'Off', mean: 0.83, box: [[499, 137], [625, 137], [625, 186], [499, 186]] },
+    { text: 'पॅराशूट खोबरेल तेल (200 मिली)', mean: 0.96, box: [[21, 206], [619, 201], [619, 264], [21, 268]] }, { text: 'Parachute Coconut Oil 200 Ml', mean: 0.92, box: [[27, 278], [605, 272], [605, 312], [27, 317]] }];
+  const r = parse(cut), full = parse(cut.concat([{ text: 'MRP 145 DMart Price 134', mean: 0.94, box: [[30, 340], [600, 340], [600, 380], [30, 380]] }]));
+  ok('discount only ("₹11" + "Off" beside it): no price, not sure (was a wrong ₹11)', r.price == null && !r.sure, [r.price, r.why]);
+  ok('discount + MRP + store price: ₹134, sure, maths checks out', full.price === 134 && full.mrp === 145 && full.sure && /maths/.test(full.why), [full.price, full.why]);
+}
+{ // a 2×2 grid of labels read as one cell: the reader joins text across labels ("279 185", "MRP 379/ MRP 235/-")
+  const { split, pick } = require('../parser.js'), b = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const grid = [['279 185', 10, 212, 287, 292], ['Only Onl', 129, 265, 306, 284], ['RainbowSoftPlayToyTeddy Dimpy Soft Toy', 3, 274, 310, 309], ['MRP 379/ MRP 235/-', 6, 291, 295, 323],
+    ['199 349', 3, 329, 286, 405], ['Only Onl', 130, 381, 307, 396], ['Soft Toy Cute Husky Dog Soft Toy CuteDoll(40 Cm', 2, 393, 310, 418], ['MRP 349 MRP 449/', 9, 412, 289, 432]]
+    .map(([text, ...q]) => ({ text, mean: 0.9, box: b(...q) }));
+  const G = split(grid), at = (x, y) => parse(G[pick(G, x, y)].lines), got = [at(70, 260), at(230, 260), at(70, 380), at(230, 380)].map(r => [r.price, r.mrp, r.sure]);
+  ok('grid of 4 labels joined by the reader: each aim gets its own label, sure', JSON.stringify(got) === JSON.stringify([[279, 379, true], [185, 235, true], [199, 349, true], [349, 449, true]]), got);
+  const one = split([['₹32.50', 132, 10, 730, 200], ['MRP46.00', 320, 210, 551, 250], ['Britannia Good', 283, 260, 597, 300], ['Day 200 g', 336, 310, 546, 350]].map(([text, ...q]) => ({ text, mean: 0.9, box: b(...q) })));
+  ok('one label with decimal prices is not cut ("32.50" is one number)', one.length === 1 && parse(one[0].lines).price === 32.5, one.length);
+}
 ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200 && L.pack('Maggi 4 x 70 g').q === 280);
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
 ok('dozen: 2 dozen on the list, 1 dozen in the cart → 12 left', L.remain({ q: 24, u: 'pc' }, [{ name: 'Banana', qty: 1, qu: 'dz', unit: 'dz' }]) === 12);
 ok('dozen: estimate 24 pcs at ₹48/dozen', L.cost({ q: 24, u: 'pc' }, { name: 'Banana', price: 48, unit: 'dz' }, 24) === 96);
-{ // a photo of a paper list → one item per line for the paste box
-  const bx = (text, x, y, w = 200, h = 30) => ({ text, box: [[x, y], [x + w, y + 2], [x + w, y + h + 2], [x, y + h]] });
-  const t = L.fromOCR([bx('Shopping List', 100, 0), bx('Butter', 20, 60, 120), bx('- 500gm', 170, 64, 100), bx('Rice 5kg', 520, 62), bx('साखर', 20, 120, 90),
-    bx('1 किलो', 130, 118, 90), bx('Dal 1kg', 520, 121), bx('✓ Soap x5', 20, 180), bx('12/12/26', 520, 182)]);
-  ok('paper list: rows joined, two columns split, heading/date/tick dropped', t === 'Butter - 500gm\nRice 5kg\nसाखर 1 किलो\nDal 1kg\nSoap x5', t);
-  const one = t => L.fromOCR([bx(t, 0, 0, 900)]);
-  ok('paper list: letters read for digits next to a unit (skg, i dozen, । किलो, x s)', one('sugar ikg') === 'sugar 1kg' && one('eggs i dozen') === 'eggs 1 dozen' && one('दाल । किलो') === 'दाल 1 किलो' && one('soap x s') === 'soap x 5' && one('Lays 2s') === 'Lays 2s', [one('sugar ikg'), one('eggs i dozen')]);
-  ok('paper list: two columns read as one line are split after the first amount', one('rice skg oil丨litre') === 'rice 5kg\noil 1 litre' && one('Tea powder 250g pack') === 'Tea powder 250g pack', one('rice skg oil丨litre'));
-  ok('paper list: Devanagari names snap to the word list (दध → दूध, कांढा → कांदा), unknown words stay', one('दध 2 लीटर') === 'दूध 2 लीटर' && one('कांढा 3 किलो') === 'कांदा 3 किलो' && one('कांद़ा') === 'कांदा' && one('ढाल') === 'दाल' && one('मेथी 1') === 'मेथी 1', [one('दध 2 लीटर'), one('ढाल')]);
-  ok('paper list: Marathi heading "खरेदी यादी" dropped, nothing read → empty', L.fromOCR([bx('खरेदी यादी', 0, 0), bx('दूध 1 लीटर', 0, 50)]) === 'दूध 1 लीटर' && L.fromOCR([bx('खरेढ़ी याढ़ी', 0, 0)]) === '' && L.fromOCR([]) === '');
+{ // a photo of a paper list → the AI reader → one item per line for the paste box (the list parser reads it like a typed list)
+  const AI = require('../ai.js');
+  const txt = AI._listLines(AI._parseJSON('```json\n{"items":[{"name":"Atta","qty":5,"unit":"kg"},{"name":"दूध","qty":2,"unit":"pc"},{"name":"केळी","qty":1,"unit":"dozen"},{"name":"Salt"},{"name":"  "},{"name":"Oil","qty":"0.5","unit":"l"},{"name":"साखर","qty":500,"unit":"g"}]}\n```'));
+  ok('paper list (AI): items → "name - amount" lines, blank names dropped', txt === 'Atta - 5 kg\nदूध - 2\nकेळी - 1 dozen\nSalt\nOil - 0.5 l\nसाखर - 500 g', txt);
+  const es = L.parseLines(txt);
+  ok('paper list (AI): the lines parse into list entries (5 kg, 2 pc, 12 pc, 500 ml, 500 g)', es.length === 6 && es[0].q === 5000 && es[0].u === 'g' && es[1].q === 2 && es[2].q === 12 && es[4].q === 500 && es[4].u === 'ml' && es[5].q === 500, es);
+  ok('paper list (AI): no items / not JSON → empty or an AI error', AI._listLines({}) === '' && AI._listLines({ items: 'x' }) === '' && (() => { try { AI._parseJSON('sorry'); return false } catch (e) { return e.code === 'format' } })());
+  ok('AI: the app picks the model per vendor; a stored model or unknown vendor is ignored', AI.modelOf({ provider: 'anthropic', model: 'something-else' }) === 'claude-haiku-5-5' && AI.modelOf({ provider: 'mistral' }) === 'gemini-3.5-flash-lite' && JSON.parse(AI._request({ provider: 'openrouter', key: 'k', model: 'x' }, 'AA', 'image/jpeg', 'p')[1].body).model === 'google/gemini-3.5-flash-lite' && Object.keys(AI.providers).join() === 'gemini,anthropic,openai,openrouter');
 }
 ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40, unit: 'kg' }, 10000) === 400);
 (async () => {
