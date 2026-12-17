@@ -59,12 +59,28 @@ const LOOSE = [
   ['per 100 g', lab([['Cashew W320', 44], ['₹ 95 per 100 g', 120]]), 950, 'kg', null, 'cashew'],
   ['oil per litre + MRP/kg', lab([['Groundnut Oil Loose', 44], ['MRP ₹ 210 /ltr', 36], ['₹ 185 /ltr', 130]]), 185, 'l', 210, 'groundnut'],
   ['hindi प्रति किलो', lab([['Sugar', 44], ['₹ 46 प्रति किलो', 130]]), 46, 'kg', null, 'sugar'],
+  ['per dozen', lab([['Banana Robusta', 44], ['₹ 48 /dozen', 130]]), 48, 'dz', null, 'banana'],
+  ['marathi प्रति डझन + MRP/dz', lab([['केळी', 44], ['MRP ₹ 60/dz', 36], ['₹ 50 प्रति डझन', 130]]), 50, 'dz', 60, 'केळी'],
 ];
 for (const [k, lines, p, u, mrp, nm] of LOOSE) {
   const r = parse(lines); total++;
   const ok = r.price === p && r.unit === u && r.mrp === mrp && r.name.toLowerCase().includes(nm);
   if (ok) pass++;
   console.log(`${ok ? 'OK ' : 'XX '}${k.padEnd(34)} ₹${r.price}/${r.unit} mrp ${r.mrp} ${r.sure ? 'sure' : 'CHECK'} | ${r.name} | ${r.why}`);
+}
+{ // the back of a pack (no shelf label): only the printed MRP; dates, batch, licence and helpline numbers never
+  const PACKS = [
+    ['pack: biscuit back (dates, FSSAI, helpline)', ['Parle-G Original Gluco Biscuits', 'Net Wt. 250 g', 'MRP ₹ 25.00 (Incl. of all taxes)', 'Unit Sale Price ₹ 0.10/g', 'Pkd. 05/2026  Batch No. B2345', 'Best before 6 months from packaging', 'FSSAI Lic. No. 10012022000123', 'Customer care 1800 266 1919'], 25, true, 'parle'],
+    ['pack: oil, USP per 100 ml is not a loose rate', ['Fortune Sunflower Oil', 'Net Qty: 1 L', 'M.R.P. Rs. 189.00 incl. of all taxes', 'USP: Rs 18.90 per 100 ml', 'Mfd: 12/2025', 'Use by 9 months'], 189, true, 'fortune'],
+    ['pack: Hindi अधिकतम खुदरा मूल्य', ['टाटा नमक', 'शुद्ध वजन: 1 किग्रा', 'अधिकतम खुदरा मूल्य ₹ 28.00 (सभी करों सहित)', 'पैक तिथि: 10/2026', 'बैच संख्या T123'], 28, true, 'टाटा'],
+    ['pack: no MRP → no price, not a date', ['Ingredients: Wheat flour, sugar, edible oil', 'Allergen: contains wheat', 'Mfd 12/2025 batch 5567'], null, false, ''],
+  ];
+  for (const [k, ls, p, sure, nm] of PACKS) {
+    const r = parse(ls.map((text, i) => ({ text, mean: 0.93, box: [[0, i * 40], [500, i * 40], [500, i * 40 + 30], [0, i * 40 + 30]] }))); total++;
+    const ok = r.price === p && r.sure === sure && (r.price == null || r.mrp === p) && r.name.toLowerCase().includes(nm) && (r.price == null || /pack/.test(r.why));
+    if (ok) pass++;
+    console.log(`${ok ? 'OK ' : 'XX '}${k.padEnd(34)} ₹${r.price} ${r.sure ? 'sure' : 'CHECK'} | ${r.name} | ${r.why}`);
+  }
 }
 { // a packed product's "₹100 per kg" small print must not replace its pack price
   const r = parse(lab([['Daawat Basmati Rice 5 kg', 44], ['₹ 60 OFF', 150], ['MRP ₹ 560', 38], ['₹ 100 per kg', 26]])); total++;
@@ -111,6 +127,19 @@ ok('count up: soap 3 of 5', L.got({ q: 5, u: 'pc' }, [{ name: 'Lux', qty: 2, uni
 ok('count up: loose 500 g by weight', L.remain({ q: 500, u: 'g' }, [{ name: 'Butter', qty: 0.5, qu: 'kg', unit: 'kg' }]) === 0);
 ok('pack size: "2o0ml" OCR, "4 x 70 g"', L.pack('Parachute Oil 2o0ml').q === 200 && L.pack('Maggi 4 x 70 g').q === 280);
 ok('estimate: 5 kg left from a ₹250 5 kg bag', L.cost(wheat, { name: 'Atta 5 kg', price: 250, unit: 'pc' }, 5000) === 250);
+ok('dozen: 2 dozen on the list, 1 dozen in the cart → 12 left', L.remain({ q: 24, u: 'pc' }, [{ name: 'Banana', qty: 1, qu: 'dz', unit: 'dz' }]) === 12);
+ok('dozen: estimate 24 pcs at ₹48/dozen', L.cost({ q: 24, u: 'pc' }, { name: 'Banana', price: 48, unit: 'dz' }, 24) === 96);
+{ // a photo of a paper list → one item per line for the paste box
+  const bx = (text, x, y, w = 200, h = 30) => ({ text, box: [[x, y], [x + w, y + 2], [x + w, y + h + 2], [x, y + h]] });
+  const t = L.fromOCR([bx('Shopping List', 100, 0), bx('Butter', 20, 60, 120), bx('- 500gm', 170, 64, 100), bx('Rice 5kg', 520, 62), bx('साखर', 20, 120, 90),
+    bx('1 किलो', 130, 118, 90), bx('Dal 1kg', 520, 121), bx('✓ Soap x5', 20, 180), bx('12/12/26', 520, 182)]);
+  ok('paper list: rows joined, two columns split, heading/date/tick dropped', t === 'Butter - 500gm\nRice 5kg\nसाखर 1 किलो\nDal 1kg\nSoap x5', t);
+  const one = t => L.fromOCR([bx(t, 0, 0, 900)]);
+  ok('paper list: letters read for digits next to a unit (skg, i dozen, । किलो, x s)', one('sugar ikg') === 'sugar 1kg' && one('eggs i dozen') === 'eggs 1 dozen' && one('दाल । किलो') === 'दाल 1 किलो' && one('soap x s') === 'soap x 5' && one('Lays 2s') === 'Lays 2s', [one('sugar ikg'), one('eggs i dozen')]);
+  ok('paper list: two columns read as one line are split after the first amount', one('rice skg oil丨litre') === 'rice 5kg\noil 1 litre' && one('Tea powder 250g pack') === 'Tea powder 250g pack', one('rice skg oil丨litre'));
+  ok('paper list: Devanagari names snap to the word list (दध → दूध, कांढा → कांदा), unknown words stay', one('दध 2 लीटर') === 'दूध 2 लीटर' && one('कांढा 3 किलो') === 'कांदा 3 किलो' && one('कांद़ा') === 'कांदा' && one('ढाल') === 'दाल' && one('मेथी 1') === 'मेथी 1', [one('दध 2 लीटर'), one('ढाल')]);
+  ok('paper list: Marathi heading "खरेदी यादी" dropped, nothing read → empty', L.fromOCR([bx('खरेदी यादी', 0, 0), bx('दूध 1 लीटर', 0, 50)]) === 'दूध 1 लीटर' && L.fromOCR([bx('खरेढ़ी याढ़ी', 0, 0)]) === '' && L.fromOCR([]) === '');
+}
 ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40, unit: 'kg' }, 10000) === 400);
 (async () => {
   console.log('--- family sync ---');
@@ -157,5 +186,11 @@ ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40
   ok('devarec: CTC decode merges repeats, blanks split them', dec.text === 'ककम₹1' && Math.round(dec.confidence) === 90, dec);
   ok('fixRupee: "३ 45" before a number → ₹45', HY.fixRupee('एमआरपी ३ 45', 'MRP 45') === 'एमआरपी ₹45');
   ok('fixRupee: "२84" → ₹84 only when the main model read 84', HY.fixRupee('मूल्य २84', 'R84') === 'मूल्य ₹84' && HY.fixRupee('मूल्य २84', '284') === 'मूल्य २84');
+  // every English text in index.html has Hindi and Marathi (lang.js); t`…` fills {0} {1} and drops unused ones
+  const I18N = require('../lang.js'), chk = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'i18n-check.cjs')], { encoding: 'utf8' });
+  ok('i18n: every app text has Hindi and Marathi', chk.status === 0, chk.stdout.split('\n').filter(l => /missing|BAD|^\s+"/.test(l)).slice(0, 8).join(' | '));
+  I18N.use('mr'); const n = 3;
+  ok('i18n: t`` places values and drops the plural s (मराठी)', I18N.t`Added ${n} item${n === 1 ? '' : 's'} to your list` === 'यादीत 3 वस्तू जोडल्या' && I18N.tx('Cart is empty') === 'कार्ट रिकामे आहे' && I18N.tx('no such key') === 'no such key', I18N.t`Added ${n} item${'s'} to your list`);
+  I18N.use('en'); ok('i18n: English is the key', I18N.t`Added ${n} item${n === 1 ? '' : 's'} to your list` === 'Added 3 items to your list');
   console.log(`\n${pass}/${total} passed`);
 })();

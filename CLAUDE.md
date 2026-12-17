@@ -13,13 +13,14 @@ only as an opt-in power-user extra) before adding features.
 
 | File | Role |
 | --- | --- |
-| `index.html` | The whole UI + app logic in one inline `<script>`: camera + shutter → capture preview (qty/unit/price) → background reading queue (`JOBS`, `pump`, `runJob`, `applyRead`), cart rows (keyed re-render), item sheet, budget, start-of-visit continue/new prompt, history, settings, tuning samples, SW registration/update bar. Exposes `window.__shelfscan` test hooks. Loads `parser.js`, `hybrid.js`, `aim.js`, `ai.js`, `list.js`, `family.js` as classic scripts (`vendor/qrcode.js`, `vendor/jsQR.js` lazily). Family sync UI: `famStart`, `famMsg`, `famFlush` (changes collected by `stamp()` in `OUT`). One list (`render`: To buy = open `S.list` entries, In cart = items, Extras; list entries edit in the item sheet via `openSheet(null, entry)`, no price = to buy), `autoMatch` + `planQty` (a match takes the planned amount unless `user.qty`), `carryList`, paste sheet `#pSheet`. |
+| `index.html` | The whole UI + app logic in one inline `<script>`: camera + shutter → capture preview (qty/unit/price) → background reading queue (`JOBS`, `pump`, `runJob`, `applyRead`), cart rows (keyed re-render), item sheet, budget, start-of-visit continue/new prompt, history, settings, tuning samples, SW registration/update bar. Exposes `window.__shelfscan` test hooks. Loads `parser.js`, `hybrid.js`, `aim.js`, `ai.js`, `list.js`, `family.js` as classic scripts (`vendor/qrcode.js`, `vendor/jsQR.js` lazily). Family sync UI: `famStart`, `famMsg`, `famFlush` (changes collected by `stamp()` in `OUT`). One list (`render`: To buy = open `S.list` entries, In cart = items, Extras; list entries edit in the item sheet via `openSheet(null, entry)`, no price = to buy), `autoMatch` + `planQty` (a match takes the planned amount unless `user.qty`), `carryList`, paste sheet `#pSheet` (also `paperText`: a photo of a paper list → reader with `minMean` 0 → `ShopList.fromOCR` → the box, never straight into the list). |
+| `lang.js` | App language (English · हिन्दी · मराठी) `I18N`: English text is the key; `tx('…')` plain, `t\`…${x}…\`` built from pieces (`{0}` placeholders; Hindi/Marathi may drop the plural `s`), `dom()` translates the page's fixed text at start (`[data-t]` = whole innerHTML, `[data-nt]` = leave alone). Loaded first. Browser + Node. |
 | `aim.js` | `Aim.cell(imageData, ax, ay)`: finds the printed cell (label frame / dividers) around the aim point *before* OCR, because PaddleOCR merges text across neighbouring labels. Then `parser.split`/`pick` choose the label inside the cell. Browser + Node. |
 | `ocr-worker.js` | Runs `ocr/ocr.bundle.js` in a Web Worker so the UI never blocks during OCR; shims `Image` (→ createImageBitmap) and `document.createElement('canvas')` (→ OffscreenCanvas). `index.html` falls back to page-thread OCR if it fails. Tesseract (Hindi/Marathi) already runs in its own worker. |
-| `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
+| `parser.js` | Label understanding engine. `parse(lines, memory?)` → `{name, price, mrp, offer, sure, why, alts}`; `learn(memory, result, item)` learns from user corrections. Pack mode: text from the back of a pack (≥2 `PACK_RE` markers, no `SHELF_RE` selling words) takes only the printed MRP (`why` 'MRP printed on the pack'), so dates / batch / helpline numbers never become a price. UMD-style IIFE: sets `self.parseLabel/learnLabel` in the browser, `module.exports = {parse, learn}` in Node. |
 | `hybrid.js` | Hybrid OCR glue: PaddleOCR finds/reads lines, a second reader re-reads suspect/Devanagari lines in two phases (`run(..., {paddle:true})` + `fixRupee` for the Paddle Devanagari model). Runs in browser and Node. |
 | `devarec.js` | PP-OCRv5 Devanagari line reader (pre/post-processing only: 48 px BGR input, CTC decode). Used in `ocr-worker.js` (`rec` message), the page fallback and `tools/hybrid-run.mjs` (`REC=dir`). Browser + Node. |
-| `list.js` | Shopping list engine `ShopList`: `parseLines` ("Wheat - 10kg" → {name, q:10000, u:'g'}), `score` (list entry vs scanned name: EN/Hinglish/HI/MR word groups + OCR-typo tolerance; ≥`SURE` ticks, ≥`ASK` asks), `pack`/`got`/`remain`/`cost`. Browser + Node. |
+| `list.js` | Shopping list engine `ShopList`: `parseLines` ("Wheat - 10kg" → {name, q:10000, u:'g'}), `score` (list entry vs scanned name: EN/Hinglish/HI/MR word groups + OCR-typo tolerance; ≥`SURE` ticks, ≥`ASK` asks), `pack`/`got`/`remain`/`cost` (a dozen = 12 pc), `fromOCR` (paper list: rows, two columns, headings, digits read as letters next to a unit, Devanagari names snapped to the word list). Browser + Node. |
 | `family.js` | Family sync `Family`: pairing link/key (`newKey`, `link`, `parseLink`), relay room = SHA-256 of key, `seal`/`open` (deflate + AES-GCM, HKDF from key), pure `merge` (newest `u` per item, `ut` per list entry, tombstones), `parts` (split under relay limit), `connect` (WebSocket, back-off reconnect). Browser + Node. |
 | `ai.js` | Optional BYOK cloud double-check (`AI.readLabel/listModels/test`, provider registry `AI.providers`: Gemini, Anthropic, OpenAI, OpenRouter, OpenAI-compatible ones). Calls vendors directly from the browser. |
 | `sw.js` | Service worker. Two caches: `SHELL` (`cart-shell-v${VERSION}`) for app files, `OCR` (`cart-ocr-v1`) for the ~48 MB models. Updates wait for the user to tap Reload. |
@@ -31,7 +32,7 @@ only as an opt-in power-user extra) before adding features.
 
 ## Commands
 
-- Unit tests (must stay green, currently 109/109): `node tools/test-suite.cjs`
+- Unit tests (must stay green, currently 126/126): `node tools/test-suite.cjs` (includes `tools/i18n-check.cjs`: every English text in index.html needs Hindi + Marathi in `lang.js`; `node tools/i18n-check.cjs keys` lists them)
 - Parser accuracy on a fixture set: `node tools/evalset.cjs tools/fixtures/syn_hold` (add `all` or a format name as 2nd arg for verbose misses).
   Hindi/Marathi: `OCRF=ocr_hybrid.json node tools/evalset.cjs tools/fixtures/deva5_hold` (OCR from the app's reader: PaddleOCR + the
   Devanagari model; tune on `deva5_train`). `deva_hold`/`deva_train` hold older Tesseract-era OCR output, kept for comparison.
@@ -70,7 +71,7 @@ only as an opt-in power-user extra) before adding features.
   `S.list` entries: `{id, name, q, u:'pc'|'g'|'ml', ut (last edit), done?, by?}` (careful: `u` is the unit here, not the edit time); deletions in `S.listDel` (`done` true/false only when ticked by hand; otherwise progress is counted from the cart). `u` (last edit time)
   and `S.deleted` (tombstones) are kept so paired phones can merge later. Full photos are in IndexedDB `shelfscan-photos` (store `p`, key = item id);
   `prunePhotos` drops ones whose item is gone. Tap-to-re-read (`reaim`) re-queues the job with a new aim point.
-  `unit` is the price basis (`pc` | `kg` | `l`); `qu` is the quantity unit (`pc` | `kg` | `g` | `l` | `ml`), so 500 g of a
+  `unit` is the price basis (`pc` | `kg` | `l` | `dz`); `qu` is the quantity unit (`pc` | `kg` | `g` | `l` | `ml` | `dz`), so 500 g of a
   ₹42/kg item is `{price:42, unit:'kg', qty:500, qu:'g'}`. `status`: `reading` | `ai` | `failed` (absent = done).
   `user` marks fields the shopper typed while the label was being read; `applyRead` never overwrites those.
 - Responsiveness rules: never do OCR or other heavy work on the page thread (use the worker / queue); the shutter must
@@ -86,12 +87,13 @@ only as an opt-in power-user extra) before adding features.
 - `list.js` word groups: keep English, Hinglish, Hindi and Marathi spellings together when adding products.
 - `parser.js` matches English plus Hindi/Marathi price words and Devanagari digits (०-९); keep both when adding keywords.
 - localStorage keys (all prefixed `cartTotal.`): `v1` (cart/budget/history), `memory.v1` (learned names/price words),
-  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `family.v1` (family key, member names, `seen`: last sync time per phone), `name`, `device`, `awake` (keep the screen on), `relay` (test override), `offline`, `dismiss.*`. (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
+  `tuning.v1` (saved samples), `ai.v1` (AI settings + key), `family.v1` (family key, member names, `seen`: last sync time per phone), `name`, `device`, `awake` (keep the screen on), `relay` (test override), `offline`, `dismiss.*`, `lang` (`en`|`hi`|`mr`), `big` (large text). (`gcid`, `drive.v1`, `share.v1`, `dev` belonged to the
   removed Drive sync; the app deletes them on start.)
   Changing a stored shape needs a migration or a new versioned key.
 - AI keys stay on-device and go only to the chosen vendor. Anthropic browser calls need the
   `anthropic-dangerous-direct-browser-access` header.
 - Rebuilding the OCR bundle (`cd tools && node build.mjs`, see README): `build.mjs` patches @gutenye's Recognition.js so
   the 0.5 confidence cut-off reads `globalThis.OCR_MIN_MEAN` (low-confidence lines hide Devanagari).
+- **Every user-visible text goes through `tx`/`t`** and gets Hindi + Marathi in `lang.js` (the test suite fails otherwise). Keep `t`/`tx` free: a local variable named `t` or `tx` in a function that translates breaks it (`Zoom()` pans with its own `tx`, so it uses `I18N.tx`).
 - Code style: compact, dense JS (short helpers, long lines, few comments except a header block per module explaining
   the design). Match it.

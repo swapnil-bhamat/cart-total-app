@@ -11,9 +11,9 @@
 // 4. Memory learned from the shopper's corrections: OCR name → real name,
 //    and new price words ("smart buy", "member price"…).
 //
-// 5. Loose items priced by weight/volume ("Wheat ₹15/kg", "₹4 per 100 g"): price is per kg or litre, unit 'kg' | 'l'.
+// 5. Loose items priced by weight/volume or by the dozen ("Wheat ₹15/kg", "₹4 per 100 g", "Banana ₹48/dozen"): price is per kg, litre or dozen, unit 'kg' | 'l' | 'dz'.
 //
-// parseLabel(lines, memory?) → {name, price, mrp, unit:'pc'|'kg'|'l', offer, sure, why, alts:[{price, why}]}
+// parseLabel(lines, memory?) → {name, price, mrp, unit:'pc'|'kg'|'l'|'dz', offer, sure, why, alts:[{price, why}]}
 // learnLabel(memory, result, finalItem) → memory (mutated)
 // splitLabels(lines) → [{lines, box}] one group per label in the photo · pickLabel(groups, x, y) → index aimed at
 (function (root) {
@@ -27,8 +27,12 @@
   const OFF_RE = /\b(off|save|saving|discount|less|kam)\b|छू\s*[टत]|सू\s*[टत]|बचत|बचाएं|वाचवा|सवलत|छट\b/i;
   const ONLY_RE = /\b(only|onl|0nly)\b|केवल|सिर्फ|फक्त|मात्र/i;
   const UNIT_AFTER = /^\s*(?:\/|per\s*)?\s*(किलो|ग्राम|ग्रॅम|मिली|मि\.ली|लीटर|लिटर|नग|पीस|सें\.?मी|वॅट|वाट|ml|l\b|ltr|litre|liter|g\b|gm|gms|gram|kg|kgs|w\b|watt|cm|mm|m\b|pcs|pc|pieces|n\b|nos|sheets|tabs|caps|year|years|yr|yrs|month|months|days|inch|in\b|"|x\b|s\b)/i;
-  const PER_RE = /(per|\/|er)\s*(kg|g|gm|100\s*g|100\s*ml|ml|l|ltr|litre|unit|pc|piece|sheet)\b|प्रति\s*(किलो|नग|ग्राम|लीटर)|दर\s*किलो/i;
+  const PER_RE = /(per|\/|er)\s*(kg|g|gm|100\s*g|100\s*ml|ml|l|ltr|litre|unit|pc|piece|sheet|dozen|doz|dz)\b|प्रति\s*(किलो|नग|ग्राम|लीटर|दर्जन|डझन)|दर\s*(किलो|डझन)/i;
   const BOILER = /(final price on the product|inclusive of all taxes|incl\.? of all taxes|conditions apply|discount on mrp|price on the product|best before|mfg|pkd|use by|lot no|batch|net qty|unit sale price|t\s*&\s*c|offer valid|while stocks last|new arrival|dmart|d-mart|reliance|smart bazaar|more\b|star bazaar|spar\b)/ig;
+  // printed on the back of packs, not on shelf labels (a pack photo has ≥ 2 of these and no selling-price words)
+  const PACK_RE = /\b(net\s*(?:wt|weight|qty|quantity|content)|pkd|packed\s*on|mfd|mfg|manufactured|batch|b\.\s*no|lot\s*no|best\s*before|use\s*by|expiry|fssai|customer\s*care|consumer\s*care|ingredients|allergen|u\.?s\.?p\b|unit\s*sale\s*price|marketed\s*by)|शुद्ध\s*वजन|निव्वळ\s*वजन|शुद्ध\s*मात्रा|पैक\s*तिथि|पॅकिंग|बैच|उत्पादन\s*तिथि|सामग्री|घटक/ig;
+  const PACK_1 = new RegExp(PACK_RE.source, 'i');
+  const SHELF_RE = /(our|d\s*-?\s*mart|selling|offer|special|deal|sale|member|club|smart|promo|final|best|net)\s*price|\b(only|save|saving|off|discount)\b|you\s*pay|डीमार्ट|हमारा|हमारी|आमची|विक्री|विक्रय|बिक्री|ऑफर|विशेष|खास|सौदा|छूट|सूट|सवलत|बचत|केवल|फक्त|सिर्फ/i;
   const RUPEE_JUNK = /[₹天¥{}%«»<>¢€£?]|\bRs\.?|\bINR\b/gi;
 
   const hgt = b => Math.hypot(b[3][0] - b[0][0], b[3][1] - b[0][1]) || Math.abs(b[2][1] - b[0][1]) || 1;
@@ -51,13 +55,14 @@
     return 1 - p[n] / Math.max(m, n);
   }
 
-  // "/kg", "per 100 g", "प्रति किलो" → price basis: unit sold by (kg | l) and the factor to a price per that unit
+  // "/kg", "per 100 g", "प्रति किलो", "/dozen" → price basis: unit sold by (kg | l | dz) and the factor to a price per that unit
   function basisOf(s) {
-    const m = String(s).match(/(?:per|\/|प्रति|दर)\s*(100\s*g(?:m|ms)?|100\s*ml|500\s*g(?:m|ms)?|kgs?|किलो|ग्राम|ग्रॅम|g(?:m|ms)?|ltrs?|litres?|liters?|लीटर|लिटर|l|ml|मिली)\b/i)
-      || String(s).match(/(?:^|\s)(किलो|लीटर|लिटर)/);
+    const m = String(s).match(/(?:per|\/|प्रति|दर)\s*(100\s*g(?:m|ms)?|100\s*ml|500\s*g(?:m|ms)?|kgs?|किलो|ग्राम|ग्रॅम|g(?:m|ms)?|ltrs?|litres?|liters?|लीटर|लिटर|l|ml|मिली|dozen|doz|dz|दर्जन|डझन)(?![a-z])/i)
+      || String(s).match(/(?:^|\s)(किलो|लीटर|लिटर|दर्जन|डझन)/);
     if (!m) return null;
     const u = m[1].toLowerCase().replace(/\s+/g, '');
     if (/^(kgs?|किलो)$/.test(u)) return { unit: 'kg', mult: 1, txt: 'kg' };
+    if (/^(dozen|doz|dz|दर्जन|डझन)$/.test(u)) return { unit: 'dz', mult: 1, txt: 'dozen' };
     if (/^100g/.test(u)) return { unit: 'kg', mult: 10, txt: '100 g' };
     if (/^500g/.test(u)) return { unit: 'kg', mult: 2, txt: '500 g' };
     if (/^(g|gm|gms|ग्राम|ग्रॅम)$/.test(u)) return { unit: 'kg', mult: 1000, txt: 'g' };
@@ -179,7 +184,20 @@
     H.sort((a, b) => b.s - a.s);
     const best = H[0];
     const out = { name: '', price: null, mrp: null, unit: 'pc', offer, offerTxt, sure: false, why: '', alts: [] };
-    if (best) {
+    // ---------- the back of a pack (no shelf label): only the printed MRP counts ----------
+    // Dates, batch numbers, licence and helpline numbers must never become the price.
+    const packMarks = new Set((flat.match(PACK_RE) || []).map(w => w.toLowerCase().replace(/[^a-z\u0900-\u097f]/g, '').slice(0, 5)));
+    const pack = packMarks.size >= 2 && offer === '0' && !multi && !SHELF_RE.test(flat.replace(/unit\s*sale\s*price/ig, ' '));
+    if (pack) {
+      const ms = C.filter(c => c.mrp >= 7 && !c.alt && c.spec < 5 && c.unit < 5), vals = [...new Set(ms.map(c => c.val))];
+      if (vals.length) {
+        const top = ms.sort((a, b) => b.mrp - a.mrp)[0];
+        out.price = out.mrp = top.val; out.why = 'MRP printed on the pack';
+        const mark = /[₹天¥]\s*$|rs\.?\s*$/i.test(top.before) || /^\s*\/-/.test(top.l.t.slice(top.e)) || /\.\d\d$/.test(top.l.t.slice(top.s, top.e));
+        out.sure = vals.length === 1 && mark;   // one MRP, printed as a price
+        out.alts = vals.filter(v => v !== top.val).slice(0, 3).map(v => ({ price: v, why: 'MRP' }));
+      } else out.why = 'pack: no MRP found';
+    } else if (best) {
       out.price = best.price; out.mrp = best.mrp; out.why = best.why;
       const second = H.find(h => !near(h.price, best.price, 0.01));
       const gap = second ? best.s - second.s : 9;
@@ -201,7 +219,7 @@
     // ---------- loose items: only a rate per kg / litre is printed ("Wheat ₹15/kg") ----------
     // A packed product's "₹100 per kg" small print is ignored: the rate is used only when no pack price was found.
     const U = C.filter(c => c.unit >= 5 && !c.pct && !c.alt).map(c => ({ c, b: basisOf(c.after + ' ' + c.before.split(/\d/).pop()) })).filter(u => u.b);
-    if (U.length && (!best || (!best.f && !best.d && offer === '0' && !multi))) {
+    if (!pack && U.length && (!best || (!best.f && !best.d && offer === '0' && !multi))) {
       const rate = U.filter(u => u.c.mrp < 5).sort((a, b) => b.c.rel - a.c.rel)[0] || U[0];
       const mrpU = U.find(u => u !== rate && u.c.mrp >= 5 && u.b.unit === rate.b.unit);
       out.price = r2(rate.c.val * rate.b.mult); out.unit = rate.b.unit;
@@ -216,6 +234,7 @@
     const cand = [];
     for (const l of L) {
       if (l.c < 0.6 || /pric|produc|warr?a?n?t|inclusive|taxes|करांसहित|करोंसहित/i.test(l.t.replace(/\s/g, ''))) continue;
+      if (pack && (PACK_1.test(l.t) || MRP_RE.test(l.t))) continue;   // pack small print: weight, dates, batch, MRP line
       let t = l.t.replace(/(\d)\s*M\s*[1lI](?=\b|\)|$)/g, '$1 ml').replace(BOILER, ' ');
       // drop "MRP ₹94/-" and "Our Price 167" tokens but keep any name on the same line
       for (const w of PRICE_WORDS.filter(x => /[\u0900-\u097F]/.test(x))) t = t.split(w).join(' ');
@@ -224,7 +243,7 @@
       t = t.replace(new RegExp('(' + MRP_RE.source + ')\\.?' + NUMTOK, 'gi'), ' ').replace(new RegExp('(' + MRP_RE.source + ')\\.?', 'gi'), ' ');
       for (const w of priceWords.concat(['combo price', 'rate', 'you save', 'save'])) t = t.replace(new RegExp('\\b' + w.replace(/\s+/g, '\\s*') + '\\b' + NUMTOK, 'gi'), ' ');
       t = t.replace(/(combo\s*offer|flat|up\s*to|\d+\s*%\s*off|buy\s*\d*|get\s*\d*|free|you\s*save)/gi, ' ');
-      t = t.replace(/(?:\bper|\/|प्रति)\s*(?:100|500)?\s*(?:kgs?|gms?|g|ml|ltrs?|litres?|l|किलो|ग्राम|लीटर|लिटर)\b/gi, ' ');
+      t = t.replace(/(?:\bper|\/|प्रति|दर)\s*(?:100|500)?\s*(?:kgs?|gms?|g|ml|ltrs?|litres?|l|dozen|doz|dz|किलो|ग्राम|लीटर|लिटर|दर्जन|डझन)(?![a-z])/gi, ' ');
       t = t.replace(/\b(only|off|save|rs\.?|per\s*kg|each|combo|offer)\b/gi, ' ');
       t = t.replace(/(की\s*छूट|छूट|सूट|बचत|केवल|सिर्फ|फक्त|मात्र|मुफ्त|मोफत|फ्री|प्रति\s*नग|प्रति|कोई\s*भी|में|सर्व\s*करांसहित|सभी\s*करों\s*सहित|(\d\s*)?(पर|वर|के\s*साथ)\s*\d?|खरीदें|पाएं|घ्या)/g, ' ');
       t = t.replace(RUPEE_JUNK, ' ').replace(/(^|\s)\d+(\.\d+)?\s*\/-?/g, ' ');

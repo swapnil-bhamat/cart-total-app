@@ -163,7 +163,7 @@ dialog[open]{animation:up .18s ease-out}
 .li.done .lnm{text-decoration:line-through;color:var(--mute)}
 .lm{font-size:13px;color:var(--mute)}
 .lp{font-size:14px;font-weight:750;color:var(--gt);flex:none}
-.ptxt{width:100%;font:inherit;font-size:16px;min-height:150px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
+.ptxt{margin-top:10px;width:100%;font:inherit;font-size:16px;min-height:150px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
 .ptxt:focus{outline:2px solid var(--g);border-color:var(--g)}
 .noprice .opt{display:none}
 .xhead{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:#7a4b00;background:#fff1d6;border-radius:12px;padding:10px 12px;margin-top:6px}
@@ -171,6 +171,20 @@ dialog[open]{animation:up .18s ease-out}
 .hist details{padding:6px 0;border-bottom:1px solid var(--line)}
 .hist summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;min-height:36px;align-items:center}
 .hist ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.langs button{min-height:48px;font-size:16px}
+/* large text and buttons (Settings): for older eyes and fingers */
+html.big body{font-size:19px}
+html.big .nm,html.big .lnm{font-size:19px}html.big .meta,html.big .lm,html.big .st,html.big .for,html.big .note,html.big .zhint,html.big .code{font-size:16px}
+html.big .lt{font-size:21px}html.big .qty button{width:50px;height:50px}html.big .qty span{font-size:17px}
+html.big .big{min-height:60px;font-size:19px}html.big .nb{font-size:14px;min-height:64px}html.big .nb svg{width:28px;height:28px}
+html.big .fab{width:86px;height:86px;font-size:15px}html.big .nav .in{grid-template-columns:1fr 1fr 106px 1fr 1fr}
+html.big .secth{font-size:15px}html.big .secth b{font-size:16px}html.big .xhead{font-size:16px}
+html.big .f label{font-size:15px}html.big .f input,html.big .f select{font-size:20px;min-height:56px}html.big .ptxt{font-size:19px}
+html.big .sheet h2{font-size:24px}html.big .sheet h3{font-size:18px}html.big .tot .val{font-size:44px}html.big .tot .lbl,html.big .sub{font-size:15px}
+html.big .budget{font-size:16px}html.big .li{min-height:64px}html.big .ck{width:36px;height:36px}
+html.big .dupflag,html.big .pchips,html.big .aiflag{font-size:15px}html.big .pchips button,html.big .fix button,html.big .dupflag button{min-height:46px;font-size:16px}
+html.big .toast{font-size:17px}html.big .qrow>span,html.big .cprice{font-size:16px}html.big .units button{min-height:48px;font-size:16px}
+html.big .capr b{font-size:20px}html.big .shint,html.big .sstat{font-size:18px}html.big .awake small{font-size:15px}
 </style>
 </head>
 <body>
@@ -212,7 +226,7 @@ dialog[open]{animation:up .18s ease-out}
     <label><span id="fPriceL">Price ₹ each</span><input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <label class="opt">MRP ₹ (optional)<input id="fMrp" type="number" inputmode="decimal" step="0.01" min="0"></label>
     <div class="w chips" id="chips" hidden></div>
-    <label>Quantity<span class="qin"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"><select id="fQu" aria-label="Unit"><option value="pc">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="l">L</option><option value="ml">ml</option></select></span></label>
+    <label>Quantity<span class="qin"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"><select id="fQu" aria-label="Unit"><option value="pc">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="l">L</option><option value="ml">ml</option><option value="dz">dozen</option></select></span></label>
     <label id="fOfferL" class="opt">Offer<select id="fOffer">
       <option value="0">No offer</option>
       <option value="1:1">Buy 1 Get 1</option>
@@ -231,14 +245,16 @@ dialog[open]{animation:up .18s ease-out}
 
 <!-- Shopping list while shopping (the #plan section moves in here) -->
 <dialog id="pSheet"><form class="sheet" id="pForm" method="dialog">
-  <h2>Paste a list</h2><p class="note">One item per line, with the amount if you like. Names can be general: the scan fills in the brand.</p>
+  <h2>Paste or scan a list</h2><p class="note">One item per line, with the amount if you like. Names can be general: the scan fills in the brand.</p>
+  <button type="button" class="big sec pickbtn" id="pScan">📷 Scan a list written on paper</button><input type="file" id="pFile" accept="image/*" capture="environment" hidden>
+  <p class="code" id="pMsg" aria-live="polite" hidden></p>
   <textarea class="ptxt" id="pTxt" aria-label="Your list, one item per line" placeholder="Butter - 500gm&#10;Wheat - 10kg&#10;Shampoo - 2&#10;दूध 1 लीटर"></textarea>
   <div class="row"><button type="button" class="big sec" id="pCancel">Cancel</button><button type="submit" class="big pri" id="pAdd">Add to list</button></div>
 </form></dialog>
 
 <!-- Family: show the pairing code / scan it -->
 <dialog id="qrSheet"><div class="sheet"><h2>Share with family</h2>
-  <p class="note">On the other phone: open ShelfScan → Settings → <b>Join a family</b>, and scan this code. You only do this once.</p>
+  <p class="note" data-t>On the other phone: open ShelfScan → Settings → <b>Join a family</b>, and scan this code. You only do this once.</p>
   <canvas id="qrCv"></canvas><p class="code" id="qrWho" aria-live="polite"></p>
   <div class="row"><button type="button" class="big pri" id="qrDone">Done</button></div></div></dialog>
 <dialog id="famScan"><div class="sheet"><h2>Scan the family code</h2>
@@ -258,6 +274,9 @@ dialog[open]{animation:up .18s ease-out}
 <!-- Settings -->
 <dialog id="setSheet"><form class="sheet" id="setForm" method="dialog">
   <h2>Settings</h2>
+  <h3 data-nt>Language · भाषा</h3>
+  <div class="units langs" id="langs" data-nt><button type="button" data-lang="en">English</button><button type="button" data-lang="hi">हिन्दी</button><button type="button" data-lang="mr">मराठी</button></div>
+  <label class="awake"><input type="checkbox" id="bigChk"><span>Large text and buttons <small>easier to read and tap</small></span></label>
   <h3>Family sharing</h3>
   <p class="note" id="famNote"></p>
   <div class="f"><label class="w">Your name (shown to your family)<input id="famName" maxlength="24" autocomplete="off" placeholder="Asha"></label></div>
@@ -265,6 +284,7 @@ dialog[open]{animation:up .18s ease-out}
   <button type="button" class="del" id="famLeave" hidden>Stop family sharing on this phone</button>
   <label class="awake"><input type="checkbox" id="awakeChk"><span>Keep the screen on while ShelfScan is open <small id="awakeNote">stays connected to your family and ready to scan; uses more battery</small></span></label>
   <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI double-check below.</p>
+  <p class="note" id="keepNote" hidden></p>
   <h3>For power users: AI double-check (your own key)</h3>
   <p class="note">The offline reader always works. With a key, an AI service also reads the label when online. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
   <div class="f">
@@ -355,13 +375,14 @@ dialog[open]{animation:up .18s ease-out}
     <div class="capr"><b id="capName">Reading label…</b><div class="st" id="capSt"><i class="spin"></i><span>Reading in the background</span></div></div>
     <p class="capwarn" id="capWarn" hidden>Image not clear, please retake photo</p>
     <div class="qrow"><span>Quantity</span><div class="step"><button type="button" id="qMinus" aria-label="Less">−</button><input id="qVal" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="More">+</button></div></div>
-    <div class="units" id="qUnits"><button type="button" data-u="pc">pcs</button><button type="button" data-u="kg">kg</button><button type="button" data-u="g">g</button><button type="button" data-u="l">L</button><button type="button" data-u="ml">ml</button></div>
+    <div class="units" id="qUnits"><button type="button" data-u="pc">pcs</button><button type="button" data-u="kg">kg</button><button type="button" data-u="g">g</button><button type="button" data-u="l">L</button><button type="button" data-u="ml">ml</button><button type="button" data-u="dz">dozen</button></div>
     <label class="cprice"><span id="capPriceL">Price ₹</span><input id="capPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="from label"></label>
     <div class="row"><button type="button" class="big sec" id="retakeBtn">Retake</button><button type="button" class="big pri" id="confirmBtn">Add to cart</button></div>
   </div>
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
 
+<script src="lang.js"></script>
 <script src="parser.js"></script>
 <script src="hybrid.js"></script>
 <script src="aim.js"></script>
@@ -370,7 +391,10 @@ dialog[open]{animation:up .18s ease-out}
 <script src="family.js"></script>
 <script>
 {
+I18N.dom(document);   // fixed page text in the chosen language (lang.js)
+try{if(localStorage.getItem('cartTotal.big')==='1')document.documentElement.classList.add('big')}catch(e){}
 const $=id=>document.getElementById(id);
+const {t,tx}=I18N,LOC=()=>I18N.loc();   // lang.js: t`…${x}…` and tx('…') translate; English is the key
 const KEY='cartTotal.v1';
 const DEFAULT_BUDGET=5000;
 const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
@@ -419,17 +443,17 @@ const TKEY='cartTotal.tuning.v1';let TUNE=[];
 try{TUNE=JSON.parse(localStorage.getItem(TKEY)||'[]')||[]}catch(e){}
 function storeTune(){for(;;){try{localStorage.setItem(TKEY,JSON.stringify(TUNE));break}catch(e){if(!TUNE.length)break;TUNE.shift()}}showTune()}
 function saveTune(){storeTune()}
-function showTune(){const b=$('tuneBtn');if(!b)return;b.hidden=!TUNE.length;b.textContent=`${TUNE.length} label${TUNE.length===1?'':'s'} saved to improve scanning`}
+function showTune(){const b=$('tuneBtn');if(!b)return;b.hidden=!TUNE.length;b.textContent=t`${TUNE.length} label${TUNE.length===1?'':'s'} saved to improve scanning`}
 const JOB_OF=new Map();   // item id → its reading job (photo, aim) while the app is open
 const READS=new Map();   // item id → full offline/AI read (OCR lines, photo): for learning and tuning, not persisted
 
 /* ---------- math: price is per piece, per kg or per litre; quantity may be in g / ml ---------- */
 const parseOffer=o=>{if(!o||o==='0')return null;const[x,y]=o.split(':').map(Number);return{x,y}};
-const basisOf=qu=>qu==='kg'||qu==='g'?'kg':qu==='l'||qu==='ml'?'l':'pc';
+const basisOf=qu=>qu==='kg'||qu==='g'?'kg':qu==='l'||qu==='ml'?'l':qu==='dz'?'dz':'pc';
 const baseQty=it=>it.qu==='g'||it.qu==='ml'?it.qty/1000:it.qty;
-const UNIT_TXT={pc:'pcs',kg:'kg',g:'g',l:'L',ml:'ml'};
-const fmtQty=(q,qu)=>(qu==='pc'||!qu?String(q):`${+(+q).toFixed(3)} ${UNIT_TXT[qu]}`);
-const perTxt=u=>u==='kg'?'/kg':u==='l'?'/L':' each';
+const UNIT_TXT={pc:'pcs',kg:'kg',g:'g',l:'L',ml:'ml',dz:'dozen'};
+const fmtQty=(q,qu)=>(qu==='pc'||!qu?String(q):`${+(+q).toFixed(3)} ${tx(UNIT_TXT[qu])}`);
+const perTxt=u=>u==='kg'?'/kg':u==='l'?'/L':u==='dz'?tx('/dozen'):tx(' each');
 function line(it){
   if(it.price==null)return{cost:0,paid:0,save:0,none:true};
   if((it.unit||'pc')!=='pc'){const q=baseQty(it),cost=q*it.price;return{cost,paid:it.qty,save:it.mrp>it.price?q*(it.mrp-it.price):0}}
@@ -443,9 +467,9 @@ function line(it){
 function offerHint(it){
   const of=parseOffer(it.offer);if(!of||(it.unit||'pc')!=='pc')return'';
   const set=of.x+of.y,r=it.qty%set;
-  return r>0&&r>=of.x?` · add ${set-r} more free`:'';
+  return r>0&&r>=of.x?t` · add ${set-r} more free`:'';
 }
-const STEP={pc:1,kg:.5,g:250,l:.5,ml:250};
+const STEP={pc:1,kg:.5,g:250,l:.5,ml:250,dz:.5};
 const round3=n=>Math.round(n*1000)/1000;
 function totals(){let total=0,save=0,n=0,wait=0,fix=0;for(const it of S.items){const l=line(it);total+=l.cost;save+=l.save;n+=(it.unit||'pc')==='pc'?it.qty:1;if(it.status==='reading'||it.status==='ai')wait++;else if(l.none||it.status==='failed')fix++}return{total,save,n,wait,fix}}
 
@@ -457,24 +481,24 @@ function rowHTML(it){
   const tag=u==='pc'&&it.offer&&it.offer!=='0'?`<span class="tag">B${it.offer.replace(':','G')}</span>`:'';
   const pc=it.check&&!it.status&&it.price!=null?priceChoices(it):[];
   const chk=it.check&&!it.status&&!pc.length?'<span class="tag chk">Check</span>':'';
-  const free=u==='pc'&&l.paid<it.qty?` · ${it.qty-l.paid} free`:'';
-  const thumb=it.thumb?`<img class="th" data-edit src="${it.thumb}" alt="Label photo">`:`<span class="th" data-edit aria-hidden="true">${esc((it.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
+  const free=u==='pc'&&l.paid<it.qty?t` · ${it.qty-l.paid} free`:'';
+  const thumb=it.thumb?`<img class="th" data-edit src="${it.thumb}" alt="${tx('Label photo')}">`:`<span class="th" data-edit aria-hidden="true">${esc((it.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
   let st='',meta='';
   const by=it.by&&it.by!==myName()?it.by:'';
-  if(it.status==='reading')st=`<div class="st">${SPIN}${it.dev&&it.dev!==DEV?`Being read on ${esc(by||'another')}'s phone…`:'Reading label…'}</div>`;
-  else if(it.status==='ai')st=`<div class="st">${SPIN}Checking with ${esc(aiSrc())}…</div>`;
-  else if(it.status==='failed')st=`<div class="st">${it.err==='dark'?'Too dark to read, retake with the torch or more light':it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
-  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}${by?` · ${esc(by)}`:''}`;
+  if(it.status==='reading')st=`<div class="st">${SPIN}${it.dev&&it.dev!==DEV?t`Being read on ${esc(by||tx('another'))}'s phone…`:tx('Reading label…')}</div>`;
+  else if(it.status==='ai')st=`<div class="st">${SPIN}${t`Checking with ${esc(aiSrc())}…`}</div>`;
+  else if(it.status==='failed')st=`<div class="st">${tx(it.err==='dark'?'Too dark to read, retake with the torch or more light':it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':it.err==='noprice'?'No price found. Retake, or photograph the MRP printed on the pack':'Failed to read text, please retake photo')}</div><div class="fix"><button data-retake>${tx('Retake')}</button><button data-edit>${tx('Type it')}</button></div>`;
+  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?t` · MRP ${inr(it.mrp)}`:''}${it.why===PACK_WHY?tx(' · MRP on pack'):''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}${by?` · ${esc(by)}`:''}`;
   else if(by)meta=esc(by);
-  const name=it.name||(it.status==='reading'?'New item':'Item');
-  const le=LE(it.li),ask=!le&&LE(it.ask),lt='',fo=le&&normName(le.name)!==normName(it.name)?`<div class="for">for ${esc(le.name)}</div>`:'';
-  const q=`<div class="qty"><button data-d="-1" aria-label="Less">−</button><span class="num">${esc(u==='pc'?it.qty:fmtQty(it.qty,qu))}</span><button data-d="1" aria-label="More">+</button></div>`;
+  const name=it.name||tx(it.status==='reading'?'New item':'Item');
+  const le=LE(it.li),ask=!le&&LE(it.ask),lt='',fo=le&&normName(le.name)!==normName(it.name)?`<div class="for">${t`for ${esc(le.name)}`}</div>`:'';
+  const q=`<div class="qty"><button data-d="-1" aria-label="${tx('Less')}">−</button><span class="num">${esc(u==='pc'?it.qty:fmtQty(it.qty,qu))}</span><button data-d="1" aria-label="${tx('More')}">+</button></div>`;
   return `<div class="item ${it.status||''}" data-id="${it.id}">${thumb}
     <div class="body" data-edit><div class="nm">${esc(name)}${tag}${chk}${lt}</div>${fo}${meta?`<div class="meta num">${meta}</div>`:''}${st}
-    ${ask?`<div class="dupflag"><span>For <b>${esc(ask.name)}</b> on your list?</span><button data-ly>Yes</button><button data-ln>No</button></div>`:''}
-    ${pc.length?`<div class="pchips"><span>Check the price:</span>${pc.map(a=>`<button data-pp="${a.price}"${a.price===it.price?' class="on"':''}>${inr(a.price)}${a.why?`<small>${esc(a.why)}</small>`:''}</button>`).join('')}<button data-edit class="ty">Type it</button></div>`:''}
-    ${DUP.has(it.id)?`<div class="dupflag">${dupTxt(it)}<button data-dupdel>Remove</button><button data-dupok>Keep both</button></div>`:''}
-    ${it.ai?`<button class="aiflag" data-ai>${esc(it.ai.src)} reads ${inr(it.ai.price)}${perTxt(it.ai.unit||u).trim()==='each'?'':perTxt(it.ai.unit||u)}: use it</button><button class="aix" data-aix aria-label="Keep my price">Keep</button>`:''}</div>
+    ${ask?`<div class="dupflag"><span>${t`For <b>${esc(ask.name)}</b> on your list?`}</span><button data-ly>${tx('Yes')}</button><button data-ln>${tx('No')}</button></div>`:''}
+    ${pc.length?`<div class="pchips"><span>${tx('Check the price:')}</span>${pc.map(a=>`<button data-pp="${a.price}"${a.price===it.price?' class="on"':''}>${inr(a.price)}${a.why?`<small>${esc(tx(a.why))}</small>`:''}</button>`).join('')}<button data-edit class="ty">${tx('Type it')}</button></div>`:''}
+    ${DUP.has(it.id)?`<div class="dupflag">${dupTxt(it)}<button data-dupdel>${tx('Remove')}</button><button data-dupok>${tx('Keep both')}</button></div>`:''}
+    ${it.ai?`<button class="aiflag" data-ai>${t`${esc(it.ai.src)} reads ${inr(it.ai.price)}${(it.ai.unit||u)==='pc'?'':perTxt(it.ai.unit||u)}: use it`}</button><button class="aix" data-aix aria-label="${tx('Keep my price')}">${tx('Keep')}</button>`:''}</div>
     <div class="right"><div class="lt num">${it.price==null?(it.status==='failed'?'–':SPIN):inr(l.cost)}</div>${q}</div></div>`;
 }
 // an unsure price: the read price first, then the label's other prices and last trip's price (one tap picks)
@@ -498,6 +522,7 @@ function pastFor(it){
   }
   return null;
 }
+const PACK_WHY='MRP printed on the pack';   // parser.js: no shelf label, the price is the pack's MRP (the store may charge less)
 const PAST_OFF=1.5;   // a read price this far from last trip's (×1.5 or ÷1.5) is flagged: misread digit, or a real change worth a look
 /* the same product added twice (a label scanned again): same price and
    (nearly) the same name. Flagged on both rows until removed or "Keep both"; never merged automatically */
@@ -514,11 +539,11 @@ function findDups(){
   for(let i=0;i<done.length;i++)for(let j=i+1;j<done.length;j++){const a=done[i],b=done[j];
     if((a.dupOk&&b.dupOk)||!sameItem(a,b))continue;
     (m.get(a.id)||m.set(a.id,[]).get(a.id)).push(b);(m.get(b.id)||m.set(b.id,[]).get(b.id)).push(a);
-    const k=[a.id,b.id].sort().join();if(!DUPSEEN.has(k)){DUPSEEN.add(k);if(dupReady){const o=[a,b].find(x=>x.by&&x.by!==myName());toast(o?`${o.by} already added ${a.name}`:`${a.name} is in the cart twice`)}}}
+    const k=[a.id,b.id].sort().join();if(!DUPSEEN.has(k)){DUPSEEN.add(k);if(dupReady){const o=[a,b].find(x=>x.by&&x.by!==myName());toast(o?t`${o.by} already added ${a.name}`:t`${a.name} is in the cart twice`)}}}
   DUP=m;
 }
 let dupReady=false;setTimeout(()=>dupReady=true,1500);   // no message for duplicates already there at start
-const dupTxt=it=>{const o=[it,...DUP.get(it.id)].find(x=>x.by&&x.by!==myName());return `<span>${o?`Also added by ${esc(o.by)}`:'In the cart twice'}</span>`};
+const dupTxt=it=>{const o=[it,...DUP.get(it.id)].find(x=>x.by&&x.by!==myName());return `<span>${o?t`Also added by ${esc(o.by)}`:tx('In the cart twice')}</span>`};
 /* ---------- shopping list: entries {id, name, q, u: pc|g|ml, done?}; a cart item points at its entry with `li`
    (or 'x': not on the list) and `ask` (unsure match waiting for Yes / No). Progress is counted from the cart. ---------- */
 const LE=id=>id&&id!=='x'&&S.list.find(e=>e.id===id)||null;
@@ -539,15 +564,15 @@ function entryInfo(e){
 const progTxt=(e,x)=>!x.its.length||x.d&&e.q===1?'':e.u==='pc'?`${Math.min(x.g,e.q)}/${e.q}`:x.g===Infinity?'':`${ShopList.fmt(x.g,e.u)} / ${ShopList.fmt(e.q,e.u)}`;
 function planInfo(){let est=0,unk=0,open=0,done=0;for(const e of S.list){const x=entryInfo(e);if(x.d){done++;continue}open++;if(x.est>0)est+=x.est;else unk++}return{est,unk,open,done,n:S.list.length}}
 function entryHTML(e,x){
-  const amt=e.u==='pc'?(e.q>1?`${e.q} pcs`:''):ShopList.fmt(e.q,e.u);
+  const amt=e.u==='pc'?(e.q>1?t`${e.q} pcs`:''):ShopList.fmt(e.q,e.u);
   const who=(x.its.find(i=>i.by&&i.by!==myName())||{}).by||(e.done&&e.by&&e.by!==myName()?e.by:'');
-  const meta=[amt,x.d?(who?`by ${who}`:x.its.length?'in cart':''):who?`${who} is getting it`:'',!x.d&&x.est>0?`about ${inr(Math.round(x.est))}`:''].filter(Boolean).join(' · ');
-  return `<div class="li${x.d?' done':''}" data-e="${e.id}"><button type="button" class="ck" data-tick aria-label="${x.d?'Untick':'Tick'} ${esc(e.name)}">${x.d?'✓':''}</button>
+  const meta=[amt,x.d?(who?t`by ${who}`:x.its.length?tx('in cart'):''):who?t`${who} is getting it`:'',!x.d&&x.est>0?t`about ${inr(Math.round(x.est))}`:''].filter(Boolean).join(' · ');
+  return `<div class="li${x.d?' done':''}" data-e="${e.id}"><button type="button" class="ck" data-tick aria-label="${x.d?t`Untick ${esc(e.name)}`:t`Tick ${esc(e.name)}`}">${x.d?'✓':''}</button>
     <button type="button" class="ln" data-eedit><span class="lnm">${esc(e.name)}</span>${meta?`<span class="lm num">${esc(meta)}</span>`:''}</button><span class="lp num">${esc(progTxt(e,x))}</span></div>`;
 }
 // one list for the whole trip: To buy (list items not in the cart yet) · In cart (scanned / typed, with prices) · Extras
 const entryQ=e=>e.u==='pc'?[e.q,'pc']:e.q>=1000&&e.q%100===0?[e.q/1000,e.u==='g'?'kg':'l']:[e.q,e.u];   // entry amount → sheet qty + unit
-const toEntry=(qty,qu)=>qu==='kg'?{q:qty*1000,u:'g'}:qu==='l'?{q:qty*1000,u:'ml'}:qu==='g'||qu==='ml'?{q:qty,u:qu}:{q:qty,u:'pc'};
+const toEntry=(qty,qu)=>qu==='dz'?{q:qty*12,u:'pc'}:qu==='kg'?{q:qty*1000,u:'g'}:qu==='l'?{q:qty*1000,u:'ml'}:qu==='g'||qu==='ml'?{q:qty,u:qu}:{q:qty,u:'pc'};
 // a scanned or typed item: tick its list entry when sure, ask when unsure, else it's an extra
 function bestEntry(name){let b=null,bs=0;for(const e of S.list){let s=ShopList.score(e.name,name);if(eDone(e)){if(s<ShopList.SURE)continue;s-=.01}if(s>bs){bs=s;b=e}}return{e:b,s:bs}}
 // a scan that fills a planned item takes the planned amount ("Soap - 5" → ×5, "Wheat - 10kg" + a 5 kg bag → ×2),
@@ -556,7 +581,7 @@ function planQty(it,e){
   const q0={qty:it.qty,qu:it.qu};if((it.user||{}).qty||it.qty!==1)return q0;
   const need=ShopList.remain(e,linked(e).filter(i=>i!==it));if(!(need>0)||need===Infinity)return q0;
   const u=it.unit||'pc';
-  if(e.u==='pc'){if(u==='pc')it.qty=need}
+  if(e.u==='pc'){if(u==='pc')it.qty=need;else if(u==='dz'){it.qty=Math.ceil(need/6-1e-9)/2;it.qu='dz'}}   // 24 pcs → 2 dozen
   else if(u==='pc'){const p=ShopList.pack(it.name||'');if(p&&p.u===e.u&&p.q>0)it.qty=Math.max(1,Math.ceil(need/p.q-1e-9))}
   else if(u==='kg'&&e.u==='g'||u==='l'&&e.u==='ml'){it.qty=need;it.qu=e.u}
   return q0;
@@ -567,8 +592,8 @@ function autoMatch(it,quiet){
   const {e,s}=bestEntry(it.name);if(!e||s<ShopList.ASK)return;
   if(s<ShopList.SURE){it.ask=e.id;return}
   const was=eDone(e),q0=linkTo(it,e);
-  const x=entryInfo(e),many=it.qty!==q0.qty?` · ${(it.qu||'pc')==='pc'?'×'+it.qty:fmtQty(it.qty,it.qu)} as planned`:'';
-  const msg=(x.d&&!was?`✓ ${e.name} ticked on your list`:`${e.name}: ${progTxt(e,x)||'on your list'}`)+many;
+  const x=entryInfo(e),many=it.qty!==q0.qty?t` · ${(it.qu||'pc')==='pc'?'×'+it.qty:fmtQty(it.qty,it.qu)} as planned`:'';
+  const msg=(x.d&&!was?t`✓ ${e.name} ticked on your list`:`${e.name}: ${progTxt(e,x)||tx('on your list')}`)+many;
   if(!quiet){buzz(12);toast(msg,()=>{it.li='x';it.qty=q0.qty;it.qu=q0.qu})}
   return msg;
 }
@@ -585,20 +610,20 @@ function render(){
   const xs=S.list.map(e=>[e,entryInfo(e)]),open=xs.filter(a=>!a[1].d),hand=xs.filter(a=>a[1].d&&!a[1].its.length);
   const main=[],ex=[];for(const it of S.items)(isExtra(it)?ex:main).push(it);
   const sum=a=>inr(a.reduce((t,i)=>t+(i.price!=null?line(i).cost:0),0));
-  if(!S.items.length&&!S.list.length)B.push(['__e',`<div class="empty"><b>Make your shopping list</b>Add what you need at home (names can be general, like "Butter"). In the store, tap Scan: each label fills its item with the brand and price.<div class="addrow" style="margin-top:14px"><button class="big sec" data-add>＋ Add item</button><button class="big sec" data-paste>Paste a list</button></div></div>`]);
+  if(!S.items.length&&!S.list.length)B.push(['__e',`<div class="empty"><b>${tx('Make your shopping list')}</b>${tx('Add what you need at home (names can be general, like "Butter"). In the store, tap Scan: each label fills its item with the brand and price.')}<div class="addrow" style="margin-top:14px"><button class="big sec" data-add>＋ ${tx('Add item')}</button><button class="big sec" data-paste>${tx('Paste or scan a list')}</button></div></div>`]);
   else{
     if(open.length){
-      B.push(['__tb',`<div class="secth num"><span>To buy · ${open.length}</span><b>${P.est>0.5?`about ${inr(P.est)}`:''}${P.unk&&P.est>0.5?` · ${P.unk} no price yet`:''}</b></div>`]);
+      B.push(['__tb',`<div class="secth num"><span>${t`To buy · ${open.length}`}</span><b>${P.est>0.5?t`about ${inr(P.est)}`:''}${P.unk&&P.est>0.5?t` · ${P.unk} no price yet`:''}</b></div>`]);
       for(const [e,x] of open)B.push(['e'+e.id,entryHTML(e,x)]);
     }
-    B.push(['__ad',`<div class="addrow"><button class="big sec" data-add>＋ Add item</button><button class="big sec" data-paste>Paste a list</button></div>`]);
+    B.push(['__ad',`<div class="addrow"><button class="big sec" data-add>＋ ${tx('Add item')}</button><button class="big sec" data-paste>${tx('Paste or scan a list')}</button></div>`]);
     if(main.length||hand.length){
-      B.push(['__ic',`<div class="secth num"><span>In cart · ${main.length+hand.length}</span><b>${sum(main)}</b></div>`]);
+      B.push(['__ic',`<div class="secth num"><span>${t`In cart · ${main.length+hand.length}`}</span><b>${sum(main)}</b></div>`]);
       for(const it of main)B.push([it.id,rowHTML(it)]);
       for(const [e,x] of hand)B.push(['e'+e.id,entryHTML(e,x)]);
     }
-    if(ex.length){B.push(['__x',`<div class="xhead num"><span>Extras: ${ex.length} item${ex.length===1?'':'s'} not on your list</span><span>${sum(ex)}</span></div>`]);for(const it of ex)B.push([it.id,rowHTML(it)])}
-    if(S.list.length)B.push(['__cl',`<button class="link clearl" data-lclear>Clear list</button>`]);
+    if(ex.length){B.push(['__x',`<div class="xhead num"><span>${t`Extras: ${ex.length} item${ex.length===1?'':'s'} not on your list`}</span><span>${sum(ex)}</span></div>`]);for(const it of ex)B.push([it.id,rowHTML(it)])}
+    if(S.list.length)B.push(['__cl',`<button class="link clearl" data-lclear>${tx('Clear list')}</button>`]);
   }
   const keep=new Set();let prev=null;
   for(const [id,h] of B){
@@ -611,19 +636,19 @@ function render(){
   $('foot').hidden=!S.items.length;
   const {total,save,n,wait,fix}=totals();
   $('total').textContent=inr(total);
-  $('cnt').textContent=S.items.length?`${n%1?n.toFixed(1):n} item${n===1?'':'s'}${wait?` · ${wait} reading`:''}${fix?` · ${fix} to fix`:''}`:'Cart is empty';
-  $('saved').textContent=save>0.5?`Saving ${inr(save)} vs MRP`:'';
+  $('cnt').textContent=S.items.length?t`${n%1?n.toFixed(1):n} item${n===1?'':'s'}`+(wait?t` · ${wait} reading`:'')+(fix?t` · ${fix} to fix`:''):tx('Cart is empty');
+  $('saved').textContent=save>0.5?t`Saving ${inr(save)} vs MRP`:'';
   const h=$('hdr');h.classList.remove('warn','over');
   const rest=P.est;   // what's still on the list, going by past prices
   if(S.budget>0){
     const left=S.budget-total,p=total/S.budget,pp=(total+rest)/S.budget;
     $('meter').hidden=false;$('fill').style.width=Math.min(100,p*100)+'%';$('proj').style.width=Math.max(0,Math.min(100,pp*100)-Math.min(100,p*100))+'%';
-    $('left').textContent=rest>0.5?(total>0?`${inr(total)} in cart + about ${inr(rest)} to buy = ${inr(total+rest)} of ${inr(S.budget)}`:`List estimate ${inr(rest)} · Budget ${inr(S.budget)}`)
-      :left>=0?`${inr(left)} left of ${inr(S.budget)}`:`${inr(-left)} over budget`;
+    $('left').textContent=rest>0.5?(total>0?t`${inr(total)} in cart + about ${inr(rest)} to buy = ${inr(total+rest)} of ${inr(S.budget)}`:t`List estimate ${inr(rest)} · Budget ${inr(S.budget)}`)
+      :left>=0?t`${inr(left)} left of ${inr(S.budget)}`:t`${inr(-left)} over budget`;
     if(p>1)h.classList.add('over');else if(p>=.85||pp>1)h.classList.add('warn');
     const over=p>1;if(over&&!wasOver)buzz([80,60,80]);wasOver=over;
-    $('budgetBtn').textContent='Budget '+inr(S.budget);
-  }else{$('meter').hidden=true;$('left').textContent=rest>0.5?`About ${inr(rest)} still to buy · no budget set`:'No budget set';$('budgetBtn').textContent='Set budget';wasOver=false}
+    $('budgetBtn').textContent=t`Budget ${inr(S.budget)}`;
+  }else{$('meter').hidden=true;$('left').textContent=rest>0.5?t`About ${inr(rest)} still to buy · no budget set`:tx('No budget set');$('budgetBtn').textContent=tx('Set budget');wasOver=false}
   $('sTot').textContent=inr(total)+(S.budget>0?` / ${inr(S.budget)}`:'');
 }
 const save=()=>{stamp();persist();render();famPush()};
@@ -634,17 +659,17 @@ function beep(){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let tT,undoFn=null;
 function toast(msg,undo){
-  const t=$('toast');$('toastMsg').textContent=msg;undoFn=undo||null;$('toastUndo').hidden=!undo;
+  const t=$('toast');$('toastMsg').textContent=tx(msg);undoFn=undo||null;$('toastUndo').hidden=!undo;
   const host=$('scanner').classList.contains('on')?$('scanner'):document.body;if(t.parentNode!==host)host.appendChild(t);
   t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200);
 }
 $('toastUndo').onclick=()=>{if(undoFn){undoFn();undoFn=null;save()}$('toast').classList.remove('on')};
 
 /* ---------- list actions ---------- */
-function removeItem(it){const idx=S.items.indexOf(it);if(idx<0)return;S.items.splice(idx,1);cancelJobFor(it.id);save();toast(`Removed ${it.name||'item'}`,()=>S.items.splice(idx,0,it))}
+function removeItem(it){const idx=S.items.indexOf(it);if(idx<0)return;S.items.splice(idx,1);cancelJobFor(it.id);save();toast(t`Removed ${it.name||tx('item')}`,()=>S.items.splice(idx,0,it))}
 $('list').addEventListener('click',e=>{
   if(e.target.closest('[data-add]')){openSheet();return}
-  if(e.target.closest('[data-paste]')){$('pTxt').value='';$('pSheet').showModal();setTimeout(()=>$('pTxt').focus(),60);return}
+  if(e.target.closest('[data-paste]')){$('pTxt').value='';$('pMsg').hidden=true;$('pSheet').showModal();setTimeout(()=>$('pTxt').focus(),60);return}
   if(e.target.closest('[data-lclear]')){clearList();return}
   const er=e.target.closest('.li');if(er){entryClick(e,LE(er.dataset.e));return}
   const row=e.target.closest('.item');if(!row)return;
@@ -668,7 +693,7 @@ $('list').addEventListener('click',e=>{
 
 /* ---------- item sheet (add / edit; works while a label is still being read) ---------- */
 let editing=null,editE=null,dirty=new Set(),listDirty=false;
-function setUnitUI(qu){const u=basisOf(qu);$('fPriceL').textContent=`Price ₹ ${u==='pc'?'each':u==='kg'?'per kg':'per litre'}`;$('fOfferL').hidden=u!=='pc'}
+function setUnitUI(qu){const u=basisOf(qu);$('fPriceL').textContent=tx(`Price ₹ ${u==='pc'?'each':u==='kg'?'per kg':u==='dz'?'per dozen':'per litre'}`);$('fOfferL').hidden=u!=='pc'}
 function fillSheet(it){
   const g=it||{};
   if(!dirty.has('fName'))$('fName').value=g.name??'';
@@ -679,18 +704,18 @@ function fillSheet(it){
   if(!dirty.has('fOffer'))$('fOffer').value=g.offer||'0';
   setUnitUI($('fQu').value);
   $('fListL').hidden=!S.list.length||!!editE;
-  if(S.list.length&&!listDirty){$('fList').innerHTML='<option value="">Not on the list</option>'+S.list.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');$('fList').value=(LE(g.li)||LE(g.ask)||{}).id||''}
+  if(S.list.length&&!listDirty){$('fList').innerHTML=`<option value="">${tx('Not on the list')}</option>`+S.list.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');$('fList').value=(LE(g.li)||LE(g.ask)||{}).id||''}
   const reading=it&&(it.status==='reading'||it.status==='ai');
   $('sThumb').hidden=!(it&&it.thumb);if(it&&it.thumb)sheetPhoto(it);
-  $('sNote').textContent=!it?'':reading?'Reading this label… Fields fill in when done; anything you type is kept.':it.status==='failed'?'Couldn\'t read this label. Zoom in, type the price, or retake the photo.':`Pinch or double-tap to zoom${it.box?' · outlined: the label that was read. Tap another label to read it instead':''}.`;
+  $('sNote').textContent=!it?'':tx(reading?'Reading this label… Fields fill in when done; anything you type is kept.':it.status==='failed'?'Couldn\'t read this label. Zoom in, type the price, or retake the photo.':`Pinch or double-tap to zoom${it.box?' · outlined: the label that was read. Tap another label to read it instead':''}.`);
   $('sFix').hidden=!(it&&(it.status==='failed'||it.check));
   const unsure=it&&it.check&&!it.status;
   $('fPrice').classList.toggle('chk',!!unsure&&!dirty.has('fPrice'));
   $('whyLine').hidden=!unsure;$('whyLine').classList.add('warn');
-  $('whyLine').textContent=unsure?'Not sure about the price. Check it against the label.':'';
+  $('whyLine').textContent=unsure?tx('Not sure about the price. Check it against the label.'):'';
   const alts=(it&&it.alts||[]).filter(a=>a.price!==it.price);
   $('chips').hidden=!alts.length;
-  $('chips').innerHTML=alts.length?'Other prices on label:'+alts.map(a=>`<button type="button" data-p="${a.price}">${inr(a.price)}<small>${esc(a.why==='MRP'?'MRP':a.why&&a.why.length<16?a.why:'')}</small></button>`).join(''):'';
+  $('chips').innerHTML=alts.length?tx('Other prices on label:')+alts.map(a=>`<button type="button" data-p="${a.price}">${inr(a.price)}<small>${esc(tx(a.why==='MRP'?'MRP':a.why&&a.why.length<16?a.why:''))}</small></button>`).join(''):'';
   prev();
 }
 // the item's photo: full size if still on this phone, else the thumbnail
@@ -709,10 +734,10 @@ $('sPick').onclick=async()=>{
 };
 function openSheet(it,e){
   editing=it||null;editE=!it&&e||null;dirty=new Set();listDirty=false;sPt=null;$('sPick').hidden=true;sZoom.reset();
-  $('sheetTitle').textContent=it?(it.status==='reading'?'Item (reading…)':'Edit item'):editE?'List item':'Add item';
+  $('sheetTitle').textContent=tx(it?(it.status==='reading'?'Item (reading…)':'Edit item'):editE?'List item':'Add item');
   fillSheet(it||(editE?(([qty,qu])=>({name:editE.name,qty,qu}))(entryQ(editE)):null));
   $('fHint').hidden=!!it;
-  $('delBtn').textContent=editE?'Remove from list':'Remove from cart';
+  $('delBtn').textContent=tx(editE?'Remove from list':'Remove from cart');
   $('delBtn').hidden=!it&&!editE;
   sheetMode();
   $('sheet').showModal();
@@ -726,7 +751,7 @@ function readForm(){
 function prev(){const v=readForm();$('prevVal').textContent=v.price==null?'–':inr(line(v).cost);sheetMode()}
 // adding or editing a list item: no price → it's on the list to buy; a typed price → it goes in the cart
 function sheetMode(){const noP=!editing&&$('fPrice').value==='';$('form').classList.toggle('noprice',noP);
-  $('saveBtn').textContent=editing?'Save':noP?(editE?'Save':'Add to list'):'Add to cart'}
+  $('saveBtn').textContent=tx(editing?'Save':noP?(editE?'Save':'Add to list'):'Add to cart')}
 ['fName','fPrice','fMrp','fQty','fQu','fOffer'].forEach(id=>$(id).addEventListener('input',()=>{dirty.add(id);if(id==='fQu')setUnitUI($('fQu').value);if(id==='fPrice')$('fPrice').classList.remove('chk');prev()}));
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;$('fPrice').value=b.dataset.p;dirty.add('fPrice');$('fPrice').classList.remove('chk');prev();buzz(10)});
 $('fList').addEventListener('change',()=>listDirty=true);
@@ -737,7 +762,7 @@ $('form').addEventListener('submit',e=>{
   const v=readForm();
   if(editE){   // a list item: rename / change the amount; with a price it was bought without a scan
     const e=editE;if(v.name)e.name=v.name;Object.assign(e,toEntry(v.qty,v.qu));
-    if(v.price!=null){const it={id:uid(),...v,name:v.name||e.name,...byMe(),added:Date.now(),li:e.id};S.items.unshift(it);toast(`Added ${it.name} · ${inr(line(it).cost)}`)}
+    if(v.price!=null){const it={id:uid(),...v,name:v.name||e.name,...byMe(),added:Date.now(),li:e.id};S.items.unshift(it);toast(t`Added ${it.name} · ${inr(line(it).cost)}`)}
     $('sheet').close();save();return;
   }
   if(!editing&&v.price==null){   // no price: on the list, to buy
@@ -745,13 +770,13 @@ $('form').addEventListener('submit',e=>{
     const en=toEntry(v.qty,v.qu),same=S.list.find(x=>x.name.toLowerCase()===v.name.toLowerCase());
     if(same)Object.assign(same,en);else S.list.push({id:uid(),name:v.name,...en,at:Date.now()});
     for(const it of S.items)if(it.li===undefined&&!it.ask)autoMatch(it,true);
-    toast(`${v.name} is on your list`);$('sheet').close();save();return;
+    toast(t`${v.name} is on your list`);$('sheet').close();save();return;
   }
   if(!editing){
     let m='';
     const same=v.name&&S.items.find(i=>i.name&&i.name.toLowerCase()===v.name.toLowerCase()&&i.price===v.price&&(i.qu||'pc')===v.qu);
     if(same){same.qty=round3(same.qty+v.qty);same.offer=v.offer}else{const it={id:uid(),...v,...byMe(),added:Date.now()};S.items.unshift(it);if(listDirty)it.li=$('fList').value||'x';else m=autoMatch(it,true)}
-    toast(`Added ${v.name||'item'} · ${inr(line(v).cost)}${m?` · ${m}`:''}`);
+    toast(t`Added ${v.name||tx('item')} · ${inr(line(v).cost)}`+(m?` · ${m}`:''));
   }else{
     const it=editing,U=it.user=it.user||{};
     // fields typed while the label is read are marked, so the reader never overwrites them
@@ -783,7 +808,7 @@ function learnFrom(it){
   }
 }
 $('delBtn').onclick=()=>{const it=editing,e=editE;$('sheet').close();if(it){removeItem(it);return}if(!e)return;
-  const i=S.list.indexOf(e);if(i<0)return;S.list.splice(i,1);for(const x of S.items){if(x.li===e.id)delete x.li;if(x.ask===e.id)delete x.ask}save();toast(`Removed ${e.name} from the list`,()=>S.list.splice(i,0,e))};
+  const i=S.list.indexOf(e);if(i<0)return;S.list.splice(i,1);for(const x of S.items){if(x.li===e.id)delete x.li;if(x.ask===e.id)delete x.ask}save();toast(t`Removed ${e.name} from the list`,()=>S.list.splice(i,0,e))};
 $('sRetake').onclick=()=>{const it=editing;$('sheet').close();if(it)openScanner({retake:it.id})};
 $('addBtn').onclick=()=>openSheet();
 
@@ -793,17 +818,17 @@ let FC=null,famPeers=0,famNet='offline',famWas=false,famT=null;const famAway=new
 // last sync per family phone (FAM.seen: dev → time), shown when they're not connected: "Last synced with Ravi: Wed 6:40 pm"
 const famLive=new Set(),famT0=Date.now();
 function famSeen(dev){if(!dev||!FAM||dev===DEV)return;famLive.add(dev);FAM.seen=FAM.seen||{};FAM.seen[dev]=Date.now();saveFam()}
-function whenTxt(t){
-  const d=new Date(t),now=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),dd=Math.round((day(now)-day(d))/864e5);
-  const hm=d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])m/i,' $1m').toLowerCase();
-  return dd<=0?`today ${hm}`:dd===1?`yesterday ${hm}`:dd<7?`${d.toLocaleDateString('en-IN',{weekday:'short'})} ${hm}`:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+function whenTxt(at){
+  const d=new Date(at),now=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),dd=Math.round((day(now)-day(d))/864e5);
+  const hm=d.toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])m/i,' $1m').toLowerCase();
+  return dd<=0?t`today ${hm}`:dd===1?t`yesterday ${hm}`:dd<7?`${d.toLocaleDateString(LOC(),{weekday:'short'})} ${hm}`:d.toLocaleDateString(LOC(),{day:'numeric',month:'short'});
 }
 function lastSync(){
   const m=FAM&&FAM.members||{},seen=FAM&&FAM.seen||{};
-  const xs=Object.entries(m).filter(([d,n])=>d!==DEV&&n&&n!==myName()).map(([d,n])=>seen[d]?`${n} ${whenTxt(seen[d])}`:`${n}: not yet`);
-  return xs.length?`Last synced with ${xs.join(', ')}.`:'';
+  const xs=Object.entries(m).filter(([d,n])=>d!==DEV&&n&&n!==myName()).map(([d,n])=>seen[d]?`${n} ${whenTxt(seen[d])}`:t`${n}: not yet`);
+  return xs.length?t`Last synced with ${xs.join(', ')}.`:'';
 }
-const famNames=()=>Object.values(FAM&&FAM.members||{}).filter(n=>n&&n!==myName()).join(', ')||'your family';
+const famNames=()=>Object.values(FAM&&FAM.members||{}).filter(n=>n&&n!==myName()).join(', ')||tx('your family');
 const shared=()=>({items:S.items,deleted:S.deleted,list:S.list,listDel:S.listDel,budget:S.budget,budgetAt:S.budgetAt||0,trips:S.trips});
 function famPush(){if(FC){clearTimeout(famT);famT=setTimeout(famFlush,200)}}
 function famFlush(){
@@ -824,7 +849,7 @@ function famMsg(m){
   famSeen(m.dev);
   if(m.t==='away'){if(m.dev){famAway.set(m.dev,Date.now());showFam()}return}
   if(m.t==='hi'){famAway.delete(m.dev);if(m.dev&&m.name){FAM.members=FAM.members||{};if(FAM.members[m.dev]!==m.name){FAM.members[m.dev]=m.name;saveFam()}}
-    famSendState();if($('qrSheet').open){$('qrWho').textContent=`Connected to ${m.name||'the other phone'} ✓`;setTimeout(()=>$('qrSheet').close(),1200)}showFam();return}
+    famSendState();if($('qrSheet').open){$('qrWho').textContent=t`Connected to ${m.name||tx('the other phone')} ✓`;setTimeout(()=>$('qrSheet').close(),1200)}showFam();return}
   if(m.t!=='state'&&m.t!=='put')return;
   const was=new Map(S.items.map(i=>[i.id,i])),open=new Map(S.list.map(e=>[e.id,eDone(e)]));
   const st=Family.merge(shared(),m);
@@ -833,7 +858,7 @@ function famMsg(m){
   if(editing&&!S.items.includes(editing))editing=S.items.find(i=>i.id===editing.id)||editing;
   persist();render();
   // someone else picked something on the list: say so, so nobody buys it twice
-  for(const e of S.list)if(open.get(e.id)===false&&eDone(e)){const by=(linked(e).find(i=>i.by)||e).by;if(by&&by!==myName()){toast(`✓ ${e.name} picked by ${by}`);buzz(12)}}
+  for(const e of S.list)if(open.get(e.id)===false&&eDone(e)){const by=(linked(e).find(i=>i.by)||e).by;if(by&&by!==myName()){toast(t`✓ ${e.name} picked by ${by}`);buzz(12)}}
 }
 // locking the phone freezes the page: say so first; on wake re-check the link (family.js) and swap changes
 document.addEventListener('visibilitychange',()=>{
@@ -859,33 +884,33 @@ async function wake(){
 }
 document.addEventListener('visibilitychange',wake);
 $('awakeChk').checked=awakeOn();$('awakeChk').disabled=!('wakeLock' in navigator);
-if(!('wakeLock' in navigator))$('awakeNote').textContent='not supported by this browser';
+if(!('wakeLock' in navigator))$('awakeNote').textContent=tx('not supported by this browser');
 $('awakeChk').addEventListener('change',()=>{try{$('awakeChk').checked?localStorage.setItem(AWAKE,'1'):localStorage.removeItem(AWAKE)}catch(e){}wake()});
 wake();
 function showFam(){
   const c=$('famChip'),on=FAM&&famNet==='online'&&famPeers>0;
   const anyone=!!FAM&&Object.keys(FAM.members||{}).length>0;   // nobody joined yet: waiting, not a problem
   c.hidden=!FAM;c.classList.toggle('off',anyone&&!on);
-  c.textContent=!FAM?'':on?`👥 ${famNames()}`:anyone?'👥 Not connected':'👥 Waiting for family';
+  c.textContent=!FAM?'':on?`👥 ${famNames()}`:'👥 '+tx(anyone?'Not connected':'Waiting for family');
   const away=[...famAway.keys()].map(d=>FAM&&FAM.members&&FAM.members[d]).filter(Boolean),asleep=!on&&famNet==='online'&&away.length>0;
-  if(asleep)c.textContent=`👥 ${away.join(', ')} · asleep`;
+  if(asleep)c.textContent=t`👥 ${away.join(', ')} · asleep`;
   const bar=!!FAM&&anyone&&!on&&(famWas||Date.now()-famT0>4000),ls=lastSync();$('famBar').hidden=!bar;
-  if(bar)$('famBarMsg').textContent=navigator.onLine===false?`You're offline. Your changes are kept and sync with ${famNames()} when you're back online.`
-    :famNet==='connecting'?'Reconnecting…':famNet!=='online'?`Can't reach the family relay. Your changes are kept and sync with ${famNames()} soon.`
-    :asleep?`${away.join(', ')}'s phone is locked or ShelfScan is closed. Your changes reach ${away.length>1?'them':'it'} when ShelfScan is opened again.`
-    :famWas?`Not connected to ${famNames()}. Changes sync when they're back online.`
-    :`${famNames()} ${Object.keys(FAM.members||{}).filter(d=>d!==DEV).length>1?'are':'is'} not online. Ask them to open ShelfScan to get their latest changes.`;
+  if(bar)$('famBarMsg').textContent=navigator.onLine===false?t`You're offline. Your changes are kept and sync with ${famNames()} when you're back online.`
+    :famNet==='connecting'?tx('Reconnecting…'):famNet!=='online'?t`Can't reach the family relay. Your changes are kept and sync with ${famNames()} soon.`
+    :asleep?t`${away.join(', ')}'s phone is locked or ShelfScan is closed. Your changes reach ${away.length>1?'them':'it'} when ShelfScan is opened again.`
+    :famWas?t`Not connected to ${famNames()}. Changes sync when they're back online.`
+    :t`${famNames()} ${Object.keys(FAM.members||{}).filter(d=>d!==DEV).length>1?'are':'is'} not online. Ask them to open ShelfScan to get their latest changes.`;
   if(bar&&ls)$('famBarMsg').textContent+=' '+ls;
-  $('famNote').textContent=!FAM?'Share the list, cart and budget with your family. Pair two phones once by scanning a code; after that they sync by themselves whenever they are online. Nothing can be read by anyone else.'
-    :!anyone?'Waiting for the other phone to scan the code (Add a family member).':`Sharing with ${famNames()}. ${on?'Connected now.':famNet==='online'?'They are not online right now; changes sync when they are.':'This phone is offline; changes sync when it is back online.'}${!on&&lastSync()?' '+lastSync():''}`;
-  $('famLeave').hidden=!FAM;$('famShare').textContent=FAM?'Add a family member':'Share with family';$('famJoin').hidden=!!FAM;
+  $('famNote').textContent=!FAM?tx('Share the list, cart and budget with your family. Pair two phones once by scanning a code; after that they sync by themselves whenever they are online. Nothing can be read by anyone else.')
+    :!anyone?tx('Waiting for the other phone to scan the code (Add a family member).'):t`Sharing with ${famNames()}.`+' '+tx(on?'Connected now.':famNet==='online'?'They are not online right now; changes sync when they are.':'This phone is offline; changes sync when it is back online.')+(!on&&lastSync()?' '+lastSync():'');
+  $('famLeave').hidden=!FAM;$('famShare').textContent=tx(FAM?'Add a family member':'Share with family');$('famJoin').hidden=!!FAM;
   if(!$('famName').matches(':focus'))$('famName').value=myName();
 }
 // items already in the cart / list when this phone starts sharing are its own: show who added them
 function tagMine(){const b=myName();if(b)for(const i of S.items)if(!i.by&&(!i.dev||i.dev===DEV))i.by=b;save()}
 function askName(then){
   if(myName()){then();return}
-  modal('Your name','<p>Your family sees it next to what you add, like "✓ Shampoo picked by Asha".</p><div class="f"><label class="w">Your name<input id="nmIn" maxlength="24" autocomplete="given-name"></label></div>',
+  modal('Your name',`<p>${tx('Your family sees it next to what you add, like "✓ Shampoo picked by Asha".')}</p><div class="f"><label class="w">${tx('Your name')}<input id="nmIn" maxlength="24" autocomplete="given-name"></label></div>`,
     [['Cancel','sec'],['Continue','pri',()=>{const n=$('nmIn').value.trim();if(!n){toast('Please type your name');return}try{localStorage.setItem(NAMEKEY,n)}catch(e){}then()}]]);
   setTimeout(()=>$('nmIn').focus(),60);
 }
@@ -896,22 +921,22 @@ $('famShare').onclick=()=>askName(async()=>{
   const q=qrcode(0,'M');q.addData(Family.link(location.origin+location.pathname,FAM.key,myName()));q.make();
   const n=q.getModuleCount(),m=4,px=8,c=$('qrCv');c.width=c.height=(n+2*m)*px;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*px,(r+m)*px,px,px);
-  $('qrWho').textContent=`Code for ${myName()}'s family list`;$('qrSheet').showModal();
+  $('qrWho').textContent=t`Code for ${myName()}'s family list`;$('qrSheet').showModal();
 });
 $('qrDone').onclick=()=>$('qrSheet').close();
 $('famJoin').onclick=()=>askName(async()=>{const p=await famScanCode();if(p)famJoin(p)});
 function famJoin(p){
   if(FAM&&FAM.key===p.key){toast('This phone is already in that family');return}
-  const go=()=>askName(()=>{FAM={key:p.key,members:{},since:Date.now()};saveFam();tagMine();famStart();toast(`Joined ${p.name?p.name+'’s':'the'} family list. Syncing…`);if($('setSheet').open)showFam()});
-  if(FAM)modal('Switch family?',`<p>This phone already shares with ${esc(famNames())}. Switch to ${esc(p.name||'the new')} family list instead?</p>`,[['Cancel','sec'],['Switch','pri',go]]);else go();
+  const go=()=>askName(()=>{FAM={key:p.key,members:{},since:Date.now()};saveFam();tagMine();famStart();toast(p.name?t`Joined ${p.name}’s family list. Syncing…`:tx('Joined the family list. Syncing…'));if($('setSheet').open)showFam()});
+  if(FAM)modal('Switch family?',`<p>${t`This phone already shares with ${esc(famNames())}. Switch to ${esc(p.name||tx('the new'))} family list instead?`}</p>`,[['Cancel','sec'],['Switch','pri',go]]);else go();
 }
-$('famLeave').onclick=()=>modal('Stop family sharing?',`<p>This phone stops syncing with ${esc(famNames())}. Your list, cart and history stay on this phone, and the others keep theirs.</p>`,
+$('famLeave').onclick=()=>modal('Stop family sharing?',`<p>${t`This phone stops syncing with ${esc(famNames())}. Your list, cart and history stay on this phone, and the others keep theirs.`}</p>`,
   [['Cancel','sec'],['Stop sharing','pri',()=>{FAM=null;saveFam();famWas=false;famStart();toast('Family sharing stopped on this phone')}]]);
 $('famChip').onclick=()=>{$('setBtn').click()};
 // scan the family code with the camera (BarcodeDetector where the phone has it, jsQR otherwise)
 async function famScanCode(){
-  const d=$('famScan'),v=$('fsVid');$('fsMsg').textContent='Point the camera at the code on the other phone.';d.showModal();
-  let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}catch(e){$('fsMsg').textContent='Camera not available. Allow camera access for ShelfScan and try again.';return null}
+  const d=$('famScan'),v=$('fsVid');$('fsMsg').textContent=tx('Point the camera at the code on the other phone.');d.showModal();
+  let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}catch(e){$('fsMsg').textContent=tx('Camera not available. Allow camera access for ShelfScan and try again.');return null}
   v.srcObject=st;try{await v.play()}catch(e){}
   let det=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
   if(!det&&!window.jsQR)try{await loadScript('vendor/jsQR.js')}catch(e){}
@@ -923,7 +948,7 @@ async function famScanCode(){
       try{if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
         else if(window.jsQR&&v.videoWidth){const k=Math.min(1,900/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}catch(e){}
       const p=Family.parseLink(txt);if(p){buzz(30);fin(p);return}
-      if(txt)$('fsMsg').textContent='That is not a ShelfScan family code.';
+      if(txt)$('fsMsg').textContent=tx('That is not a ShelfScan family code.');
       setTimeout(step,150)};
     step()});
 }
@@ -934,9 +959,26 @@ function entryClick(ev,e){
   if(ev.target.closest('[data-tick]')){const auto=linked(e).length>0&&ShopList.remain(e,linked(e))===0;if(eDone(e))e.done=auto?false:undefined;else{e.done=true;if(myName())e.by=myName()}if(e.done===undefined)delete e.done;buzz(10);save();return}
   if(ev.target.closest('[data-eedit]'))openSheet(null,e);
 }
-$('pForm').addEventListener('submit',ev=>{ev.preventDefault();const t=$('pTxt').value;if(!t.trim()){$('pTxt').focus();return}const n=addToList(t);
-  if(!n){toast('Write one item per line, like "Butter - 500gm"');return}$('pSheet').close();save();toast(`Added ${n} item${n===1?'':'s'} to your list`)});
+$('pForm').addEventListener('submit',ev=>{ev.preventDefault();const txt=$('pTxt').value;if(!txt.trim()){$('pTxt').focus();return}const n=addToList(txt);
+  if(!n){toast('Write one item per line, like "Butter - 500gm"');return}$('pSheet').close();save();toast(t`Added ${n} item${n===1?'':'s'} to your list`)});
 $('pCancel').onclick=()=>$('pSheet').close();
+// a list written on paper: photo → on-phone reader → lines into the box above, to check before adding (never straight in)
+// minMean 0: keep every line the detector finds (a lone Hindi line on an English list reads with very low confidence)
+async function paperText(cv){await loadOCR();return ShopList.fromOCR(await readCanvas(cv,await toBlob(cv,.9),0))}
+$('pScan').onclick=()=>$('pFile').click();
+$('pFile').addEventListener('change',async()=>{
+  const f=$('pFile').files[0];$('pFile').value='';if(!f)return;
+  const m=$('pMsg'),say=(s,bad)=>{m.hidden=false;m.textContent=tx(s);m.classList.toggle('warn',!!bad)};
+  say(ocr?'Reading your list…':'Reading your list… (the first time, the reader downloads about 40 MB)');$('pScan').disabled=true;
+  try{
+    const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');
+    cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+    const txt=await paperText(cv),n=txt?txt.split('\n').length:0;
+    if(!n)say('Couldn\'t read any items. Try again with the paper flat, in good light, filling the photo.',true);
+    else{const cur=$('pTxt').value.trim();$('pTxt').value=(cur?cur+'\n':'')+txt;say(t`Read ${n} line${n===1?'':'s'}. Check them and fix any mistakes, then tap Add to list.`);buzz(12)}
+  }catch(e){say('Couldn\'t read the photo. Try again, or type the list.',true)}
+  $('pScan').disabled=false;
+});
 function clearList(){modal('Clear the shopping list?','<p>All list items to buy are removed. What\'s in the cart stays.</p>',[['Cancel','sec'],['Clear list','pri',()=>{
   const old=S.list;S.list=[];for(const it of S.items){delete it.li;delete it.ask}save();toast('List cleared',()=>{S.list=old})}]])}
 
@@ -947,9 +989,9 @@ $('bClear').onclick=()=>{S.budget=0;S.budgetAt=Date.now();$('bSheet').close();sa
 
 /* ---------- misc sheet ---------- */
 function modal(title,bodyHTML,buttons,onDismiss){
-  $('mTitle').textContent=title;$('mBody').innerHTML=bodyHTML;
+  $('mTitle').textContent=tx(title);$('mBody').innerHTML=tx(bodyHTML);
   let chosen=false;
-  $('mRow').innerHTML='';buttons.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='big '+cls;b.textContent=t;b.onclick=()=>{chosen=true;$('mSheet').close();fn&&fn()};$('mRow').appendChild(b)});
+  $('mRow').innerHTML='';buttons.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='big '+cls;b.textContent=tx(t);b.onclick=()=>{chosen=true;$('mSheet').close();fn&&fn()};$('mRow').appendChild(b)});
   $('mSheet').onclose=()=>{if(!chosen&&onDismiss)onDismiss()};
   $('mSheet').showModal();
   const last=$('mRow').lastElementChild;if(last)last.focus();   // the safe / primary choice gets the focus
@@ -965,13 +1007,13 @@ function archiveTrip(){
   if(its.length)S.trips.unshift({id:uid(),at:Date.now(),start:S.session&&S.session.at||null,total:Math.round(tot*100)/100,saved:Math.round(sv*100)/100,budget:S.budget||0,items:its});
   const moved=carryList();
   cancelAllJobs();S.items=[];S.session={at:Date.now()};save();prunePhotos();
-  if(moved)setTimeout(()=>toast(`${moved} item${moved===1?'':'s'} not bought moved to your next list`),3400);
+  if(moved)setTimeout(()=>toast(t`${moved} item${moved===1?'':'s'} not bought moved to your next list`),3400);
   return tot;
 }
 function finish(){
   if(!S.items.length){toast('Cart is empty');return}
   const {total,wait,fix}=totals();
-  modal('Done shopping?',`<p>Final estimate <b>${inr(total)}</b>.${wait?` ${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?` ${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} The trip is saved to ${FAM?'everyone’s history and the cart is cleared on every family phone':'your history and the cart is cleared'}.${(()=>{const o=S.list.filter(e=>!eDone(e)).length;return o?` ${o} list item${o===1?'':'s'} not bought move${o===1?'s':''} to your next list.`:''})()}</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const t=archiveTrip();toast(`Trip saved: ${inr(t)}`)}]]);
+  modal('Done shopping?',`<p>${t`Final estimate <b>${inr(total)}</b>.`}${wait?' '+t`${wait} label${wait===1?' is':'s are'} still being read and won't be counted.`:''}${fix?' '+t`${fix} item${fix===1?' has':'s have'} no price and won't be counted.`:''} ${tx(FAM?'The trip is saved to everyone’s history and the cart is cleared on every family phone.':'The trip is saved to your history and the cart is cleared.')}${(()=>{const o=S.list.filter(e=>!eDone(e)).length;return o?' '+t`${o} list item${o===1?'':'s'} not bought move${o===1?'s':''} to your next list.`:''})()}</p>`,[['Keep shopping','sec'],['Save & clear','pri',()=>{const tot=archiveTrip();toast(t`Trip saved: ${inr(tot)}`)}]]);
 }
 $('doneBtn').onclick=finish;$('finBtn').onclick=finish;
 $('clearBtn').onclick=()=>modal('Clear the cart?','<p>All items are removed without saving the trip to history.</p>',[['Cancel','sec'],['Clear cart','pri',()=>{
@@ -981,17 +1023,17 @@ $('histBtn').onclick=()=>{
   const tr=S.trips||[];
   if(!tr.length){modal('Shopping history','<p>No trips yet. When you finish shopping, tap Finish and the trip is saved here.</p>',[['Close','sec']]);return}
   const months=new Map();for(const t of tr){const d=new Date(t.at),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
-  const mname=k=>new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const mname=k=>new Date(k+'-01T00:00:00').toLocaleDateString(LOC(),{month:'long',year:'numeric'});
   let html='<div class="hist">';
   for(const [k,ts] of months){
     const sum=ts.reduce((a,t)=>a+t.total,0),sv=ts.reduce((a,t)=>a+(t.saved||0),0);
-    html+=`<div class="m num"><span>${esc(mname(k))}</span><span>${inr(sum)}</span></div><p class="note">${ts.length} trip${ts.length===1?'':'s'}${sv>0.5?` · saved ${inr(sv)} vs MRP`:''}</p>`;
-    html+=ts.map(t=>`<details><summary class="num"><span>${esc(new Date(t.at).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))} · ${t.items.length} item${t.items.length===1?'':'s'}</span><b>${inr(t.total)}</b></summary><ul>${t.items.map(i=>`<li>${esc(i.name||'Item')} × ${esc(fmtQty(i.qty,i.qu||'pc'))}: ${inr(i.cost)}</li>`).join('')}</ul></details>`).join('');
+    html+=`<div class="m num"><span>${esc(mname(k))}</span><span>${inr(sum)}</span></div><p class="note">${t`${ts.length} trip${ts.length===1?'':'s'}`}${sv>0.5?t` · saved ${inr(sv)} vs MRP`:''}</p>`;
+    html+=ts.map(tr=>`<details><summary class="num"><span>${esc(new Date(tr.at).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'}))} · ${t`${tr.items.length} item${tr.items.length===1?'':'s'}`}</span><b>${inr(tr.total)}</b></summary><ul>${tr.items.map(i=>`<li>${esc(i.name||tx('Item'))} × ${esc(fmtQty(i.qty,i.qu||'pc'))}: ${inr(i.cost)}</li>`).join('')}</ul></details>`).join('');
   }
   modal('Shopping history',html+'</div>',[['Close','sec']]);
 };
 $('tuneBtn').onclick=()=>{
-  modal('Labels to improve scanning',`<p>${TUNE.length} label${TUNE.length===1?'':'s'} where the reader was unsure or you corrected it. Each has the label photo, what was read and what you saved. Export the file and share it to tune the reader for your stores.</p>`,
+  modal('Labels to improve scanning',`<p>${t`${TUNE.length} label${TUNE.length===1?'':'s'} where the reader was unsure or you corrected it. Each has the label photo, what was read and what you saved. Export the file and share it to tune the reader for your stores.`}</p>`,
     [['Clear','sec',()=>{TUNE=[];saveTune()}],['Export file','pri',exportTune]]);
 };
 async function exportTune(){
@@ -1033,11 +1075,16 @@ function showAI(){
 const readAI=()=>{AIC.provider=$('aiProv').value;AIC.key=$('aiKey').value.trim();AIC.model=$('aiModel').value.trim();AIC.base=$('aiBase').value.trim();AIC.mode=$('aiMode').value;saveAIC()};
 $('aiProv').addEventListener('change',()=>{AIC.provider=$('aiProv').value;AIC.model='';AIC.base='';saveAIC();$('aiModels').innerHTML='';$('aiMsg').textContent='';showAI()});
 ['aiKey','aiModel','aiBase','aiMode'].forEach(id=>$(id).addEventListener('change',readAI));
-$('aiLoad').onclick=async()=>{readAI();$('aiMsg').textContent='Loading models…';
-  try{const ms=await AI.listModels(AIC);$('aiModels').innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join('');$('aiMsg').textContent=ms.length?`${ms.length} models. Tap the Model field to pick one that reads images.`:'No models returned.'}
+$('aiLoad').onclick=async()=>{readAI();$('aiMsg').textContent=tx('Loading models…');
+  try{const ms=await AI.listModels(AIC);$('aiModels').innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join('');$('aiMsg').textContent=ms.length?t`${ms.length} models. Tap the Model field to pick one that reads images.`:tx('No models returned.')}
   catch(e){$('aiMsg').textContent=e.message||String(e)}};
-$('aiTest').onclick=async()=>{readAI();$('aiMsg').textContent='Testing…';const r=await AI.test(AIC);$('aiMsg').textContent=r.message};
-$('setBtn').onclick=()=>{showAI();showFam();$('setSheet').showModal()};
+$('aiTest').onclick=async()=>{readAI();$('aiMsg').textContent=tx('Testing…');const r=await AI.test(AIC);$('aiMsg').textContent=r.message};
+// language and large text
+const showLang=()=>{for(const b of $('langs').children)b.setAttribute('aria-pressed',String(b.dataset.lang===I18N.lang))};
+$('langs').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b||b.dataset.lang===I18N.lang)return;I18N.set(b.dataset.lang);location.reload()});
+$('bigChk').checked=document.documentElement.classList.contains('big');
+$('bigChk').addEventListener('change',()=>{const on=$('bigChk').checked;document.documentElement.classList.toggle('big',on);try{on?localStorage.setItem('cartTotal.big','1'):localStorage.removeItem('cartTotal.big')}catch(e){}});
+$('setBtn').onclick=()=>{showAI();showFam();keepData();showLang();$('setSheet').showModal()};
 $('setForm').addEventListener('submit',e=>{e.preventDefault();readAI();$('setSheet').close()});
 
 /* ---------- on-device label reader (PaddleOCR via onnxruntime-web, no network) ---------- */
@@ -1045,17 +1092,17 @@ let ocr=null,ocrLoading=null;
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadOCR(){
   if(ocrLoading)return ocrLoading;
-  $('ocrStatus').textContent='Preparing label reader… (first time downloads about 40 MB, then works offline)';
+  $('ocrStatus').textContent=tx('Preparing label reader… (first time downloads about 40 MB, then works offline)');
   ocrLoading=(async()=>{
     // let the service worker take control first so the big files land in its offline cache
     if('serviceWorker' in navigator&&location.protocol==='https:'&&!navigator.serviceWorker.controller)
       await Promise.race([navigator.serviceWorker.ready.then(()=>new Promise(r=>setTimeout(r,300))),new Promise(r=>setTimeout(r,4000))]);
     try{ocr=await workerOCR();ocrMode='worker'}
     catch(e){ocr=await pageOCR();ocrMode='page'}    // older browsers: read on the page (works, but the UI pauses while reading)
-    $('ocrStatus').textContent='Label reader ready · English, हिन्दी, मराठी · works offline';
+    $('ocrStatus').textContent=tx('Label reader ready · English, हिन्दी, मराठी · works offline');
     setTimeout(()=>devaLine(document.createElement('canvas')).catch(()=>{}),1500);   // warm up the Hindi/Marathi reader
     return ocr;
-  })().catch(e=>{ocrLoading=null;$('ocrStatus').textContent='Label reader could not load. You can still add items by typing.';throw e});
+  })().catch(e=>{ocrLoading=null;$('ocrStatus').textContent=tx('Label reader could not load. You can still add items by typing.');throw e});
   return ocrLoading;
 }
 let ocrMode='';
@@ -1066,7 +1113,7 @@ function workerOCR(){return new Promise((ok,no)=>{
   w.onerror=e=>{no(new Error(e.message||'worker failed'));for(const [,p] of pend)p[1](new Error('worker failed'));pend.clear()};
   w.onmessage=e=>{const m=e.data||{};
     const ask=(msg,tr)=>new Promise((a,b)=>{const id=++n;pend.set(id,[a,b]);w.postMessage({...msg,id},tr||[])});
-    if(m.type==='ready')ok({detect:blob=>ask({type:'detect',blob}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
+    if(m.type==='ready')ok({detect:(blob,minMean)=>ask({type:'detect',blob,minMean}),rec:(px,wd)=>ask({type:'rec',px,w:wd},[px.buffer])});
     else if(m.type==='text'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({text:m.text,confidence:m.confidence})}
     else if(m.type==='result'){const p=pend.get(m.id);pend.delete(m.id);p&&p[0]({texts:m.lines,resizedImageWidth:m.rw,resizedImageHeight:m.rh})}
     else if(m.type==='error'){if(m.id){const p=pend.get(m.id);pend.delete(m.id);p&&p[1](new Error(m.message))}else{w.terminate();no(new Error(m.message))}}};
@@ -1079,7 +1126,7 @@ async function pageOCR(){
   self.OCR_MIN_MEAN=0.2;   // keep low-confidence lines: they are where Hindi/Marathi text hides
   const o=await LabelOCR.create({models:{detectionPath:'ocr/ch_PP-OCRv4_det_infer.onnx',recognitionPath:'ocr/ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:'ocr/ppocr_keys_v1.txt'}});
   let dv=null;const deva=()=>dv||(dv=(async()=>{await loadScript('devarec.js');const [sess,d]=await Promise.all([ort.InferenceSession.create('ocr/devanagari_PP-OCRv5_mobile_rec.onnx'),fetch('ocr/devanagari_dict.txt').then(r=>r.text())]);return{sess,dict:DevaRec.dictOf(d)}})().catch(e=>{dv=null;throw e}));
-  return{detect:async blob=>{const url=URL.createObjectURL(blob);try{return await o.detect(url)}finally{URL.revokeObjectURL(url)}},
+  return{detect:async(blob,mm)=>{const url=URL.createObjectURL(blob),m0=self.OCR_MIN_MEAN;if(mm!=null)self.OCR_MIN_MEAN=mm;try{return await o.detect(url)}finally{URL.revokeObjectURL(url);self.OCR_MIN_MEAN=m0}},
     rec:async(px,w)=>{const {sess,dict}=await deva(),t=DevaRec.input(px,w),r=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t.data,t.dims)}))[sess.outputNames[0]];return DevaRec.decode(r.data,r.dims,dict)}};
 }
 /* Hindi/Marathi: PaddleOCR's Devanagari model (PP-OCRv5, devarec.js) re-reads only the lines the main model can't (see hybrid.js) */
@@ -1088,8 +1135,8 @@ function devaLine(c){   // a line crop → 48 px high RGBA → reader (worker) �
   const x=k.getContext('2d',{willReadFrequently:true});if(c.width&&c.height)x.drawImage(c,0,0,w,h);
   return ocr.rec(x.getImageData(0,0,w,h).data,w);
 }
-async function readCanvas(cv,blob){
-  const res=await ocr.detect(blob);
+async function readCanvas(cv,blob,minMean){
+  const res=await ocr.detect(blob,minMean);
   const lines=(res.texts||res).map(l=>({text:l.text,mean:l.mean,box:l.box}));
   const sx=cv.width/(res.resizedImageWidth||cv.width),sy=cv.height/(res.resizedImageHeight||cv.height);
   if(hybridOCR.needs(lines)){
@@ -1137,7 +1184,7 @@ const prunePhotos=()=>PH.prune(new Set(S.items.map(i=>i.id)));
 
 /* ---------- zoomable photo: pinch / drag / double-tap / wheel; a tap reports the point (0..1) ---------- */
 function Zoom(host,onTap){
-  host.innerHTML='<div class="zin"><img alt="Label photo"><i class="hl" hidden></i><i class="mk" hidden></i></div><button type="button" class="zbtn" aria-label="Full screen">⤢</button>';
+  host.innerHTML=`<div class="zin"><img alt="${I18N.tx('Label photo')}"><i class="hl" hidden></i><i class="mk" hidden></i></div><button type="button" class="zbtn" aria-label="${I18N.tx('Full screen')}">⤢</button>`;   // (tx below is the pan offset)
   const zin=host.firstChild,img=zin.querySelector('img'),hl=zin.querySelector('.hl'),mk=zin.querySelector('.mk');
   let zw=1,zh=1,s=1,tx=0,ty=0;const P=new Map();let pinch=null,down=null,lastTap=0,tapT=0;
   const apply=()=>{zin.style.transform=`translate(${tx}px,${ty}px) scale(${s})`};
@@ -1262,13 +1309,13 @@ function lateAI(j,a){
   if(!it){j.lateAI=a;return}
   if(it.price!=null&&Math.abs(a.price-it.price)<0.01)return;
   it.ai={price:a.price,mrp:a.mrp,unit:a.unit,offer:a.offer,why:a.why,src:a.src};save();
-  toast(`${a.src} reads ${inr(a.price)} for ${it.name||'an item'}. Check the cart.`);
+  toast(t`${a.src} reads ${inr(a.price)} for ${it.name||tx('an item')}. Check the cart.`);
 }
 function cancelJobFor(id){for(const j of JOBS)if(j.itemId===id)j.cancelled=true;updQ()}
 function cancelAllJobs(){for(const j of JOBS)if(j.itemId)j.cancelled=true;updQ()}
 function updQ(){
   const n=JOBS.filter(j=>!j.cancelled&&j.itemId).length;
-  $('qChip').hidden=!n;$('qTxt').textContent=`Reading ${n} label${n===1?'':'s'}`;
+  $('qChip').hidden=!n;$('qTxt').textContent=t`Reading ${n} label${n===1?'':'s'}`;
 }
 
 /* ---------- camera ---------- */
@@ -1292,7 +1339,7 @@ async function openScanner(opts){
 }
 async function startScan(){
   $('scanner').classList.add('on');scanning=true;hideCap();
-  $('sstat').textContent='Starting camera…';$('shint').textContent=retakeId?'Retake: fit the label inside the box':'Put the dot on the label you want';
+  $('sstat').textContent=tx('Starting camera…');$('shint').textContent=tx(retakeId?'Retake: fit the label inside the box':'Put the dot on the label you want');
   render();updQ();
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
@@ -1353,9 +1400,9 @@ function brightness(src,w=48){
   const x=k.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let s=0;
   for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];return s/(w*h);
 }
-const darkTip=()=>`Too dark: ${$('torchBtn').hidden?'move into better light':'turn on the torch 🔦'}`;
+const darkTip=()=>tx($('torchBtn').hidden?'Too dark: move into better light':'Too dark: turn on the torch 🔦');
 // the capture warning; dark first, because darkness also lowers the blur score
-function capWarnFor(j){const w=$('capWarn');w.textContent=j.dark?`${darkTip()}, then retake`:'Image not clear, please retake photo';w.hidden=!(j.blurry||j.dark)}
+function capWarnFor(j){const w=$('capWarn');w.textContent=j.dark?t`${darkTip()}, then retake`:tx('Image not clear, please retake photo');w.hidden=!(j.blurry||j.dark)}
 // while aiming: a hint when the shelf is too dark (checked once a second on a tiny copy of the video)
 let darkT=0;
 function darkWatch(on){clearInterval(darkT);if(!on)return;darkT=setInterval(()=>{const v=$('video'),st=$('sstat');
@@ -1384,7 +1431,7 @@ async function useFrame(j,c){
   j.cv=c;j.blurry=false;j.thumb=thumbOf(c);j.photo=await toBlob(c,.85);
   const old=j.url;j.url=URL.createObjectURL(j.photo);
   j.dark=brightness(c)<DARK_MIN;
-  if(capJob===j){capZoom.set(j.url,null);capWarnFor(j);$('confirmBtn').textContent=retakeId?'Use this photo':'Add to cart'}
+  if(capJob===j){capZoom.set(j.url,null);capWarnFor(j);$('confirmBtn').textContent=tx(retakeId?'Use this photo':'Add to cart')}
   if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
   const it=j.itemId&&S.items.find(i=>i.id===j.itemId);if(it){it.thumb=j.thumb;PH.put(it.id,j.photo)}
 }
@@ -1392,7 +1439,7 @@ function showCap(){
   const j=capJob,old=retakeId&&S.items.find(i=>i.id===retakeId);
   capZoom.set(j.url||j.thumb,null);capZoom.reset();capPick=null;$('capPick').hidden=true;
   capWarnFor(j);
-  $('confirmBtn').textContent=j.blurry?'Add anyway':retakeId?'Use this photo':'Add to cart';
+  $('confirmBtn').textContent=tx(j.blurry?'Add anyway':retakeId?'Use this photo':'Add to cart');
   capQuSet=false;capQu=old?(old.qu||old.unit||'pc'):'pc';
   $('qVal').value=old?old.qty:1;$('capPrice').value='';$('capPrice').dataset.dirty='';
   setCapUnit(capQu);showCapRead();
@@ -1412,16 +1459,16 @@ function reaim(j,pt){
 }
 function setCapUnit(qu){
   capQu=qu;for(const b of $('qUnits').children)b.setAttribute('aria-pressed',String(b.dataset.u===qu));
-  const u=basisOf(qu);$('capPriceL').textContent=`Price ₹${u==='pc'?'':u==='kg'?'/kg':'/L'}`;
+  const u=basisOf(qu);$('capPriceL').textContent=tx('Price ₹')+(u==='pc'?'':u==='kg'?'/kg':u==='dz'?tx('/dozen'):'/L');
 }
 function showCapRead(){
   const j=capJob;if(!j)return;const r=j.read;
   capZoom.box(j.state==='done'?j.box:null);
   $('capHint').hidden=!(j.state==='done'&&j.box);
-  if(j.state!=='done'){$('capName').textContent='Reading label…';$('capSt').innerHTML=SPIN+'<span>Reading. You can add it now, it finishes in the background.</span>';return}
-  if(!r||r.price==null){$('capName').textContent=r&&r.name||'No price found';$('capSt').innerHTML=`<span style="color:var(--bad)">${j.blurry||!r||!r.nLines?'Image not clear, please retake photo':'Failed to read text, please retake photo'}</span>`;return}
-  $('capName').textContent=r.name||'Item';
-  $('capSt').innerHTML=`<span>${inr(r.price)}${perTxt(r.unit||'pc')}${r.mrp>r.price?` · MRP ${inr(r.mrp)}`:''}${r.offerTxt?' · '+esc(r.offerTxt):''}${r.sure?'':' · <b style="color:var(--bad)">check price</b>'}${j.aiWait?` · ${esc(aiSrc())} checking…`:''}</span>`;
+  if(j.state!=='done'){$('capName').textContent=tx('Reading label…');$('capSt').innerHTML=SPIN+`<span>${tx('Reading. You can add it now, it finishes in the background.')}</span>`;return}
+  if(!r||r.price==null){$('capName').textContent=r&&r.name||tx('No price found');$('capSt').innerHTML=`<span style="color:var(--bad)">${tx(j.blurry||!r||!r.nLines?'Image not clear, please retake photo':'No price found. Retake, or photograph the MRP printed on the pack')}</span>`;return}
+  $('capName').textContent=r.name||tx('Item');
+  $('capSt').innerHTML=`<span>${inr(r.price)}${perTxt(r.unit||'pc')}${r.mrp>r.price?t` · MRP ${inr(r.mrp)}`:''}${r.why===PACK_WHY?tx(' · MRP on pack'):''}${r.offerTxt?' · '+esc(tx(r.offerTxt)):''}${r.sure?'':` · <b style="color:var(--bad)">${tx('check price')}</b>`}${j.aiWait?t` · ${esc(aiSrc())} checking…`:''}</span>`;
   if(!capQuSet&&(r.unit||'pc')!==basisOf(capQu)){setCapUnit(r.unit||'pc')}
   if(!$('capPrice').dataset.dirty)$('capPrice').placeholder=String(r.price);
 }
@@ -1439,7 +1486,7 @@ function confirmCap(){
   if(j.state==='done'){applyRead(it,j,true);if(j.lateAI)lateAI(j,j.lateAI)}else save();
   const wasRetake=!!retakeId;retakeId=null;
   hideCap();buzz(15);
-  toast(wasRetake?'Photo replaced · reading label':j.state==='done'&&it.price!=null?`Added ${it.name||'item'} · ${inr(line(it).cost)}`:'Added · reading in the background');
+  toast(wasRetake?'Photo replaced · reading label':j.state==='done'&&it.price!=null?t`Added ${it.name||tx('item')} · ${inr(line(it).cost)}`:'Added · reading in the background');
   if(wasRetake)stopScan();
 }
 $('qUnits').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;capQuSet=true;const from=capQu,to=b.dataset.u;
@@ -1467,15 +1514,15 @@ addEventListener('keydown',e=>{if(!scanning)return;if(e.key===' '&&$('cap').hidd
 function startPrompt(then){
   if(!S.items.length){if(!S.session)S.session={at:Date.now()};then&&then();return}
   const {total}=totals(),at=S.session&&S.session.at||Math.max(...S.items.map(i=>i.added||0));
-  const when=at?new Date(at).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
-  modal('Continue shopping?',`<p>Your cart has <b>${S.items.length} item${S.items.length===1?'':'s'} · ${inr(total)}</b>${when?` from ${esc(when)}`:''}.</p><p class="note">Start new saves that trip to ${FAM?'everyone’s history and empties the cart for the whole family':'your history and empties the cart'}.</p>`,
+  const when=at?new Date(at).toLocaleString(LOC(),{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+  modal('Continue shopping?',`<p>${t`Your cart has <b>${S.items.length} item${S.items.length===1?'':'s'} · ${inr(total)}</b>`}${when?' '+t`from ${esc(when)}`:''}.</p><p class="note">${tx(FAM?'Start new saves that trip to everyone’s history and empties the cart for the whole family.':'Start new saves that trip to your history and empties the cart.')}</p>`,
     [['Start new','sec',()=>{archiveTrip();then&&then()}],['Continue','pri',()=>then&&then()]],()=>then&&then());
 }
 
 /* ---------- installable app (PWA) ---------- */
 const canSW='serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
 let barAction=null,barKey='';
-function bar(msg,btn,fn,key){barAction=fn;barKey=key||'';$('pwaMsg').textContent=msg;$('pwaGo').textContent=btn||'';$('pwaBar').hidden=false}
+function bar(msg,btn,fn,key){barAction=fn;barKey=key||'';$('pwaMsg').textContent=tx(msg);$('pwaGo').textContent=tx(btn||'');$('pwaBar').hidden=false}
 $('pwaGo').onclick=()=>{const f=barAction;$('pwaBar').hidden=true;f&&f()};
 $('pwaX').onclick=()=>{$('pwaBar').hidden=true;if(barKey)try{localStorage.setItem('cartTotal.dismiss.'+barKey,String(Date.now()))}catch(e){}};
 const dismissed=k=>{try{return Date.now()-(+localStorage.getItem('cartTotal.dismiss.'+k)||0)<14*864e5}catch(e){return false}};
@@ -1483,10 +1530,20 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 
 // install prompt (Android / desktop Chrome, Edge, Samsung Internet)
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar('Install ShelfScan on your home screen. It opens full screen and works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar(KEEP===false?'Install ShelfScan on your home screen. It opens full screen, works with no signal, and keeps your list and history safe.':'Install ShelfScan on your home screen. It opens full screen and works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
 addEventListener('appinstalled',()=>{installEvt=null;$('pwaBar').hidden=true;toast('Installed. Open ShelfScan from your home screen.')});
 // iPhone / iPad Safari has no install prompt: show the steps once
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()&&!dismissed('ios'))setTimeout(()=>{if($('pwaBar').hidden)bar('To install: tap the Share button, then “Add to Home Screen”.','',null,'ios')},2500);
+
+// keep the data: ask the browser not to clear it when the phone is low on space; say what it answered
+let KEEP=null;   // true: protected · false: may be cleared · null: browser doesn't say
+async function keepData(){
+  try{if(navigator.storage&&navigator.storage.persist){KEEP=await navigator.storage.persisted();if(!KEEP)KEEP=await navigator.storage.persist()}}catch(e){KEEP=null}
+  const n=$('keepNote');n.hidden=KEEP==null;
+  n.textContent=KEEP?tx('Protected: the browser won’t clear your list and history to free up space.')
+    :tx('Not protected yet: if the phone runs low on space, the browser may clear your list and history.')+' '+tx(standalone()?'Use ShelfScan regularly and it usually becomes protected.':'Install ShelfScan on the home screen to protect them.');
+}
+keepData();addEventListener('appinstalled',()=>setTimeout(keepData,1500));
 
 // offline badge
 const net=()=>{$('offChip').hidden=navigator.onLine!==false};
@@ -1500,9 +1557,9 @@ async function offlineReady(){
 if(canSW){
   navigator.serviceWorker.addEventListener('message',e=>{
     const d=e.data||{};
-    if(d.type==='precache-progress')$('offStatus').textContent=`· saving for offline use ${Math.round(100*d.done/d.total)}%`;
-    if(d.type==='precache-done'){$('offStatus').textContent='· ready offline';try{localStorage.setItem('cartTotal.offline','1')}catch(e){}}
-    if(d.type==='precache-error')$('offStatus').textContent='· offline download paused, will retry';
+    if(d.type==='precache-progress')$('offStatus').textContent=t`· saving for offline use ${Math.round(100*d.done/d.total)}%`;
+    if(d.type==='precache-done'){$('offStatus').textContent=tx('· ready offline');try{localStorage.setItem('cartTotal.offline','1')}catch(e){}}
+    if(d.type==='precache-error')$('offStatus').textContent=tx('· offline download paused, will retry');
   });
   let reloading=false;const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!hadController)return;reloading=true;location.reload()});
@@ -1516,15 +1573,14 @@ if(canSW){
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offerUpdate(w)})});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
     await navigator.serviceWorker.ready;
-    try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
-    if(await offlineReady()){$('offStatus').textContent='· ready offline';return}
-    const ask=()=>{const sw=navigator.serviceWorker.controller||reg.active;if(sw&&navigator.onLine!==false){$('offStatus').textContent='· saving for offline use…';sw.postMessage({type:'precache'})}};
+    if(await offlineReady()){$('offStatus').textContent=tx('· ready offline');return}
+    const ask=()=>{const sw=navigator.serviceWorker.controller||reg.active;if(sw&&navigator.onLine!==false){$('offStatus').textContent=tx('· saving for offline use…');sw.postMessage({type:'precache'})}};
     ask();addEventListener('online',async()=>{if(!(await offlineReady()))ask()});
   }).catch(()=>{});
 }
 
 // test hooks (used by tools/e2e): read a canvas exactly like a photo from the camera
-window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
+window.__shelfscan={get S(){return S},JOBS,fam:{join:t=>famJoin(Family.parseLink(t)),state:()=>({peers:famPeers,net:famNet,fam:FAM,name:myName()}),scan:famScanCode},mode:()=>ocrMode,paperText,ocrLines:async c=>{await loadOCR();return readCanvas(c,await toBlob(c,.9))},aimCell:c=>{const k=Math.min(1,480/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,s.width,s.height);const r=Aim.cell(x.getImageData(0,0,s.width,s.height),s.width/2,s.height/2);return r&&{x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}},brightness,shootCanvas:(c,c2)=>newJob(c,c2?{f2:Promise.resolve(c2)}:undefined),camTools,devaLine,sharpness};
 
 render();
 // home-screen shortcuts: ?action=scan | add | history (after the continue / new trip choice)
@@ -1534,7 +1590,7 @@ if(act)history.replaceState(null,'',location.pathname);
 const FLINK=Family.parseLink(location.hash);
 if(/[#&](join|family)=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
 famStart();setTimeout(showFam,4100);   // opened alone: after a moment, say who isn't online and when we last synced
-if(FLINK)modal('Join a family list?',`<p>Share the shopping list, cart and budget with ${esc(FLINK.name||'this family')}? Items already on this phone are shared too.</p>`,[['Not now','sec'],['Join','pri',()=>famJoin(FLINK)]]);
+if(FLINK)modal('Join a family list?',`<p>${t`Share the shopping list, cart and budget with ${esc(FLINK.name||tx('this family'))}? Items already on this phone are shared too.`}</p>`,[['Not now','sec'],['Join','pri',()=>famJoin(FLINK)]]);
 else startPrompt(()=>{
   if(act==='scan')openScanner();
   else if(act==='add')openSheet();

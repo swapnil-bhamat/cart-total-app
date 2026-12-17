@@ -5,10 +5,10 @@
 //  · The page asks for {type:'precache'} once; progress is posted back so the user sees
 //    "Downloading for offline use… 42%". After that the app works with no network at all.
 //  · Updates wait for the user ("Update ready · Reload"), so a shopping trip is never interrupted.
-const VERSION = '19';
+const VERSION = '20';
 const SHELL = 'cart-shell-v' + VERSION;
 const OCR = 'cart-ocr-v2';
-const SHELL_FILES = ['./', './index.html', './parser.js', './ocr-worker.js', './hybrid.js', './devarec.js', './aim.js', './ai.js', './list.js', './family.js', './vendor/qrcode.js', './vendor/jsQR.js',
+const SHELL_FILES = ['./', './index.html', './lang.js', './parser.js', './ocr-worker.js', './hybrid.js', './devarec.js', './aim.js', './ai.js', './list.js', './family.js', './vendor/qrcode.js', './vendor/jsQR.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png'];
 const OCR_FILES = [
   ['ocr/ocr.bundle.js', 10354524], ['ocr/ort-wasm-simd-threaded.mjs', 24738], ['ocr/ort-wasm-simd-threaded.wasm', 14848852],

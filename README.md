@@ -58,10 +58,13 @@ flowchart TD
 
 ### 1. At home: make the list
 - The list and the cart are **one list**: what you plan to buy sits under **To buy**, and fills in as you shop.
-- **＋ Add item** opens a small form: name, quantity and unit (pcs / kg / g / L / ml). Leave the price empty and it goes
+- **＋ Add item** opens a small form: name, quantity and unit (pcs / kg / g / L / ml / dozen). Leave the price empty and it goes
   on the list. Names can be general ("Butter", "Soap"): the scan fills in the brand and price later.
 - **Paste a list** takes a whole list at once, one item per line ("Butter - 500gm", "Wheat - 10kg", "Shampoo - 2",
-  "दूध 1 लीटर"), split into the same fields. Tap any item to change it or remove it.
+  "दूध 1 लीटर", "Bananas - 2 dozen"), split into the same fields. Tap any item to change it or remove it.
+- **📷 Scan a list written on paper** (in the same sheet): photograph a handwritten or printed list. It's read on the
+  phone; the lines land in the box to check and fix, then **Add to list**. Two-column lists, a heading and misread
+  digits next to a unit ("5kg" read as "skg") are handled; check Hindi/Marathi names, handwriting reads less well.
 - After a few trips the app estimates the list from past prices ("List estimate ₹990 · Budget ₹3,000"), so it can be
   trimmed at home rather than at the counter. Items never bought before show as "N items with no price yet".
 
@@ -120,7 +123,9 @@ sequenceDiagram
   photo shows at once; set the quantity (pieces, or kg / g / L / ml for loose items) and tap Add. The camera is
   ready for the next label while labels are read in the background, in order.
 - The app reads the name, final price, MRP and offers ("Buy 1 Get 1", "2 for ₹99"). Loose items are charged by weight
-  (500 g × ₹42/kg = ₹21).
+  (500 g × ₹42/kg = ₹21), bananas and eggs by the dozen (₹48/dozen).
+- **No shelf label?** Photograph the **MRP printed on the pack**: on the back of a pack only the MRP counts (dates,
+  batch and helpline numbers are ignored), and the row says "MRP on pack", since the store may charge less.
 - **Fewer typed prices:**
   - each shot keeps a second frame from a moment later, used when the first is blurry or reads unsure;
   - a price far from what the same product cost last trip (more than 1.5× either way) is flagged;
@@ -149,6 +154,10 @@ sequenceDiagram
 - Whatever wasn't bought (or what's left of it) moves to the next list.
 - The clock icon shows monthly totals and each trip's items. Opening the app with items in the cart asks: continue
   this trip, or start a new one.
+
+## Language and large text
+Settings → **English · हिन्दी · मराठी** (the first time it follows the phone's language) and **Large text and buttons**.
+Prices and numbers stay in English digits, as printed on labels.
 
 ## Install as an app (PWA)
 - **Android (Chrome, Edge, Samsung Internet):** open the site → tap **Install** in the app's banner (or browser menu →
@@ -287,8 +296,9 @@ Pages allowed to connect are listed in `relay/wrangler.toml` (`ORIGINS`); add yo
 Test locally without an account: `npx wrangler@4 dev --port 8787 --ip 127.0.0.1`, then `python3 tools/e2e/relay.py`.
 
 ### Tests and measurement
-- Unit tests: `node tools/test-suite.cjs` (parser on real and synthetic OCR, list matching, family sealing/merging,
-  Devanagari reader).
+- Unit tests: `node tools/test-suite.cjs` (parser on real and synthetic OCR, list matching, paper lists, family
+  sealing/merging, Devanagari reader, translations). `node tools/i18n-check.cjs` lists any English text in the app
+  that has no Hindi/Marathi yet (`keys` as argument prints them all).
 - Browser tests (Playwright, serve on :8765, mocked services, no keys needed):
   - `tools/e2e/scan-flow.py`: the whole scan flow (draws its own labels; needs pillow, numpy, ffmpeg). The two-labels /
     tap-to-pick part runs only when the private sheet photo in `ocr/test-images/` is present.

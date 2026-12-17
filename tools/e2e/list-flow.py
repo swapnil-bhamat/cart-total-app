@@ -107,6 +107,27 @@ async def main():
         check('list survives a reload', await pg.evaluate(TOBUY) == ['Shampoo', 'साखर'])
         await pg.click('#list [data-lclear]'); await pg.click('#mRow .pri'); await pg.wait_for_timeout(200)
         check('Clear list → empty start screen', 'Make your shopping list' in await pg.inner_text('#list'))
+        # dozen: "Bananas - 2 dozen" on the list; a ₹48/dozen banana fills it with 2 dozen, not ×24
+        await pg.click('#list [data-paste]'); await pg.fill('#pTxt', 'Bananas - 2 dozen'); await pg.click('#pAdd'); await pg.wait_for_timeout(250)
+        await pg.click('#addBtn'); await pg.fill('#fName', 'Banana Robusta'); await pg.fill('#fPrice', '48'); await pg.select_option('#fQu', 'dz')
+        check('dozen: price label says "per dozen"', 'per dozen' in await pg.inner_text('#fPriceL'), await pg.inner_text('#fPriceL'))
+        await pg.click('#saveBtn'); await pg.wait_for_timeout(250)
+        it = await item('Banana')
+        r = await (await row('Banana')).inner_text()
+        check('dozen: fills Bananas with 2 dozen = ₹96', it and it['qty'] == 2 and it['qu'] == 'dz' and '₹96' in r and '/dozen' in r and 'Bananas' not in await pg.evaluate(TOBUY), [it, r])
+        # a list written on paper: photo → reader → lines in the box to check → Add to list
+        png = await pg.evaluate("""()=>{const c=document.createElement('canvas');c.width=900;c.height=700;const x=c.getContext('2d');x.fillStyle='#f6f2e6';x.fillRect(0,0,900,700);
+          x.fillStyle='#1d2a6b';x.font='bold 52px sans-serif';['Shopping list','Rice 5kg','Tea 250g','Soap x 4'].forEach((t,i)=>x.fillText(t,60,110+i*120));
+          x.font='bold 52px "Noto Sans Devanagari", sans-serif';x.fillText('दूध 1 लीटर',60,590);return c.toDataURL('image/png').split(',')[1]}""")
+        import base64, tempfile, os
+        f = os.path.join(tempfile.mkdtemp(), 'list.png'); open(f, 'wb').write(base64.b64decode(png))
+        await pg.click('#list [data-paste]'); await pg.set_input_files('#pFile', f)
+        await pg.wait_for_function("/Read \\d+ line|Couldn/.test(document.getElementById('pMsg').textContent)", timeout=120000)
+        txt = await pg.input_value('#pTxt'); msg = await pg.inner_text('#pMsg')
+        check('paper list: lines land in the box to check, heading dropped', txt.split('\n') == ['Rice 5kg', 'Tea 250g', 'Soap x 4', 'दूध 1 लीटर'] and 'Read 4 lines' in msg, [txt, msg])
+        await pg.click('#pAdd'); await pg.wait_for_timeout(300)
+        lst = await pg.evaluate("()=>__shelfscan.S.list.map(e=>e.name+':'+e.q+e.u)")
+        check('paper list: Add to list adds them', all(x in lst for x in ['Rice:5000g', 'Tea:250g', 'Soap:4pc', 'दूध:1000ml']), lst)
         check('no page errors', not errs, errs)
         await b.close()
     print('\nALL PASSED' if not fails else f'\n{len(fails)} FAILED')

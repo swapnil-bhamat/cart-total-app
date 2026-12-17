@@ -1,30 +1,81 @@
-# Cart Total App
+# **ShelfScan – Final feature implementation list**
 
-## Goal
+Only work still to do is listed. Status: **Built** = done in the browser, waiting for your phone test (see Open points) · **Partial** = some of it exists · **New** = not started.
+The agreed journey is in `user-journey.md`; update it when an item here is built.
 
-- To create a mobile application that allows users to scan product labels, extract relevant information using OCR and AI, manage their shopping budget, and keep track of their purchases in an organized manner.
+## **1. Must have**
 
-## User Flow
+These are important for a reliable, easy-to-use family shopping experience.
 
--> User open app
--> Ask user to start new session or continue previous session.
--> Camera captures label image.
--> If permission not granted, ask user to grant camera permission.
--> Show preview of captured image
--> Ask user to enter quantity (default 1)
--> User can retake photo if needed.
--> Once quantity is confirmed, app processes image with OCR (Offline reader + AI for double-check if enabled) in background.
--> Set default budget to 5k if not updated by user.
--> Images are processed in order of capture, but user can continue scanning without waiting for processing to finish.
--> Show user budget on home screen and running total of scanned items.
--> In cart list user can see item name, price, MRP, offers, quantity, and total price for each item.
--> Some items are in different units (e.g., kg, g, l, ml). So in label it will be like wheat 15 ruppes per kg, but user bought 2 kg, so total price will be 30 rupees. App will calculate total price based on quantity and unit price.
--> give mordern UI with clear buttons for "Scan", "Add item", "History", and "Settings".
--> Optional AI double-check if enabled.
--> Optional Google Drive backup & sync if connected.
--> User can view shopping history and monthly totals.
--> User can edit or delete items from the cart. User can also clear the entire cart if needed.
--> During editing, if user changes quantity or price, app will recalculate total price accordingly.
--> If text extraction fails or in progress then show preview of captured image with a message "Processing..." or "Failed to read text, please retake photo".
--> If captured image is not clear, app will show a message "Image not clear, please retake photo".
--> If preview of captured image is in process but user want to change quantity or unit price, app will allow user to change quantity and continue processing in background.
+| #   | Feature                                                        | Status  | Notes                                                                                                                                               |
+| --- | -------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Scan a handwritten / printed paper list into the shopping list | Built   | In the paste sheet. Handwriting-style test lists: 54/60 items exact. Needs real handwriting (open point 2).                                         |
+| 2   | Reliable family sync with conflict-free merging                | Partial | Merge + internet relay done. Left: no-signal store (direct over hotspot), after the two-phone test.                                                 |
+| 3   | Shopping item assignment between family members                | New     | "For Asha" on a list entry; syncs like any list edit. Low priority: duplicate detection already stops double buys; decide after a real family trip. |
+| 4   | Budget alerts                                                  | Built   | Amber/red bar and a vibration when the cart first goes over budget (already there).                                                                 |
+| 5   | Pack MRP when the shelf label is missing                       | Built   | Pack backs read only the printed MRP (dates, batch, helpline ignored); row says "MRP on pack". Open point 3.                                        |
+| 6   | Support kg, grams, litres, pieces and dozen                    | Built   | "dozen" in the quantity pickers; "₹48/dozen" labels; "Bananas - 2 dozen" fills ×2 dozen.                                                            |
+| 7   | Large-text and large-button accessibility mode                 | Built   | Settings → "Large text and buttons". Open point 5.                                                                                                  |
+| 8   | Simple Marathi/Hindi interface for non-technical users         | Built   | Settings → English · हिन्दी · मराठी (default: phone language); 304 texts each. Open point 4.                                                         |
+| 9   | Keep stored data safe from browser clean-up                    | Built   | Settings says whether the browser protects the data; install bar says installing keeps it safe. Open point 6.                                       |
+
+**Paper list note:** the reader (PP-OCRv4 + Devanagari model) is trained on printed text, so handwriting,
+especially Devanagari, may read poorly. That's why the lines always land in the paste sheet for checking, never
+straight into the list. Measure on real handwritten lists (English, Hindi, Marathi) before promising it.
+
+## **2. Good to have**
+
+These improve convenience, intelligence and long-term usefulness.
+
+| #   | Feature                                                               | Status  | Notes                                                                            |
+| --- | --------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| 1   | Smart item suggestions while creating lists (incl. frequently bought) | New     | `list.js` word groups + items from past trips.                                   |
+| 2   | Repeat a past list (monthly shopping template)                        | Partial | Unbought items carry over. Add one tap in history: "Copy this trip to the list". |
+| 3   | Show who purchased an item and when                                   | Partial | Who (`by`) is shown; add when.                                                   |
+| 4   | Stale past-price note                                                 | New     | Show the age of a past price in the estimate ("₹270, 4 months ago").             |
+
+## **3. Skipped for now**
+
+- **Voice input** (Marathi/Hindi lists, "घेतले" confirmation): browser speech recognition sends audio to Google/Apple
+  and doesn't work offline, which breaks "everything stays on the phone". The paper-list scan covers list entry instead.
+- **Barcode scanning** (and a barcode → product/price cache): a barcode holds only the product's ID, never its
+  price, so it can't save typing the price. Free product lookups (Open Food Facts, no key) give name/brand/size but
+  no prices, cover few Indian products, and send what's being bought off the phone. Pack MRP (must-have 5) covers
+  the no-label case instead.
+- **Voice feedback / audio guidance**: possible offline (`speechSynthesis`), revisit after the Marathi/Hindi interface.
+
+## **Implementation order**
+
+0. **Two-phone test on the family's Android phones** (QR pairing on the live relay, `/pair-test/` hotspot,
+   `/gpu-test/`, torch/zoom, Marathi on real labels). A gate for everything below, not a feature.
+1. Family sync reliability: the no-signal (hotspot) case, using the test results.
+2. Dozen unit; item assignment if the family trip shows it's needed.
+3. Paper list scan (must-have 1).
+4. Marathi/Hindi interface + large text.
+5. No-label fallback: read the pack MRP.
+6. Budget vibration and data safety (must-have 4, 9).
+7. Good-to-have features.
+
+**One important rule:** Keep all essential shopping operations free of mandatory cloud AI, offline-capable and simple enough for your parents to use without assistance.
+
+## **Open points: test by hand on your phone**
+
+1. **Dozen unit:** scan a real "per dozen" label (bananas, eggs) in a store. Check it shows "/dozen", and that
+   "Bananas - 2 dozen" on the list fills with ×2 dozen (not ×24).
+2. **Paper list:** write lists by hand (English, Hindi, Marathi, and one in two columns), then Paste or scan a list →
+   📷 Scan a list written on paper. Check:
+   - the button opens the camera (or lets you pick a photo) on your Android phone;
+   - how many lines needed fixing before Add to list. Tested only with a handwriting-style font (54/60 exact);
+     real handwriting will read worse. If most lines need fixing, tell me and we'll decide whether to keep it.
+3. **Pack MRP:** in a store, photograph the back of 5–10 packs (biscuits, oil, salt, a Marathi/Hindi pack) where the
+   MRP is printed. Check the price is the MRP, the row says "MRP on pack", and a pack with no MRP visible says
+   "No price found" (never a date or batch number as the price).
+4. **Marathi / Hindi wording:** Settings → मराठी, then हिन्दी. Use the app for a trip in each and note any word that
+   sounds odd or that your parents don't understand; I wrote the translations and they need a native speaker's check
+   (all texts are in `lang.js`, one line each). Also check: on a phone set to Hindi or Marathi, a fresh install opens
+   in that language without touching Settings.
+5. **Large text:** Settings → Large text and buttons, on your parents' phone. Check nothing is cut off and the
+   buttons are easy to tap, especially the bottom bar and the quantity − / + buttons.
+6. **Data protection:** on your phone and your parents', open Settings and read the line under "Your cart, budget and
+   history stay on this phone". After installing to the home screen it should say "Protected"; tell me if it doesn't.
+
