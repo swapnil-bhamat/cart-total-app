@@ -60,8 +60,10 @@ These improve convenience, intelligence and long-term usefulness.
 
 ## **Implementation order**
 
-0. **Two-phone test on the family's Android phones** (QR pairing on the live relay, `/pair-test/` hotspot,
-   `/gpu-test/`, torch/zoom, Marathi on real labels). A gate for everything below, not a feature.
+0. **Two-phone test on the family's Android phones.** Done 17 Dec 2026 on home Wi-Fi (branch served from the laptop,
+   test relay on the laptop): QR pairing, add / tick / same-item edit / delete / budget, one phone offline then back,
+   locked phone catching up, learned matches crossing phones: all passed. Left: mobile data on the live relay (after
+   the merge), `/pair-test/` hotspot, `/gpu-test/`, torch/zoom.
 1. Family sync reliability: the no-signal (hotspot) case, using the test results.
 2. Dozen unit; item assignment if the family trip shows it's needed.
 3. Paper list scan (must-have 1).
@@ -75,6 +77,11 @@ These improve convenience, intelligence and long-term usefulness.
 
 ## **Open points: test by hand on your phone**
 
+Phone test results, 17 Dec 2026: reader on shelf labels mostly right; pack MRP unreliable (print differs per product:
+skipped for now); Marathi/Hindi fine; paper list via Gemini reads well, but "तूप" didn't tick "Patanjali Cow Ghee"
+(fixed: vowel length + learning; the model in must-have 10 is the lasting fix); data-protection and install texts are
+too long: make them one short line with details a tap away (to do).
+
 1. **Dozen unit:** scan a real "per dozen" label (bananas, eggs) in a store. Check it shows "/dozen", and that
    "Bananas - 2 dozen" on the list fills with ×2 dozen (not ×24).
 2. **Paper list (now with the AI reader):** Settings → AI reader → Google Gemini, paste a key from
@@ -83,7 +90,7 @@ These improve convenience, intelligence and long-term usefulness.
    - without a key the button is greyed out and says it needs the AI reader;
    - how many lines needed fixing before Add to list, and how long the read takes on mobile data;
    - the same with Claude or OpenAI if you have those keys (the model is fixed by the app).
-3. **Pack MRP:** in a store, photograph the back of 5–10 packs (biscuits, oil, salt, a Marathi/Hindi pack) where the
+3. **Pack MRP** (skipped for now, December 2026): in a store, photograph the back of 5–10 packs (biscuits, oil, salt, a Marathi/Hindi pack) where the
    MRP is printed. Check the price is the MRP, the row says "MRP on pack", and a pack with no MRP visible says
    "No price found" (never a date or batch number as the price).
 4. **Marathi / Hindi wording:** Settings → मराठी, then हिन्दी. Use the app for a trip in each and note any word that
