@@ -54,6 +54,7 @@ header.over .meter i{background:#fff}
 
 main{max-width:720px;margin:0 auto;padding:12px}
 .note{font-size:13px;color:var(--mute);margin:2px 4px 10px}
+.keep summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px}.keep summary b{font-weight:600;color:var(--gt)}.keep summary b.no{color:var(--warn)}.keep summary i{font-style:normal;margin-left:auto;opacity:.7}.keep p{margin:6px 0 0}
 .tlink{color:var(--gt);text-decoration:underline;font-size:13px;padding:0}
 
 /* cart rows */
@@ -284,8 +285,8 @@ html.big .capr b{font-size:20px}html.big .shint,html.big .sstat{font-size:18px}h
   <div class="row"><button type="button" class="big sec" id="famShare">Share with family</button><button type="button" class="big sec" id="famJoin">Join a family</button></div>
   <button type="button" class="del" id="famLeave" hidden>Stop family sharing on this phone</button>
   <label class="awake"><input type="checkbox" id="awakeChk"><span>Keep the screen on while ShelfScan is open <small id="awakeNote">stays connected to your family and ready to scan; uses more battery</small></span></label>
-  <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI reader below.</p>
-  <p class="note" id="keepNote" hidden></p>
+  <details class="note keep"><summary>🔒 <span>Your data stays on this phone</span><b id="keepTag" hidden></b><i aria-hidden="true">ⓘ</i></summary>
+    <p>Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI reader below.</p><p id="keepNote" hidden></p></details>
   <h3>AI reader (your own key)</h3>
   <p class="note">The offline reader always works for shelf labels. With a key, an AI service also double-checks labels when online, and reads lists written on paper. Only the photo goes to that service. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
   <div class="f">
@@ -1547,7 +1548,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 
 // install prompt (Android / desktop Chrome, Edge, Samsung Internet)
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar(KEEP===false?'Install ShelfScan on your home screen. It opens full screen, works with no signal, and keeps your list and history safe.':'Install ShelfScan on your home screen. It opens full screen and works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar('Install ShelfScan: full screen, works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
 addEventListener('appinstalled',()=>{installEvt=null;$('pwaBar').hidden=true;toast('Installed. Open ShelfScan from your home screen.')});
 // iPhone / iPad Safari has no install prompt: show the steps once
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()&&!dismissed('ios'))setTimeout(()=>{if($('pwaBar').hidden)bar('To install: tap the Share button, then “Add to Home Screen”.','',null,'ios')},2500);
@@ -1556,7 +1557,7 @@ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()&&!dismissed('ios
 let KEEP=null;   // true: protected · false: may be cleared · null: browser doesn't say
 async function keepData(){
   try{if(navigator.storage&&navigator.storage.persist){KEEP=await navigator.storage.persisted();if(!KEEP)KEEP=await navigator.storage.persist()}}catch(e){KEEP=null}
-  const n=$('keepNote');n.hidden=KEEP==null;
+  const n=$('keepNote'),g=$('keepTag');n.hidden=g.hidden=KEEP==null;g.textContent='· '+tx(KEEP?'Protected ✓':'Not protected yet');g.classList.toggle('no',!KEEP);
   n.textContent=KEEP?tx('Protected: the browser won’t clear your list and history to free up space.')
     :tx('Not protected yet: if the phone runs low on space, the browser may clear your list and history.')+' '+tx(standalone()?'Use ShelfScan regularly and it usually becomes protected.':'Install ShelfScan on the home screen to protect them.');
 }
