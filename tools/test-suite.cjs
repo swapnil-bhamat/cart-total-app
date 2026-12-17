@@ -68,6 +68,20 @@ for (const [k, lines, p, u, mrp, nm] of LOOSE) {
   if (ok) pass++;
   console.log(`${ok ? 'OK ' : 'XX '}${k.padEnd(34)} ₹${r.price}/${r.unit} mrp ${r.mrp} ${r.sure ? 'sure' : 'CHECK'} | ${r.name} | ${r.why}`);
 }
+{ // the back of a pack (no shelf label): only the printed MRP; dates, batch, licence and helpline numbers never
+  const PACKS = [
+    ['pack: biscuit back (dates, FSSAI, helpline)', ['Parle-G Original Gluco Biscuits', 'Net Wt. 250 g', 'MRP ₹ 25.00 (Incl. of all taxes)', 'Unit Sale Price ₹ 0.10/g', 'Pkd. 05/2026  Batch No. B2345', 'Best before 6 months from packaging', 'FSSAI Lic. No. 10012022000123', 'Customer care 1800 266 1919'], 25, true, 'parle'],
+    ['pack: oil, USP per 100 ml is not a loose rate', ['Fortune Sunflower Oil', 'Net Qty: 1 L', 'M.R.P. Rs. 189.00 incl. of all taxes', 'USP: Rs 18.90 per 100 ml', 'Mfd: 12/2025', 'Use by 9 months'], 189, true, 'fortune'],
+    ['pack: Hindi अधिकतम खुदरा मूल्य', ['टाटा नमक', 'शुद्ध वजन: 1 किग्रा', 'अधिकतम खुदरा मूल्य ₹ 28.00 (सभी करों सहित)', 'पैक तिथि: 10/2026', 'बैच संख्या T123'], 28, true, 'टाटा'],
+    ['pack: no MRP → no price, not a date', ['Ingredients: Wheat flour, sugar, edible oil', 'Allergen: contains wheat', 'Mfd 12/2025 batch 5567'], null, false, ''],
+  ];
+  for (const [k, ls, p, sure, nm] of PACKS) {
+    const r = parse(ls.map((text, i) => ({ text, mean: 0.93, box: [[0, i * 40], [500, i * 40], [500, i * 40 + 30], [0, i * 40 + 30]] }))); total++;
+    const ok = r.price === p && r.sure === sure && (r.price == null || r.mrp === p) && r.name.toLowerCase().includes(nm) && (r.price == null || /pack/.test(r.why));
+    if (ok) pass++;
+    console.log(`${ok ? 'OK ' : 'XX '}${k.padEnd(34)} ₹${r.price} ${r.sure ? 'sure' : 'CHECK'} | ${r.name} | ${r.why}`);
+  }
+}
 { // a packed product's "₹100 per kg" small print must not replace its pack price
   const r = parse(lab([['Daawat Basmati Rice 5 kg', 44], ['₹ 60 OFF', 150], ['MRP ₹ 560', 38], ['₹ 100 per kg', 26]])); total++;
   const ok = r.price === 500 && r.unit === 'pc'; if (ok) pass++;

@@ -29,6 +29,10 @@
   const UNIT_AFTER = /^\s*(?:\/|per\s*)?\s*(किलो|ग्राम|ग्रॅम|मिली|मि\.ली|लीटर|लिटर|नग|पीस|सें\.?मी|वॅट|वाट|ml|l\b|ltr|litre|liter|g\b|gm|gms|gram|kg|kgs|w\b|watt|cm|mm|m\b|pcs|pc|pieces|n\b|nos|sheets|tabs|caps|year|years|yr|yrs|month|months|days|inch|in\b|"|x\b|s\b)/i;
   const PER_RE = /(per|\/|er)\s*(kg|g|gm|100\s*g|100\s*ml|ml|l|ltr|litre|unit|pc|piece|sheet|dozen|doz|dz)\b|प्रति\s*(किलो|नग|ग्राम|लीटर|दर्जन|डझन)|दर\s*(किलो|डझन)/i;
   const BOILER = /(final price on the product|inclusive of all taxes|incl\.? of all taxes|conditions apply|discount on mrp|price on the product|best before|mfg|pkd|use by|lot no|batch|net qty|unit sale price|t\s*&\s*c|offer valid|while stocks last|new arrival|dmart|d-mart|reliance|smart bazaar|more\b|star bazaar|spar\b)/ig;
+  // printed on the back of packs, not on shelf labels (a pack photo has ≥ 2 of these and no selling-price words)
+  const PACK_RE = /\b(net\s*(?:wt|weight|qty|quantity|content)|pkd|packed\s*on|mfd|mfg|manufactured|batch|b\.\s*no|lot\s*no|best\s*before|use\s*by|expiry|fssai|customer\s*care|consumer\s*care|ingredients|allergen|u\.?s\.?p\b|unit\s*sale\s*price|marketed\s*by)|शुद्ध\s*वजन|निव्वळ\s*वजन|शुद्ध\s*मात्रा|पैक\s*तिथि|पॅकिंग|बैच|उत्पादन\s*तिथि|सामग्री|घटक/ig;
+  const PACK_1 = new RegExp(PACK_RE.source, 'i');
+  const SHELF_RE = /(our|d\s*-?\s*mart|selling|offer|special|deal|sale|member|club|smart|promo|final|best|net)\s*price|\b(only|save|saving|off|discount)\b|you\s*pay|डीमार्ट|हमारा|हमारी|आमची|विक्री|विक्रय|बिक्री|ऑफर|विशेष|खास|सौदा|छूट|सूट|सवलत|बचत|केवल|फक्त|सिर्फ/i;
   const RUPEE_JUNK = /[₹天¥{}%«»<>¢€£?]|\bRs\.?|\bINR\b/gi;
 
   const hgt = b => Math.hypot(b[3][0] - b[0][0], b[3][1] - b[0][1]) || Math.abs(b[2][1] - b[0][1]) || 1;
@@ -180,7 +184,20 @@
     H.sort((a, b) => b.s - a.s);
     const best = H[0];
     const out = { name: '', price: null, mrp: null, unit: 'pc', offer, offerTxt, sure: false, why: '', alts: [] };
-    if (best) {
+    // ---------- the back of a pack (no shelf label): only the printed MRP counts ----------
+    // Dates, batch numbers, licence and helpline numbers must never become the price.
+    const packMarks = new Set((flat.match(PACK_RE) || []).map(w => w.toLowerCase().replace(/[^a-z\u0900-\u097f]/g, '').slice(0, 5)));
+    const pack = packMarks.size >= 2 && offer === '0' && !multi && !SHELF_RE.test(flat.replace(/unit\s*sale\s*price/ig, ' '));
+    if (pack) {
+      const ms = C.filter(c => c.mrp >= 7 && !c.alt && c.spec < 5 && c.unit < 5), vals = [...new Set(ms.map(c => c.val))];
+      if (vals.length) {
+        const top = ms.sort((a, b) => b.mrp - a.mrp)[0];
+        out.price = out.mrp = top.val; out.why = 'MRP printed on the pack';
+        const mark = /[₹天¥]\s*$|rs\.?\s*$/i.test(top.before) || /^\s*\/-/.test(top.l.t.slice(top.e)) || /\.\d\d$/.test(top.l.t.slice(top.s, top.e));
+        out.sure = vals.length === 1 && mark;   // one MRP, printed as a price
+        out.alts = vals.filter(v => v !== top.val).slice(0, 3).map(v => ({ price: v, why: 'MRP' }));
+      } else out.why = 'pack: no MRP found';
+    } else if (best) {
       out.price = best.price; out.mrp = best.mrp; out.why = best.why;
       const second = H.find(h => !near(h.price, best.price, 0.01));
       const gap = second ? best.s - second.s : 9;
@@ -202,7 +219,7 @@
     // ---------- loose items: only a rate per kg / litre is printed ("Wheat ₹15/kg") ----------
     // A packed product's "₹100 per kg" small print is ignored: the rate is used only when no pack price was found.
     const U = C.filter(c => c.unit >= 5 && !c.pct && !c.alt).map(c => ({ c, b: basisOf(c.after + ' ' + c.before.split(/\d/).pop()) })).filter(u => u.b);
-    if (U.length && (!best || (!best.f && !best.d && offer === '0' && !multi))) {
+    if (!pack && U.length && (!best || (!best.f && !best.d && offer === '0' && !multi))) {
       const rate = U.filter(u => u.c.mrp < 5).sort((a, b) => b.c.rel - a.c.rel)[0] || U[0];
       const mrpU = U.find(u => u !== rate && u.c.mrp >= 5 && u.b.unit === rate.b.unit);
       out.price = r2(rate.c.val * rate.b.mult); out.unit = rate.b.unit;
@@ -217,6 +234,7 @@
     const cand = [];
     for (const l of L) {
       if (l.c < 0.6 || /pric|produc|warr?a?n?t|inclusive|taxes|करांसहित|करोंसहित/i.test(l.t.replace(/\s/g, ''))) continue;
+      if (pack && (PACK_1.test(l.t) || MRP_RE.test(l.t))) continue;   // pack small print: weight, dates, batch, MRP line
       let t = l.t.replace(/(\d)\s*M\s*[1lI](?=\b|\)|$)/g, '$1 ml').replace(BOILER, ' ');
       // drop "MRP ₹94/-" and "Our Price 167" tokens but keep any name on the same line
       for (const w of PRICE_WORDS.filter(x => /[\u0900-\u097F]/.test(x))) t = t.split(w).join(' ');

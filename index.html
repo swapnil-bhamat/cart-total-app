@@ -465,8 +465,8 @@ function rowHTML(it){
   const by=it.by&&it.by!==myName()?it.by:'';
   if(it.status==='reading')st=`<div class="st">${SPIN}${it.dev&&it.dev!==DEV?`Being read on ${esc(by||'another')}'s phone…`:'Reading label…'}</div>`;
   else if(it.status==='ai')st=`<div class="st">${SPIN}Checking with ${esc(aiSrc())}…</div>`;
-  else if(it.status==='failed')st=`<div class="st">${it.err==='dark'?'Too dark to read, retake with the torch or more light':it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
-  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}${by?` · ${esc(by)}`:''}`;
+  else if(it.status==='failed')st=`<div class="st">${it.err==='dark'?'Too dark to read, retake with the torch or more light':it.err==='blurry'?'Image not clear, please retake photo':it.err==='interrupted'?'Reading was interrupted, please retake photo':it.err==='noprice'?'No price found. Retake, or photograph the MRP printed on the pack':'Failed to read text, please retake photo'}</div><div class="fix"><button data-retake>Retake</button><button data-edit>Type it</button></div>`;
+  if(it.price!=null)meta=`${inr(it.price)}${perTxt(u)}${it.mrp>it.price?` · MRP ${inr(it.mrp)}`:''}${it.why===PACK_WHY?' · MRP on pack':''}${u!=='pc'?` · ${fmtQty(it.qty,qu)}`:''}${free}${offerHint(it)}${by?` · ${esc(by)}`:''}`;
   else if(by)meta=esc(by);
   const name=it.name||(it.status==='reading'?'New item':'Item');
   const le=LE(it.li),ask=!le&&LE(it.ask),lt='',fo=le&&normName(le.name)!==normName(it.name)?`<div class="for">for ${esc(le.name)}</div>`:'';
@@ -500,6 +500,7 @@ function pastFor(it){
   }
   return null;
 }
+const PACK_WHY='MRP printed on the pack';   // parser.js: no shelf label, the price is the pack's MRP (the store may charge less)
 const PAST_OFF=1.5;   // a read price this far from last trip's (×1.5 or ÷1.5) is flagged: misread digit, or a real change worth a look
 /* the same product added twice (a label scanned again): same price and
    (nearly) the same name. Flagged on both rows until removed or "Keep both"; never merged automatically */
@@ -1438,9 +1439,9 @@ function showCapRead(){
   capZoom.box(j.state==='done'?j.box:null);
   $('capHint').hidden=!(j.state==='done'&&j.box);
   if(j.state!=='done'){$('capName').textContent='Reading label…';$('capSt').innerHTML=SPIN+'<span>Reading. You can add it now, it finishes in the background.</span>';return}
-  if(!r||r.price==null){$('capName').textContent=r&&r.name||'No price found';$('capSt').innerHTML=`<span style="color:var(--bad)">${j.blurry||!r||!r.nLines?'Image not clear, please retake photo':'Failed to read text, please retake photo'}</span>`;return}
+  if(!r||r.price==null){$('capName').textContent=r&&r.name||'No price found';$('capSt').innerHTML=`<span style="color:var(--bad)">${j.blurry||!r||!r.nLines?'Image not clear, please retake photo':'No price found. Retake, or photograph the MRP printed on the pack'}</span>`;return}
   $('capName').textContent=r.name||'Item';
-  $('capSt').innerHTML=`<span>${inr(r.price)}${perTxt(r.unit||'pc')}${r.mrp>r.price?` · MRP ${inr(r.mrp)}`:''}${r.offerTxt?' · '+esc(r.offerTxt):''}${r.sure?'':' · <b style="color:var(--bad)">check price</b>'}${j.aiWait?` · ${esc(aiSrc())} checking…`:''}</span>`;
+  $('capSt').innerHTML=`<span>${inr(r.price)}${perTxt(r.unit||'pc')}${r.mrp>r.price?` · MRP ${inr(r.mrp)}`:''}${r.why===PACK_WHY?' · MRP on pack':''}${r.offerTxt?' · '+esc(r.offerTxt):''}${r.sure?'':' · <b style="color:var(--bad)">check price</b>'}${j.aiWait?` · ${esc(aiSrc())} checking…`:''}</span>`;
   if(!capQuSet&&(r.unit||'pc')!==basisOf(capQu)){setCapUnit(r.unit||'pc')}
   if(!$('capPrice').dataset.dirty)$('capPrice').placeholder=String(r.price);
 }
