@@ -186,5 +186,11 @@ ok('estimate: 10 kg loose at ₹40/kg', L.cost(wheat, { name: 'Wheat', price: 40
   ok('devarec: CTC decode merges repeats, blanks split them', dec.text === 'ककम₹1' && Math.round(dec.confidence) === 90, dec);
   ok('fixRupee: "३ 45" before a number → ₹45', HY.fixRupee('एमआरपी ३ 45', 'MRP 45') === 'एमआरपी ₹45');
   ok('fixRupee: "२84" → ₹84 only when the main model read 84', HY.fixRupee('मूल्य २84', 'R84') === 'मूल्य ₹84' && HY.fixRupee('मूल्य २84', '284') === 'मूल्य २84');
+  // every English text in index.html has Hindi and Marathi (lang.js); t`…` fills {0} {1} and drops unused ones
+  const I18N = require('../lang.js'), chk = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'i18n-check.cjs')], { encoding: 'utf8' });
+  ok('i18n: every app text has Hindi and Marathi', chk.status === 0, chk.stdout.split('\n').filter(l => /missing|BAD|^\s+"/.test(l)).slice(0, 8).join(' | '));
+  I18N.use('mr'); const n = 3;
+  ok('i18n: t`` places values and drops the plural s (मराठी)', I18N.t`Added ${n} item${n === 1 ? '' : 's'} to your list` === 'यादीत 3 वस्तू जोडल्या' && I18N.tx('Cart is empty') === 'कार्ट रिकामे आहे' && I18N.tx('no such key') === 'no such key', I18N.t`Added ${n} item${'s'} to your list`);
+  I18N.use('en'); ok('i18n: English is the key', I18N.t`Added ${n} item${n === 1 ? '' : 's'} to your list` === 'Added 3 items to your list');
   console.log(`\n${pass}/${total} passed`);
 })();
