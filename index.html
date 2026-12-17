@@ -267,6 +267,7 @@ dialog[open]{animation:up .18s ease-out}
   <button type="button" class="del" id="famLeave" hidden>Stop family sharing on this phone</button>
   <label class="awake"><input type="checkbox" id="awakeChk"><span>Keep the screen on while ShelfScan is open <small id="awakeNote">stays connected to your family and ready to scan; uses more battery</small></span></label>
   <p class="note">Your cart, budget and history stay on this phone. Nothing is sent anywhere unless you turn on the AI double-check below.</p>
+  <p class="note" id="keepNote" hidden></p>
   <h3>For power users: AI double-check (your own key)</h3>
   <p class="note">The offline reader always works. With a key, an AI service also reads the label when online. Your key is stored only on this phone and sent only to that service. Use a key with a low monthly spending limit.</p>
   <div class="f">
@@ -1057,7 +1058,7 @@ $('aiLoad').onclick=async()=>{readAI();$('aiMsg').textContent='Loading models…
   try{const ms=await AI.listModels(AIC);$('aiModels').innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join('');$('aiMsg').textContent=ms.length?`${ms.length} models. Tap the Model field to pick one that reads images.`:'No models returned.'}
   catch(e){$('aiMsg').textContent=e.message||String(e)}};
 $('aiTest').onclick=async()=>{readAI();$('aiMsg').textContent='Testing…';const r=await AI.test(AIC);$('aiMsg').textContent=r.message};
-$('setBtn').onclick=()=>{showAI();showFam();$('setSheet').showModal()};
+$('setBtn').onclick=()=>{showAI();showFam();keepData();$('setSheet').showModal()};
 $('setForm').addEventListener('submit',e=>{e.preventDefault();readAI();$('setSheet').close()});
 
 /* ---------- on-device label reader (PaddleOCR via onnxruntime-web, no network) ---------- */
@@ -1503,10 +1504,20 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 
 // install prompt (Android / desktop Chrome, Edge, Samsung Internet)
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar('Install ShelfScan on your home screen. It opens full screen and works with no signal.','Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!dismissed('install')&&$('pwaBar').hidden)bar(`Install ShelfScan on your home screen. It opens full screen and works with no signal${KEEP===false?', and keeps your list and history safe':''}.`,'Install',async()=>{installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null},'install')});
 addEventListener('appinstalled',()=>{installEvt=null;$('pwaBar').hidden=true;toast('Installed. Open ShelfScan from your home screen.')});
 // iPhone / iPad Safari has no install prompt: show the steps once
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()&&!dismissed('ios'))setTimeout(()=>{if($('pwaBar').hidden)bar('To install: tap the Share button, then “Add to Home Screen”.','',null,'ios')},2500);
+
+// keep the data: ask the browser not to clear it when the phone is low on space; say what it answered
+let KEEP=null;   // true: protected · false: may be cleared · null: browser doesn't say
+async function keepData(){
+  try{if(navigator.storage&&navigator.storage.persist){KEEP=await navigator.storage.persisted();if(!KEEP)KEEP=await navigator.storage.persist()}}catch(e){KEEP=null}
+  const n=$('keepNote');n.hidden=KEEP==null;
+  n.textContent=KEEP?'Protected: the browser won’t clear your list and history to free up space.'
+    :`Not protected yet: if the phone runs low on space, the browser may clear your list and history. ${standalone()?'Use ShelfScan regularly and it usually becomes protected.':'Install ShelfScan on the home screen to protect them.'}`;
+}
+keepData();addEventListener('appinstalled',()=>setTimeout(keepData,1500));
 
 // offline badge
 const net=()=>{$('offChip').hidden=navigator.onLine!==false};
@@ -1536,7 +1547,6 @@ if(canSW){
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offerUpdate(w)})});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
     await navigator.serviceWorker.ready;
-    try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
     if(await offlineReady()){$('offStatus').textContent='· ready offline';return}
     const ask=()=>{const sw=navigator.serviceWorker.controller||reg.active;if(sw&&navigator.onLine!==false){$('offStatus').textContent='· saving for offline use…';sw.postMessage({type:'precache'})}};
     ask();addEventListener('online',async()=>{if(!(await offlineReady()))ask()});
