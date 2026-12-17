@@ -8,7 +8,7 @@
 //   state, split into parts under the relay's size limit); after that each change goes out as {t:'put', …}.
 //   {t:'away', dev} when a phone is locked / the app hidden, so the others say "Ravi's phone is locked", not an error.
 // · merge(a, b): newest edit wins per item and per list entry (field `u`), deletions are remembered (tombstones,
-//   forgotten after 90 days; list entries keep it in `ut`), budget by `budgetAt`, trips are combined. Pure: the tests run it in Node.
+//   forgotten after 90 days; list entries keep it in `ut`), budget by `budgetAt`, trips and learned list matches (`links`, newest `at`) are combined. Pure: the tests run it in Node.
 // · connect(): one WebSocket to the relay, reconnecting with back-off (and at once when the page is visible or online
 //   again). A locked phone leaves a dead socket behind, so a ping must get its pong (3 s on wake, 10 s every 25 s) or the
 //   socket is replaced. Relay text {"peers":n} tells how many other family phones are online right now.
@@ -74,12 +74,14 @@
       out.list = newest(a.list, b.list, out.listDel, 'ut').sort((x, y) => (order.has(x.id) && order.has(y.id) ? order.get(x.id) - order.get(y.id) : (x.at || 0) - (y.at || 0)));
     }
     if (b.budgetAt != null && (b.budgetAt || 0) > (a.budgetAt || 0)) { out.budget = b.budget; out.budgetAt = b.budgetAt; }
+    if (b.links) { const k = new Map(); for (const l of [...(a.links || []), ...b.links]) { const id = l.e + '|' + l.i, o = k.get(id); if (!o || l.at > o.at) k.set(id, l); }
+      out.links = [...k.values()].sort((x, y) => y.at - x.at).slice(0, 500); }
     if (b.trips) { const t = new Map(); for (const x of [...(a.trips || []), ...b.trips]) t.set(x.id, x); out.trips = [...t.values()].sort((x, y) => y.at - x.at).slice(0, 500); }
     return out;
   }
   // the whole shared state split into messages that stay under the relay's limit (thumbnails make items big)
   function parts(st, max = 150000) {
-    const head = { list: st.list || [], listDel: st.listDel || {}, deleted: st.deleted || {}, budget: st.budget, budgetAt: st.budgetAt || 0, trips: st.trips || [] };
+    const head = { list: st.list || [], listDel: st.listDel || {}, deleted: st.deleted || {}, budget: st.budget, budgetAt: st.budgetAt || 0, trips: st.trips || [], links: st.links || [] };
     const out = [{ ...head, items: [] }]; let size = JSON.stringify(head).length;
     for (const it of st.items || []) {
       const n = JSON.stringify(it).length;

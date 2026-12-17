@@ -9,8 +9,12 @@
 // 3. pack(name) reads the pack size from a product name ("5 kg", "2 x 500 g") so "Wheat - 10kg" counts two 5 kg bags.
 // 4. got(entry, items) / remain(entry, items) count what the cart holds for an entry; cost(entry, ref, need)
 //    estimates the price of what's still to buy from a past purchase (a history line {name, price, unit, qty, qu, cost}).
+// 5. teach(links, entryName, itemName, yes) remembers the shopper's answer (Yes to an ask, picking the entry by hand,
+//    "not on the list", Undo of a tick) as {e, i, y, at}: entry words, product words. score(…, links) then follows it for
+//    that entry and the same product (another pack size, an OCR typo), so brands no word list knows ("Patanjali" for
+//    तूप) match from the second time on. The family shares the links like the list.
 //
-// ShopList = {parseLines, parseLine, score, pack, got, remain, cost, fmt, SURE, ASK}
+// ShopList = {parseLines, parseLine, score, teach, pack, got, remain, cost, fmt, SURE, ASK}
 (function (root) {
   const SURE = 0.85, ASK = 0.5;
   const DEV = '०१२३४५६७८९';
@@ -116,7 +120,25 @@
     if (n >= 5 && (a.startsWith(b) || b.startsWith(a))) return true; return lev(a, b, n >= 7 ? 2 : 1) <= (n >= 7 ? 2 : 1); };
   // concept of a word, also for OCR-damaged words ("buttr" → butter)
   function conceptOf(w) { if (CONCEPT.has(w)) return CONCEPT.get(w); if (w.length < 4) return null; for (const [k, c] of CONCEPT) if (k.length >= 4 && near(w, k)) return c; return null; }
-  function score(entry, item) {
+  // ---- learned matches ----
+  const lkey = s => [...new Set(words(s))].sort().join(' ');
+  const sameItem = (a, b) => { if (a === b) return true; const A = a.split(' '), B = b.split(' ');
+    return A.filter(w => B.some(x => near(w, x))).length / Math.max(A.length, B.length) >= 0.6; };
+  function teach(links, entry, item, yes, at) {
+    const e = lkey(entry), i = lkey(item); links = links || [];
+    if (!e || !i) return links;
+    return [{ e, i, y: yes ? 1 : 0, at: at || Date.now() }, ...links.filter(l => !(l.e === e && l.i === i))].slice(0, 500);
+  }
+  function learned(links, entry, item) {
+    if (!links || !links.length) return null;
+    const e = lkey(entry), i = lkey(item);
+    return i && links.find(l => l.e === e && sameItem(l.i, i)) || null;
+  }
+  function score(entry, item, links) {
+    const l = learned(links, entry, item), s = base(entry, item);
+    return !l ? s : l.y ? 1 : Math.min(s, ASK - 0.01);
+  }
+  function base(entry, item) {
     const E = words(entry), I = words(item);
     if (!E.length || !I.length) return 0;
     const Ic = new Set(I.map(conceptOf).filter(Boolean));
@@ -168,6 +190,6 @@
     return ref.price * (p && p.u === entry.u ? Math.ceil(need / p.q - 0.02) : 1);
   }
 
-  root.ShopList = { parseLines, parseLine, score, pack, got, remain, cost, fmt, words, conceptOf, SURE, ASK };
+  root.ShopList = { parseLines, parseLine, score, teach, pack, got, remain, cost, fmt, words, conceptOf, SURE, ASK };
   if (typeof module !== 'undefined') module.exports = root.ShopList;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -121,6 +121,17 @@ const ASK = [['Butter', 'Peanut Butter Crunchy'], ['Milk', 'Milk Bikis Biscuit']
 for (const [e, i] of ASK) { const sc = L.score(e, i); ok(`ask "${e}" ← "${i}"`, sc >= L.ASK && sc < L.SURE, sc); }
 const NO = [['Butter', 'Fortune Soya Oil'], ['Salt', 'Colgate Strong Teeth'], ['Shampoo', 'Lux Soap 100 g'], ['Milk', 'Dairy Milk Silk']];
 for (const [e, i] of NO) { const sc = L.score(e, i); ok(`no match "${e}" ← "${i}"`, sc < L.ASK, sc); }
+{ // learning from the shopper: a brand no word list knows, a pack size later, a typo; a "No" stops the ask
+  let lk = L.teach([], 'Masala', 'Everest Kitchen King 100 g', 1);
+  ok('learned: "Kitchen King" for Masala, also the 50 g pack and an OCR typo', L.score('Masala', 'Everest Kitchen King 50g', lk) === 1 && L.score('Masala', 'Everest Kitchen Kinq', lk) === 1, L.score('Masala', 'Everest Kitchen King 50g', lk));
+  ok('learned: another Everest product is not taken for it', L.score('Masala', 'Everest Turmeric Powder', lk) < 1);
+  lk = L.teach(lk, 'Butter', 'Amul Lite Spread', 0);
+  ok('learned: "No" keeps a product off that entry', L.score('Butter', 'Amul Lite Spread 100 g', lk) < L.ASK && L.score('Butter', 'Amul Butter', lk) >= L.SURE);
+  lk = L.teach(lk, 'Masala', 'Everest Kitchen King 100g', 1);
+  ok('learned: the same answer twice is kept once', lk.length === 2, lk.length);
+  const F = require('../family.js'), m = F.merge({ links: [{ e: 'a', i: 'b', y: 1, at: 1 }] }, { links: [{ e: 'a', i: 'b', y: 0, at: 2 }, { e: 'c', i: 'd', y: 1, at: 3 }] });
+  ok('learned matches sync: newest answer wins, both phones\' answers kept', m.links.length === 2 && m.links.find(l => l.e === 'a').y === 0, m.links);
+}
 const wheat = { name: 'Wheat', q: 10000, u: 'g' }, bag = { name: 'Aashirvaad Atta 5 kg', qty: 1, unit: 'pc', qu: 'pc' };
 ok('count up: one 5 kg bag of 10 kg', L.remain(wheat, [bag]) === 5000, L.remain(wheat, [bag]));
 ok('count up: two 5 kg bags tick 10 kg', L.remain(wheat, [bag, bag]) === 0);
